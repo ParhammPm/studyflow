@@ -1,0 +1,2954 @@
+{
+  "exams": [
+    {
+      "id": "maz-1",
+      "group": "maz",
+      "stage": 1,
+      "subject": null,
+      "date": "2026-10-09",
+      "jalaliFa": "۱۷ مهر ۱۴۰۵",
+      "jalaliEn": "Mehr 17, 1405",
+      "type": "topical",
+      "questions": 95,
+      "name": null,
+      "status": null,
+      "focusFa": "۱/۸ نیم‌سال اول دوازدهم + ۱/۵ دهم",
+      "focusEn": "1/8 of 12th-grade 1st semester + 1/5 of 10th grade",
+      "budget": [
+        {
+          "subject": "حسابان",
+          "questions": 20,
+          "chapters": [
+            {
+              "name": "حسابان ۲",
+              "topics": [
+                {
+                  "name": "تابع (ص ۱ تا ۱۲)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "ریاضی پایه",
+              "topics": [
+                {
+                  "name": "معادله، نامعادله، تعیین علامت + تابع — ریاضی ۱ (ص ۸۳ تا ۱۱۷)، حسابان ۱ (ص ۳۷ تا ۵۳)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "هندسه",
+          "questions": 10,
+          "chapters": [
+            {
+              "name": "هندسه ۳",
+              "topics": [
+                {
+                  "name": "ماتریس — تا ابتدای ضرب سطری در ستونی (ص ۹ تا ۱۷)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "هندسه پایه",
+              "topics": [
+                {
+                  "name": "ترسیم‌های هندسی و استدلال — هندسه ۱ (ص ۹ تا ۲۷)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "گسسته و آمار",
+          "questions": 10,
+          "chapters": [
+            {
+              "name": "گسسته",
+              "topics": [
+                {
+                  "name": "نظریه اعداد — تا ابتدای اثبات بازگشتی (ص ۱ تا ۶)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "فیزیک",
+          "questions": 25,
+          "chapters": [
+            {
+              "name": "فیزیک ۳",
+              "topics": [
+                {
+                  "name": "حرکت بر خط راست — تا قبل از شتاب متوسط و لحظه‌ای (ص ۱ تا ۱۰)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "فیزیک پایه",
+              "topics": [
+                {
+                  "name": "فیزیک و اندازه‌گیری — دهم (ص ۱ تا ۲۲)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "شیمی",
+          "questions": 30,
+          "chapters": [
+            {
+              "name": "شیمی ۳",
+              "topics": [
+                {
+                  "name": "فصل ۱ — تا سر با هم بیندیشیم (ص ۱ تا ۱۴)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "شیمی پایه",
+              "topics": [
+                {
+                  "name": "فصل ۱ دهم — کیهان، تا سر ساختار اتم (ص ۱ تا ۲۳)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": null
+    },
+    {
+      "id": "maz-2",
+      "group": "maz",
+      "stage": 2,
+      "subject": null,
+      "date": "2026-10-23",
+      "jalaliFa": "۱ آبان ۱۴۰۵",
+      "jalaliEn": "Aban 1, 1405",
+      "type": "topical",
+      "questions": 95,
+      "name": null,
+      "status": null,
+      "focusFa": "۲/۸ نیم‌سال اول دوازدهم + ۱/۵ دهم",
+      "focusEn": "2/8 of 12th-grade 1st semester + 1/5 of 10th grade",
+      "budget": [
+        {
+          "subject": "حسابان",
+          "questions": 20,
+          "chapters": [
+            {
+              "name": "حسابان ۲",
+              "topics": [
+                {
+                  "name": "تابع (ص ۱ تا ۲۲)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "ریاضی پایه",
+              "topics": [
+                {
+                  "name": "تابع — ریاضی ۱ (ص ۹۴ تا ۱۱۷)، حسابان ۱ (ص ۳۷ تا ۷۰)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "هندسه",
+          "questions": 10,
+          "chapters": [
+            {
+              "name": "هندسه ۳",
+              "topics": [
+                {
+                  "name": "ماتریس — تا ابتدای حل دستگاه با ماتریس وارون (ص ۹ تا ۲۳)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "هندسه پایه",
+              "topics": [
+                {
+                  "name": "تالس و تشابه — هندسه ۱ (ص ۲۹ تا ۳۷)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "گسسته و آمار",
+          "questions": 10,
+          "chapters": [
+            {
+              "name": "گسسته",
+              "topics": [
+                {
+                  "name": "نظریه اعداد (ص ۱ تا ۱۲)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "فیزیک",
+          "questions": 25,
+          "chapters": [
+            {
+              "name": "فیزیک ۳",
+              "topics": [
+                {
+                  "name": "حرکت بر خط راست — تا قبل از شتاب ثابت (ص ۱ تا ۱۵)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "فیزیک پایه",
+              "topics": [
+                {
+                  "name": "ویژگی‌های فیزیکی مواد — دهم (ص ۲۳ تا ۵۲)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "شیمی",
+          "questions": 30,
+          "chapters": [
+            {
+              "name": "شیمی ۳",
+              "topics": [
+                {
+                  "name": "فصل ۱ — تا ابتدای بحث pH (ص ۱ تا ۲۴)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "شیمی پایه",
+              "topics": [
+                {
+                  "name": "فصل ۱ دهم — کیهان (ص ۱۹ تا ۴۶)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": null
+    },
+    {
+      "id": "maz-3",
+      "group": "maz",
+      "stage": 3,
+      "subject": null,
+      "date": "2026-11-06",
+      "jalaliFa": "۱۵ آبان ۱۴۰۵",
+      "jalaliEn": "Aban 15, 1405",
+      "type": "topical",
+      "questions": 95,
+      "name": null,
+      "status": null,
+      "focusFa": "۳/۸ نیم‌سال اول دوازدهم + ۱/۵ دهم",
+      "focusEn": "3/8 of 12th-grade 1st semester + 1/5 of 10th grade",
+      "budget": [
+        {
+          "subject": "حسابان",
+          "questions": 20,
+          "chapters": [
+            {
+              "name": "حسابان ۲",
+              "topics": [
+                {
+                  "name": "مثلثات (ص ۲۳ تا ۳۴)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "ریاضی پایه",
+              "topics": [
+                {
+                  "name": "مثلثات — ریاضی ۱ (ص ۲۸ تا ۴۶)، حسابان ۱ (ص ۹۱ تا ۱۰۴)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "هندسه",
+          "questions": 10,
+          "chapters": [
+            {
+              "name": "هندسه ۳",
+              "topics": [
+                {
+                  "name": "ماتریس — حل دستگاه با وارون تا ابتدای دترمینان (ص ۲۳ تا ۲۶)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "هندسه پایه",
+              "topics": [
+                {
+                  "name": "تالس و تشابه — هندسه ۱ (ص ۳۸ تا ۴۹)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "گسسته و آمار",
+          "questions": 10,
+          "chapters": [
+            {
+              "name": "گسسته",
+              "topics": [
+                {
+                  "name": "نظریه اعداد — از ب.م.م تا ابتدای فعالیت (ص ۱۳ تا ۲۲)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "فیزیک",
+          "questions": 25,
+          "chapters": [
+            {
+              "name": "فیزیک ۳",
+              "topics": [
+                {
+                  "name": "حرکت بر خط راست — از سرعت ثابت تا پایان فصل ۱ (ص ۱۳ تا ۲۸)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "فیزیک پایه",
+              "topics": [
+                {
+                  "name": "کار، انرژی و توان — دهم (ص ۵۳ تا ۸۲)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "شیمی",
+          "questions": 30,
+          "chapters": [
+            {
+              "name": "شیمی ۳",
+              "topics": [
+                {
+                  "name": "فصل ۱ — از ابتدای pH تا سر شوینده‌های خورنده (ص ۲۴ تا ۳۰)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "شیمی پایه",
+              "topics": [
+                {
+                  "name": "فصل ۲ دهم — ردپای گازها، تا انتهای اثر گلخانه‌ای (ص ۴۷ تا ۶۹)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": null
+    },
+    {
+      "id": "maz-4",
+      "group": "maz",
+      "stage": 4,
+      "subject": null,
+      "date": "2026-11-20",
+      "jalaliFa": "۲۹ آبان ۱۴۰۵",
+      "jalaliEn": "Aban 29, 1405",
+      "type": "topical",
+      "questions": 95,
+      "name": null,
+      "status": null,
+      "focusFa": "۴/۸ نیم‌سال اول دوازدهم + ۱/۵ دهم",
+      "focusEn": "4/8 of 12th-grade 1st semester + 1/5 of 10th grade",
+      "budget": [
+        {
+          "subject": "حسابان",
+          "questions": 20,
+          "chapters": [
+            {
+              "name": "حسابان ۲",
+              "topics": [
+                {
+                  "name": "مثلثات (ص ۳۵ تا ۴۴)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "ریاضی پایه",
+              "topics": [
+                {
+                  "name": "مثلثات — ریاضی ۱ (ص ۲۸ تا ۴۶)، حسابان ۱ (ص ۹۱ تا ۱۱۲)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "هندسه",
+          "questions": 10,
+          "chapters": [
+            {
+              "name": "هندسه ۳",
+              "topics": [
+                {
+                  "name": "ماتریس و کاربردها (ص ۲۷ تا ۳۱)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "هندسه پایه",
+              "topics": [
+                {
+                  "name": "چندضلعی‌ها — هندسه ۱ (ص ۵۳ تا ۷۳)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "گسسته و آمار",
+          "questions": 10,
+          "chapters": [
+            {
+              "name": "گسسته",
+              "topics": [
+                {
+                  "name": "نظریه اعداد — از فعالیت ص ۲۲ تا ابتدای حل معادله سیاله (ص ۲۲ تا ۲۵)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "فیزیک",
+          "questions": 25,
+          "chapters": [
+            {
+              "name": "فیزیک ۳",
+              "topics": [
+                {
+                  "name": "حرکت + دینامیک — از شتاب ثابت تا قبل از نیروی کشش طناب (ص ۱۵ تا ۴۴)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "فیزیک پایه",
+              "topics": [
+                {
+                  "name": "دما و گرما — دهم (ص ۸۳ تا ۱۲۶)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "شیمی",
+          "questions": 30,
+          "chapters": [
+            {
+              "name": "شیمی ۳",
+              "topics": [
+                {
+                  "name": "فصل ۱ — از pH تا پایان فصل + فصل ۲ تا ابتدای سفر هدایت‌شده الکترون (ص ۲۴ تا ۴۴)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "شیمی پایه",
+              "topics": [
+                {
+                  "name": "فصل ۲ و ۳ دهم — تا انتهای قسمت در میلیون، درصد جرمی، استخراج سدیم کلرید (ص ۷۰ تا ۹۸)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": null
+    },
+    {
+      "id": "maz-5",
+      "group": "maz",
+      "stage": 5,
+      "subject": null,
+      "date": "2026-12-04",
+      "jalaliFa": "۱۳ آذر ۱۴۰۵",
+      "jalaliEn": "Azar 13, 1405",
+      "type": "review",
+      "questions": 95,
+      "name": null,
+      "status": null,
+      "focusFa": "جمع‌بندی میان‌ترم نیم‌سال اول دوازدهم",
+      "focusEn": "Mid-term review of 12th-grade 1st semester",
+      "budget": [
+        {
+          "subject": "حسابان",
+          "questions": 20,
+          "chapters": [
+            {
+              "name": "حسابان ۲",
+              "topics": [
+                {
+                  "name": "تابع + مثلثات + حدهای نامتناهی و حد در بی‌نهایت (ص ۱ تا ۵۸)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "ریاضی پایه",
+              "topics": [
+                {
+                  "name": "الگو و دنباله — ریاضی ۱ (ص ۱۴ تا ۲۷)، حسابان ۱ (ص ۱ تا ۶)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "هندسه",
+          "questions": 10,
+          "chapters": [
+            {
+              "name": "هندسه ۳",
+              "topics": [
+                {
+                  "name": "ماتریس + مقاطع مخروطی (ص ۹ تا ۳۹)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "هندسه پایه",
+              "topics": [
+                {
+                  "name": "تجسم فضایی — هندسه ۱ (ص ۷۷ تا ۹۶)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "گسسته و آمار",
+          "questions": 10,
+          "chapters": [
+            {
+              "name": "گسسته",
+              "topics": [
+                {
+                  "name": "نظریه اعداد — کل فصل ۱ (ص ۱ تا ۳۰)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "فیزیک",
+          "questions": 25,
+          "chapters": [
+            {
+              "name": "فیزیک ۳",
+              "topics": [
+                {
+                  "name": "حرکت + دینامیک — تا قبل از نیروی گرانشی (ص ۱ تا ۵۳)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "فیزیک پایه",
+              "topics": [
+                {
+                  "name": "ترمودینامیک — دهم (ص ۱۲۷ تا ۱۴۹)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "شیمی",
+          "questions": 30,
+          "chapters": [
+            {
+              "name": "شیمی ۳",
+              "topics": [
+                {
+                  "name": "کل فصل ۱ + فصل ۲ تا سر سلول سوختی (ص ۱ تا ۵۰)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "شیمی پایه",
+              "topics": [
+                {
+                  "name": "فصل ۳ دهم — آب، آهنگ زندگی (ص ۹۸ تا ۱۲۲)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": null
+    },
+    {
+      "id": "maz-6",
+      "group": "maz",
+      "stage": 6,
+      "subject": null,
+      "date": "2026-12-18",
+      "jalaliFa": "۲۷ آذر ۱۴۰۵",
+      "jalaliEn": "Azar 27, 1405",
+      "type": "topical",
+      "questions": 95,
+      "name": null,
+      "status": null,
+      "focusFa": "۲/۸ پایانی نیم‌سال اول دوازدهم + ۱/۵ یازدهم (یا جبرانی دهم)",
+      "focusEn": "Final 2/8 of 12th-grade 1st semester + 1/5 of 11th grade (or 10th-grade catch-up)",
+      "budget": [
+        {
+          "subject": "حسابان",
+          "questions": 20,
+          "chapters": [
+            {
+              "name": "حسابان ۲",
+              "topics": [
+                {
+                  "name": "حدهای نامتناهی و حد در بی‌نهایت (ص ۴۵ تا ۶۹)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "ریاضی پایه",
+              "topics": [
+                {
+                  "name": "حد و پیوستگی — حسابان ۱ (ص ۱۱۳ تا ۱۵۱)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "هندسه",
+          "questions": 10,
+          "chapters": [
+            {
+              "name": "هندسه ۳",
+              "topics": [
+                {
+                  "name": "آشنایی با مقاطع مخروطی (ص ۳۳ تا ۴۶)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "هندسه پایه",
+              "topics": [
+                {
+                  "name": "دایره — هندسه ۲، تا ابتدای حالت‌های دو دایره نسبت به هم (ص ۹ تا ۲۰)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "گسسته و آمار",
+          "questions": 10,
+          "chapters": [
+            {
+              "name": "گسسته",
+              "topics": [
+                {
+                  "name": "نظریه اعداد — از ابتدای حل معادله سیاله تا انتهای فصل",
+                  "questions": null
+                },
+                {
+                  "name": "گراف و مدل‌سازی — معرفی گراف (ص ۲۶ تا ۴۲)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "فیزیک",
+          "questions": 25,
+          "chapters": [
+            {
+              "name": "فیزیک ۳",
+              "topics": [
+                {
+                  "name": "دینامیک و حرکت دایره‌ای — از ابتدای نیروی اصطکاک تا انتهای فصل ۲ (ص ۳۹ تا ۶۰)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "فیزیک پایه",
+              "topics": [
+                {
+                  "name": "ایستگاه جبرانی فصل‌های ۱ تا ۵ دهم (ص ۱ تا ۱۴۹) یا پیشروی سریع الکتریسیته ساکن یازدهم — تا قبل از خازن (ص ۱ تا ۳۲)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "شیمی",
+          "questions": 30,
+          "chapters": [
+            {
+              "name": "شیمی ۳",
+              "topics": [
+                {
+                  "name": "فصل ۲ — از جاری شدن انرژی با سفر الکترون تا انتهای آبکاری (ص ۴۲ تا ۶۰)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "شیمی پایه",
+              "topics": [
+                {
+                  "name": "ایستگاه جبرانی فصل‌های ۱ تا ۳ دهم (ص ۱ تا ۱۲۲) یا پیشروی سریع قدر هدایای زمینی یازدهم — تا انتهای دنیای واقعی واکنش‌ها (ص ۱ تا ۲۵)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": null
+    },
+    {
+      "id": "maz-7",
+      "group": "maz",
+      "stage": 7,
+      "subject": null,
+      "date": "2027-01-01",
+      "jalaliFa": "۱۱ دی ۱۴۰۵",
+      "jalaliEn": "Dey 11, 1405",
+      "type": "comprehensive",
+      "questions": 105,
+      "name": null,
+      "status": null,
+      "focusFa": "جمع‌بندی و مرور پایه دهم (آزمون هدیه)",
+      "focusEn": "10th-grade review (gift exam)",
+      "budget": [
+        {
+          "subject": "حسابان",
+          "questions": null,
+          "chapters": [
+            {
+              "name": "ریاضی پایه",
+              "topics": [
+                {
+                  "name": "جامع مباحث پایه‌ای ریاضی — تعیین علامت + تابع + مثلثات + الگو و دنباله + حد و پیوستگی",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "هندسه",
+          "questions": null,
+          "chapters": [
+            {
+              "name": "هندسه ۱",
+              "topics": [
+                {
+                  "name": "جامع هندسه ۱ — کل کتاب",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "فیزیک",
+          "questions": null,
+          "chapters": [
+            {
+              "name": "فیزیک ۱",
+              "topics": [
+                {
+                  "name": "جامع فیزیک ۱ — کل کتاب",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "شیمی",
+          "questions": null,
+          "chapters": [
+            {
+              "name": "شیمی ۱",
+              "topics": [
+                {
+                  "name": "جامع شیمی ۱ — کل کتاب",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": null
+    },
+    {
+      "id": "maz-8",
+      "group": "maz",
+      "stage": 8,
+      "subject": null,
+      "date": "2027-01-15",
+      "jalaliFa": "۲۵ دی ۱۴۰۵",
+      "jalaliEn": "Dey 25, 1405",
+      "type": "comprehensive",
+      "questions": 105,
+      "name": null,
+      "status": null,
+      "focusFa": "جمع‌بندی و مرور نیم‌سال اول دوازدهم",
+      "focusEn": "12th-grade 1st-semester review",
+      "budget": [
+        {
+          "subject": "حسابان",
+          "questions": 20,
+          "chapters": [
+            {
+              "name": "حسابان ۲",
+              "topics": [
+                {
+                  "name": "تابع + مثلثات + حدهای نامتناهی و حد در بی‌نهایت (ص ۱ تا ۶۹)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "هندسه",
+          "questions": 10,
+          "chapters": [
+            {
+              "name": "هندسه ۳",
+              "topics": [
+                {
+                  "name": "ماتریس و کاربردها + آشنایی با مقاطع مخروطی (ص ۹ تا ۴۶)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "گسسته و آمار",
+          "questions": 10,
+          "chapters": [
+            {
+              "name": "گسسته",
+              "topics": [
+                {
+                  "name": "نظریه اعداد — کل فصل ۱ + گراف و مدل‌سازی — معرفی گراف (ص ۱ تا ۴۲)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "فیزیک",
+          "questions": 35,
+          "chapters": [
+            {
+              "name": "فیزیک ۳",
+              "topics": [
+                {
+                  "name": "فصل‌های ۱ تا ۳ — تا ابتدای موج و انواع آن (ص ۱ تا ۶۹)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "شیمی",
+          "questions": 30,
+          "chapters": [
+            {
+              "name": "شیمی ۳",
+              "topics": [
+                {
+                  "name": "مولکول‌ها در خدمت تندرستی — کل فصل + آسایش و رفاه در سایه شیمی — کل فصل (ص ۱ تا ۶۶)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": null
+    },
+    {
+      "id": "maz-9",
+      "group": "maz",
+      "stage": 9,
+      "subject": null,
+      "date": "2027-01-29",
+      "jalaliFa": "۹ بهمن ۱۴۰۵",
+      "jalaliEn": "Bahman 9, 1405",
+      "type": "topical",
+      "questions": 95,
+      "name": null,
+      "status": null,
+      "focusFa": "۱/۸ نیم‌سال دوم دوازدهم + ۱/۵ یازدهم",
+      "focusEn": "1/8 of 12th-grade 2nd semester + 1/5 of 11th grade",
+      "budget": [
+        {
+          "subject": "حسابان",
+          "questions": 20,
+          "chapters": [
+            {
+              "name": "حسابان ۲",
+              "topics": [
+                {
+                  "name": "مشتق (ص ۷۱ تا ۸۳)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "ریاضی پایه",
+              "topics": [
+                {
+                  "name": "جبر و معادله — ریاضی ۱ (درس ۲ از ابتدای روش هندسی حل معادلات تا پایان فصل)، حسابان ۱ (ص ۱۴ تا ۳۶)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "هندسه",
+          "questions": 10,
+          "chapters": [
+            {
+              "name": "هندسه ۳",
+              "topics": [
+                {
+                  "name": "آشنایی با مقاطع مخروطی — تا ابتدای سهمی (ص ۴۷ تا ۵۰)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "هندسه پایه",
+              "topics": [
+                {
+                  "name": "دایره — هندسه ۲، از ابتدای حالت‌های دو دایره نسبت به هم تا پایان فصل ۱ (ص ۲۰ تا ۳۰)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "گسسته و آمار",
+          "questions": 10,
+          "chapters": [
+            {
+              "name": "گسسته",
+              "topics": [
+                {
+                  "name": "گراف و مدل‌سازی — از ابتدای مدل‌سازی با گراف تا ابتدای فعالیت (ص ۴۳ تا ۴۸)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "آمار و احتمال",
+              "topics": [
+                {
+                  "name": "آشنایی با مبانی ریاضیات (ص ۱ تا ۳۴) + ریاضی ۱ (ص ۱ تا ۱۳)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "فیزیک",
+          "questions": 30,
+          "chapters": [
+            {
+              "name": "فیزیک ۳",
+              "topics": [
+                {
+                  "name": "نوسان و موج — تا قبل از موج عرضی و مشخصه‌های آن (ص ۶۱ تا ۷۲)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "فیزیک پایه",
+              "topics": [
+                {
+                  "name": "الکتریسیته ساکن — یازدهم (ص ۱ تا ۴۴)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "شیمی",
+          "questions": 25,
+          "chapters": [
+            {
+              "name": "شیمی ۳",
+              "topics": [
+                {
+                  "name": "فصل ۳ — از ابتدای فصل تا سر هنرنمایی شاره‌ها (ص ۶۷ تا ۷۷)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "شیمی پایه",
+              "topics": [
+                {
+                  "name": "فصل ۱ یازدهم — قدر هدایای زمینی را بدانیم (ص ۱ تا ۵۰)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": null
+    },
+    {
+      "id": "maz-10",
+      "group": "maz",
+      "stage": 10,
+      "subject": null,
+      "date": "2027-02-12",
+      "jalaliFa": "۲۳ بهمن ۱۴۰۵",
+      "jalaliEn": "Bahman 23, 1405",
+      "type": "topical",
+      "questions": 95,
+      "name": null,
+      "status": null,
+      "focusFa": "۲/۸ نیم‌سال دوم دوازدهم + ۱/۵ یازدهم",
+      "focusEn": "2/8 of 12th-grade 2nd semester + 1/5 of 11th grade",
+      "budget": [
+        {
+          "subject": "حسابان",
+          "questions": 20,
+          "chapters": [
+            {
+              "name": "حسابان ۲",
+              "topics": [
+                {
+                  "name": "مشتق — تا ابتدای مشتق‌پذیری روی یک بازه (ص ۸۴ تا ۹۷)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "ریاضی پایه",
+              "topics": [
+                {
+                  "name": "تابع و معادله درجه ۲ — ریاضی ۱ (ص ۶۹ تا ۸۲)، حسابان ۱ (ص ۷ تا ۱۳)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "هندسه",
+          "questions": 10,
+          "chapters": [
+            {
+              "name": "هندسه ۳",
+              "topics": [
+                {
+                  "name": "آشنایی با مقاطع مخروطی — از ابتدای سهمی تا ابتدای تبدیل معادله یک سهمی به صورت متعارف (ص ۵۰ تا ۵۴)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "هندسه پایه",
+              "topics": [
+                {
+                  "name": "تبدیل‌های هندسی و کاربردها — هندسه ۲، تا ابتدای تجانس (ص ۳۱ تا ۴۳)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "گسسته و آمار",
+          "questions": 10,
+          "chapters": [
+            {
+              "name": "گسسته",
+              "topics": [
+                {
+                  "name": "گراف و مدل‌سازی — از ابتدای فعالیت ص ۴۸ تا انتهای فصل (ص ۴۸ تا ۵۴)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "آمار و احتمال",
+              "topics": [
+                {
+                  "name": "احتمال (ص ۳۵ تا ۶۸) + ریاضی ۱ (ص ۱۴۱ تا ۱۵۱)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "فیزیک",
+          "questions": 30,
+          "chapters": [
+            {
+              "name": "فیزیک ۳",
+              "topics": [
+                {
+                  "name": "نوسان و موج — از موج و انواع آن تا پایان فصل ۳ (ص ۶۹ تا ۸۸)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "فیزیک پایه",
+              "topics": [
+                {
+                  "name": "جریان الکتریکی و مدارهای جریان مستقیم — یازدهم (ص ۴۵ تا ۸۲)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "شیمی",
+          "questions": 25,
+          "chapters": [
+            {
+              "name": "شیمی ۳",
+              "topics": [
+                {
+                  "name": "فصل ۳ — از ابتدای فصل تا سر خود را بیازمایید وانادیم (ص ۶۷ تا ۸۶)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "شیمی پایه",
+              "topics": [
+                {
+                  "name": "فصل ۲ یازدهم — در پی غذای سالم، تا انتهای جمع‌پذیری گرمای واکنش‌ها، قانون هس (ص ۵۱ تا ۷۷)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": null
+    },
+    {
+      "id": "maz-11",
+      "group": "maz",
+      "stage": 11,
+      "subject": null,
+      "date": "2027-02-26",
+      "jalaliFa": "۷ اسفند ۱۴۰۵",
+      "jalaliEn": "Esfand 7, 1405",
+      "type": "topical",
+      "questions": 95,
+      "name": null,
+      "status": null,
+      "focusFa": "۳/۸ نیم‌سال دوم دوازدهم + ۱/۵ یازدهم",
+      "focusEn": "3/8 of 12th-grade 2nd semester + 1/5 of 11th grade",
+      "budget": [
+        {
+          "subject": "حسابان",
+          "questions": 20,
+          "chapters": [
+            {
+              "name": "حسابان ۲",
+              "topics": [
+                {
+                  "name": "مشتق — از ابتدای مشتق‌پذیری روی یک بازه تا پایان فصل (ص ۹۷ تا ۱۱۰)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "ریاضی پایه",
+              "topics": [
+                {
+                  "name": "توان‌های گویا و عبارت‌های جبری — ریاضی ۱ (ص ۴۷ تا ۶۸)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "هندسه",
+          "questions": 10,
+          "chapters": [
+            {
+              "name": "هندسه ۳",
+              "topics": [
+                {
+                  "name": "مقاطع مخروطی — از ابتدای تبدیل معادله یک سهمی به صورت متعارف تا انتهای فصل + بردارها (ص ۵۴ تا ۶۳)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "هندسه پایه",
+              "topics": [
+                {
+                  "name": "تبدیل‌های هندسی و کاربردها — هندسه ۲، از ابتدای تجانس تا پایان فصل ۲ (ص ۴۳ تا ۵۴)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "گسسته و آمار",
+          "questions": 10,
+          "chapters": [
+            {
+              "name": "گسسته",
+              "topics": [
+                {
+                  "name": "ترکیبیات (ص ۵۵ تا ۶۱) + ریاضی ۱ — شمارش بدون شمردن (ص ۱۱۸ تا ۱۴۰)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "آمار و احتمال",
+              "topics": [
+                {
+                  "name": "آمار توصیفی (ص ۶۹ تا ۹۵)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "فیزیک",
+          "questions": 30,
+          "chapters": [
+            {
+              "name": "فیزیک ۳",
+              "topics": [
+                {
+                  "name": "برهم‌کنش‌های موج (ص ۸۹ تا ۱۱۴)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "فیزیک پایه",
+              "topics": [
+                {
+                  "name": "مغناطیس — یازدهم (ص ۸۳ تا ۱۰۸)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "شیمی",
+          "questions": 25,
+          "chapters": [
+            {
+              "name": "شیمی ۳",
+              "topics": [
+                {
+                  "name": "فصل ۳ — از هنرنمایی شاره‌ها تا انتهای فصل + فصل ۴ — از ابتدای فصل تا انتهای خود را بیازمایید (ص ۷۷ تا ۱۰۲)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "شیمی پایه",
+              "topics": [
+                {
+                  "name": "فصل ۲ یازدهم — از ابتدای غذای سالم (ص ۷۷ تا ۹۸)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": null
+    },
+    {
+      "id": "maz-12",
+      "group": "maz",
+      "stage": 12,
+      "subject": null,
+      "date": "2027-03-12",
+      "jalaliFa": "۲۱ اسفند ۱۴۰۵",
+      "jalaliEn": "Esfand 21, 1405",
+      "type": "topical",
+      "questions": 95,
+      "name": null,
+      "status": null,
+      "focusFa": "مرور ۵۰٪ نیم‌سال دوم یا پیشروی ۱۰۰٪ (دو مسیر)",
+      "focusEn": "50% review or 100% advance of 2nd semester (two paths)",
+      "budget": [
+        {
+          "subject": "حسابان",
+          "questions": 20,
+          "chapters": [
+            {
+              "name": "حسابان ۲",
+              "topics": [
+                {
+                  "name": "مشتق (ص ۷۱ تا ۱۱۰)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "ریاضی پایه",
+              "topics": [
+                {
+                  "name": "توابع نمایی و لگاریتمی — حسابان ۱ (ص ۷۱ تا ۹۰)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "هندسه",
+          "questions": 10,
+          "chapters": [
+            {
+              "name": "هندسه ۳",
+              "topics": [
+                {
+                  "name": "آشنایی با مقاطع مخروطی + بردارها (ص ۴۷ تا ۶۳)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "هندسه پایه",
+              "topics": [
+                {
+                  "name": "روابط طولی در مثلث — هندسه ۲ (ص ۵۹ تا ۷۴)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "گسسته و آمار",
+          "questions": 10,
+          "chapters": [
+            {
+              "name": "گسسته",
+              "topics": [
+                {
+                  "name": "گراف و مدل‌سازی + ترکیبیات (ص ۴۳ تا ۶۱) + ریاضی ۱ (ص ۱۱۸ تا ۱۴۰)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "آمار و احتمال",
+              "topics": [
+                {
+                  "name": "آمار استنباطی (ص ۹۷ تا ۱۲۱) + ریاضی ۱ (ص ۱۵۲ تا ۱۷۰)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "فیزیک",
+          "questions": 30,
+          "chapters": [
+            {
+              "name": "فیزیک ۳",
+              "topics": [
+                {
+                  "name": "نوسان و موج + برهم‌کنش‌های موج (ص ۶۱ تا ۱۱۴)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "فیزیک پایه",
+              "topics": [
+                {
+                  "name": "القای الکترومغناطیسی و جریان متناوب — یازدهم (ص ۱۰۹ تا ۱۳۰)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "شیمی",
+          "questions": 25,
+          "chapters": [
+            {
+              "name": "شیمی ۳",
+              "topics": [
+                {
+                  "name": "فصل ۳ + فصل ۴ — تا انتهای خود را بیازمایید (ص ۶۷ تا ۱۰۲)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "شیمی پایه",
+              "topics": [
+                {
+                  "name": "فصل ۳ یازدهم — پوشاک، نیازی پایان‌ناپذیر (ص ۹۹ تا ۱۲۳)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": null
+    },
+    {
+      "id": "maz-13",
+      "group": "maz",
+      "stage": 13,
+      "subject": null,
+      "date": "2027-03-26",
+      "jalaliFa": "۶ فروردین ۱۴۰۶",
+      "jalaliEn": "Farvardin 6, 1406",
+      "type": "comprehensive",
+      "questions": 105,
+      "name": null,
+      "status": null,
+      "focusFa": "جمع‌بندی و مرور پایه دهم و یازدهم",
+      "focusEn": "10th- & 11th-grade review",
+      "budget": [
+        {
+          "subject": "حسابان",
+          "questions": 20,
+          "chapters": [
+            {
+              "name": "حسابان ۲",
+              "topics": [
+                {
+                  "name": "آزمون جامع ریاضی پایه — ریاضی ۱ + حسابان ۱",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "هندسه",
+          "questions": 10,
+          "chapters": [
+            {
+              "name": "هندسه ۳",
+              "topics": [
+                {
+                  "name": "آزمون جامع هندسه پایه — هندسه ۱ + هندسه ۲",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "گسسته و آمار",
+          "questions": 10,
+          "chapters": [
+            {
+              "name": "گسسته",
+              "topics": [
+                {
+                  "name": "آزمون جامع آمار و احتمال",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "فیزیک",
+          "questions": 35,
+          "chapters": [
+            {
+              "name": "فیزیک ۳",
+              "topics": [
+                {
+                  "name": "جامع فیزیک پایه — فیزیک ۱ + فیزیک ۲",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "شیمی",
+          "questions": 30,
+          "chapters": [
+            {
+              "name": "شیمی ۳",
+              "topics": [
+                {
+                  "name": "جامع شیمی پایه — شیمی ۱ + شیمی ۲",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": null
+    },
+    {
+      "id": "maz-14",
+      "group": "maz",
+      "stage": 14,
+      "subject": null,
+      "date": "2027-04-09",
+      "jalaliFa": "۲۰ فروردین ۱۴۰۶",
+      "jalaliEn": "Farvardin 20, 1406",
+      "type": "comprehensive",
+      "questions": 105,
+      "name": null,
+      "status": null,
+      "focusFa": "جمع‌بندی و مرور نیم‌سال اول دوازدهم",
+      "focusEn": "12th-grade 1st-semester review",
+      "budget": [
+        {
+          "subject": "حسابان",
+          "questions": 20,
+          "chapters": [
+            {
+              "name": "حسابان ۲",
+              "topics": [
+                {
+                  "name": "تابع + مثلثات + حدهای نامتناهی و حد در بی‌نهایت (ص ۱ تا ۶۹)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "هندسه",
+          "questions": 10,
+          "chapters": [
+            {
+              "name": "هندسه ۳",
+              "topics": [
+                {
+                  "name": "ماتریس و کاربردها + آشنایی با مقاطع مخروطی (ص ۹ تا ۴۶)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "گسسته و آمار",
+          "questions": 10,
+          "chapters": [
+            {
+              "name": "گسسته",
+              "topics": [
+                {
+                  "name": "آشنایی با نظریه اعداد — کل فصل ۱ + گراف و مدل‌سازی — معرفی گراف (ص ۱ تا ۴۲)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "فیزیک",
+          "questions": 35,
+          "chapters": [
+            {
+              "name": "فیزیک ۳",
+              "topics": [
+                {
+                  "name": "فصل‌های ۱ تا ۳ — تا ابتدای موج و انواع آن (ص ۱ تا ۶۹)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "شیمی",
+          "questions": 30,
+          "chapters": [
+            {
+              "name": "شیمی ۳",
+              "topics": [
+                {
+                  "name": "مولکول‌ها در خدمت تندرستی — کل فصل + آسایش و رفاه در سایه شیمی — کل فصل (ص ۱ تا ۶۶)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": null
+    },
+    {
+      "id": "maz-15",
+      "group": "maz",
+      "stage": 15,
+      "subject": null,
+      "date": "2027-04-23",
+      "jalaliFa": "۳ اردیبهشت ۱۴۰۶",
+      "jalaliEn": "Ordibehesht 3, 1406",
+      "type": "topical",
+      "questions": 95,
+      "name": null,
+      "status": null,
+      "focusFa": "۲/۸ نیم‌سال دوم دوازدهم + مرور مباحث مهم پایه",
+      "focusEn": "2/8 of 12th-grade 2nd semester + key basics review",
+      "budget": [
+        {
+          "subject": "حسابان",
+          "questions": 20,
+          "chapters": [
+            {
+              "name": "حسابان ۲",
+              "topics": [
+                {
+                  "name": "کاربردهای مشتق (ص ۱۱۱ تا ۱۲۶)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "ریاضی پایه",
+              "topics": [
+                {
+                  "name": "الگو و دنباله + توان‌های گویا و عبارت‌های جبری + جبر و معادله و نامعادله + مثلثات — ریاضی ۱ (فصل‌های ۱ درس ۳ و ۴، فصل ۲، ۳، ۴)، حسابان ۱ (فصل‌های ۱ و ۴)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "هندسه",
+          "questions": 10,
+          "chapters": [
+            {
+              "name": "هندسه ۳",
+              "topics": [
+                {
+                  "name": "بردارها (ص ۶۴ تا ۷۶)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "هندسه پایه",
+              "topics": [
+                {
+                  "name": "هندسه ۱ — کل کتاب",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "گسسته و آمار",
+          "questions": 10,
+          "chapters": [
+            {
+              "name": "گسسته",
+              "topics": [
+                {
+                  "name": "ترکیبیات (ص ۶۲ تا ۷۲)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "آمار و احتمال",
+              "topics": [
+                {
+                  "name": "آمار و احتمال (فصل ۲) + ریاضی ۱ (فصل ۷ درس ۱)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "فیزیک",
+          "questions": 30,
+          "chapters": [
+            {
+              "name": "فیزیک ۳",
+              "topics": [
+                {
+                  "name": "آشنایی با فیزیک اتمی (ص ۱۱۵ تا ۱۳۶)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "فیزیک پایه",
+              "topics": [
+                {
+                  "name": "فیزیک ۱ — کل کتاب",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "شیمی",
+          "questions": 25,
+          "chapters": [
+            {
+              "name": "شیمی ۳",
+              "topics": [
+                {
+                  "name": "فصل ۴ — از ابتدای آمونیاک و بهره‌وری در کشاورزی تا انتهای ارزش فناوری‌های شیمیایی (ص ۱۰۳ تا ۱۱۱)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "شیمی پایه",
+              "topics": [
+                {
+                  "name": "آزمون جامع شیمی آلی — هیدروکربن‌ها، اترها، کتون‌ها، آلدهیدها، کربوکسیلیک اسیدها، پلیمرها، آمین‌ها و آمیدها",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": null
+    },
+    {
+      "id": "maz-16",
+      "group": "maz",
+      "stage": 16,
+      "subject": null,
+      "date": "2027-05-07",
+      "jalaliFa": "۱۷ اردیبهشت ۱۴۰۶",
+      "jalaliEn": "Ordibehesht 17, 1406",
+      "type": "topical",
+      "questions": 95,
+      "name": null,
+      "status": null,
+      "focusFa": "۲/۸ پایانی نیم‌سال دوم دوازدهم + مرور مباحث مهم پایه",
+      "focusEn": "Final 2/8 of 12th-grade 2nd semester + key basics review",
+      "budget": [
+        {
+          "subject": "حسابان",
+          "questions": 20,
+          "chapters": [
+            {
+              "name": "حسابان ۲",
+              "topics": [
+                {
+                  "name": "کاربردهای مشتق (ص ۱۲۷ تا ۱۴۴)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "ریاضی پایه",
+              "topics": [
+                {
+                  "name": "تابع + توابع نمایی و لگاریتمی + حد و پیوستگی — ریاضی ۱ (فصل ۵)، حسابان ۱ (فصل‌های ۲، ۳ و ۵)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "هندسه",
+          "questions": 10,
+          "chapters": [
+            {
+              "name": "هندسه ۳",
+              "topics": [
+                {
+                  "name": "بردارها (ص ۷۷ تا ۸۴)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "هندسه پایه",
+              "topics": [
+                {
+                  "name": "هندسه ۲ — کل کتاب",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "گسسته و آمار",
+          "questions": 10,
+          "chapters": [
+            {
+              "name": "گسسته",
+              "topics": [
+                {
+                  "name": "ترکیبیات (ص ۷۳ تا ۸۴)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "آمار و احتمال",
+              "topics": [
+                {
+                  "name": "آمار و احتمال (فصل‌های ۱، ۳ و ۴) + ریاضی ۱ (فصل ۷ درس ۲ و ۳، فصل ۱ درس ۱ و ۲)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "فیزیک",
+          "questions": 30,
+          "chapters": [
+            {
+              "name": "فیزیک ۳",
+              "topics": [
+                {
+                  "name": "آشنایی با فیزیک هسته‌ای (ص ۱۳۷ تا ۱۵۶)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "فیزیک پایه",
+              "topics": [
+                {
+                  "name": "فیزیک ۲ — کل کتاب",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "شیمی",
+          "questions": 25,
+          "chapters": [
+            {
+              "name": "شیمی ۳",
+              "topics": [
+                {
+                  "name": "فصل ۴ — از ابتدای ارزش فناوری‌های شیمیایی تا انتهای فصل (ص ۱۱۱ تا ۱۲۳)",
+                  "questions": null
+                }
+              ]
+            },
+            {
+              "name": "شیمی پایه",
+              "topics": [
+                {
+                  "name": "آزمون جامع محاسباتی — شیمی دهم و یازدهم",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": null
+    },
+    {
+      "id": "maz-17",
+      "group": "maz",
+      "stage": 17,
+      "subject": null,
+      "date": "2027-05-14",
+      "jalaliFa": "۲۴ اردیبهشت ۱۴۰۶",
+      "jalaliEn": "Ordibehesht 24, 1406",
+      "type": "comprehensive",
+      "questions": 105,
+      "name": null,
+      "status": null,
+      "focusFa": "جمع‌بندی و مرور نیم‌سال دوم دوازدهم",
+      "focusEn": "12th-grade 2nd-semester review",
+      "budget": [
+        {
+          "subject": "حسابان",
+          "questions": 20,
+          "chapters": [
+            {
+              "name": "حسابان ۲",
+              "topics": [
+                {
+                  "name": "مشتق + کاربردهای مشتق (ص ۷۱ تا ۱۴۴)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "هندسه",
+          "questions": 10,
+          "chapters": [
+            {
+              "name": "هندسه ۳",
+              "topics": [
+                {
+                  "name": "آشنایی با مقاطع مخروطی — از ابتدای بیضی تا انتهای فصل + بردارها — کل فصل ۳ (ص ۴۷ تا ۸۴)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "گسسته و آمار",
+          "questions": 10,
+          "chapters": [
+            {
+              "name": "گسسته",
+              "topics": [
+                {
+                  "name": "گراف و مدل‌سازی — از ابتدای مدل‌سازی با گراف تا انتهای فصل + ترکیبیات — کل فصل ۳ (ص ۴۳ تا ۸۴)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "فیزیک",
+          "questions": 35,
+          "chapters": [
+            {
+              "name": "فیزیک ۳",
+              "topics": [
+                {
+                  "name": "فصل‌های ۳، ۴، ۵ و ۶ — از ابتدای موج و انواع آن تا پایان کتاب (ص ۶۹ تا ۱۵۶)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "شیمی",
+          "questions": 30,
+          "chapters": [
+            {
+              "name": "شیمی ۳",
+              "topics": [
+                {
+                  "name": "شیمی، جلوه‌ای از هنر، زیبایی و ماندگاری — کل فصل + شیمی، راهی به سوی آینده‌ای روشن‌تر — کل فصل (ص ۶۷ تا ۱۲۳)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": null
+    },
+    {
+      "id": "maz-18",
+      "group": "maz",
+      "stage": 18,
+      "subject": null,
+      "date": "2027-06-11",
+      "jalaliFa": "۲۱ خرداد ۱۴۰۶",
+      "jalaliEn": "Khordad 21, 1406",
+      "type": "comprehensive",
+      "questions": 105,
+      "name": null,
+      "status": null,
+      "focusFa": "شبیه‌ساز جامع کنکور سراسری",
+      "focusEn": "Full Konkur simulator",
+      "budget": [
+        {
+          "subject": "حسابان",
+          "questions": 20,
+          "chapters": [
+            {
+              "name": "حسابان ۲",
+              "topics": [
+                {
+                  "name": "جامع کل مباحث کنکور ریاضی",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "هندسه",
+          "questions": 10,
+          "chapters": [
+            {
+              "name": "هندسه ۳",
+              "topics": [
+                {
+                  "name": "جامع کل مباحث هندسه",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "گسسته و آمار",
+          "questions": 10,
+          "chapters": [
+            {
+              "name": "گسسته",
+              "topics": [
+                {
+                  "name": "جامع کل گسسته و آمار",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "فیزیک",
+          "questions": 35,
+          "chapters": [
+            {
+              "name": "فیزیک ۳",
+              "topics": [
+                {
+                  "name": "جامع کل فیزیک",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "شیمی",
+          "questions": 30,
+          "chapters": [
+            {
+              "name": "شیمی ۳",
+              "topics": [
+                {
+                  "name": "جامع کل شیمی",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": null
+    },
+    {
+      "id": "maz-19",
+      "group": "maz",
+      "stage": 19,
+      "subject": null,
+      "date": "2027-06-18",
+      "jalaliFa": "۲۸ خرداد ۱۴۰۶",
+      "jalaliEn": "Khordad 28, 1406",
+      "type": "comprehensive",
+      "questions": 105,
+      "name": null,
+      "status": null,
+      "focusFa": "شبیه‌ساز جامع کنکور سراسری",
+      "focusEn": "Full Konkur simulator",
+      "budget": [
+        {
+          "subject": "حسابان",
+          "questions": 20,
+          "chapters": [
+            {
+              "name": "حسابان ۲",
+              "topics": [
+                {
+                  "name": "جامع کل مباحث کنکور ریاضی",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "هندسه",
+          "questions": 10,
+          "chapters": [
+            {
+              "name": "هندسه ۳",
+              "topics": [
+                {
+                  "name": "جامع کل مباحث هندسه",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "گسسته و آمار",
+          "questions": 10,
+          "chapters": [
+            {
+              "name": "گسسته",
+              "topics": [
+                {
+                  "name": "جامع کل گسسته و آمار",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "فیزیک",
+          "questions": 35,
+          "chapters": [
+            {
+              "name": "فیزیک ۳",
+              "topics": [
+                {
+                  "name": "جامع کل فیزیک",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "شیمی",
+          "questions": 30,
+          "chapters": [
+            {
+              "name": "شیمی ۳",
+              "topics": [
+                {
+                  "name": "جامع کل شیمی",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": null
+    },
+    {
+      "id": "maz-20",
+      "group": "maz",
+      "stage": 20,
+      "subject": null,
+      "date": "2027-06-25",
+      "jalaliFa": "۴ تیر ۱۴۰۶",
+      "jalaliEn": "Tir 4, 1406",
+      "type": "comprehensive",
+      "questions": 105,
+      "name": null,
+      "status": null,
+      "focusFa": "شبیه‌ساز جامع کنکور سراسری",
+      "focusEn": "Full Konkur simulator",
+      "budget": [
+        {
+          "subject": "حسابان",
+          "questions": 20,
+          "chapters": [
+            {
+              "name": "حسابان ۲",
+              "topics": [
+                {
+                  "name": "جامع کل مباحث کنکور ریاضی",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "هندسه",
+          "questions": 10,
+          "chapters": [
+            {
+              "name": "هندسه ۳",
+              "topics": [
+                {
+                  "name": "جامع کل مباحث هندسه",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "گسسته و آمار",
+          "questions": 10,
+          "chapters": [
+            {
+              "name": "گسسته",
+              "topics": [
+                {
+                  "name": "جامع کل گسسته و آمار",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "فیزیک",
+          "questions": 35,
+          "chapters": [
+            {
+              "name": "فیزیک ۳",
+              "topics": [
+                {
+                  "name": "جامع کل فیزیک",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "شیمی",
+          "questions": 30,
+          "chapters": [
+            {
+              "name": "شیمی ۳",
+              "topics": [
+                {
+                  "name": "جامع کل شیمی",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": null
+    },
+    {
+      "id": "maz-21",
+      "group": "maz",
+      "stage": 21,
+      "subject": null,
+      "date": null,
+      "jalaliFa": "تابستان ۱۴۰۶",
+      "jalaliEn": "Summer 1406",
+      "type": "comprehensive",
+      "questions": 105,
+      "name": null,
+      "status": null,
+      "focusFa": "شبیه‌ساز جامع پریمیوم (دشوار) — تاریخ پس از اعلام تاریخ کنکور مشخص می‌شود",
+      "focusEn": "Premium comprehensive simulator (hard) — date set after the Konkur date is announced",
+      "budget": [
+        {
+          "subject": "حسابان",
+          "questions": 20,
+          "chapters": [
+            {
+              "name": "حسابان ۲",
+              "topics": [
+                {
+                  "name": "شبیه‌ساز جامع دشوار — کل مباحث کنکور ریاضی",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "هندسه",
+          "questions": 10,
+          "chapters": [
+            {
+              "name": "هندسه ۳",
+              "topics": [
+                {
+                  "name": "شبیه‌ساز جامع دشوار — کل مباحث هندسه",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "گسسته و آمار",
+          "questions": 10,
+          "chapters": [
+            {
+              "name": "گسسته",
+              "topics": [
+                {
+                  "name": "شبیه‌ساز جامع دشوار — کل گسسته و آمار",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "فیزیک",
+          "questions": 35,
+          "chapters": [
+            {
+              "name": "فیزیک ۳",
+              "topics": [
+                {
+                  "name": "شبیه‌ساز جامع دشوار — کل فیزیک",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "شیمی",
+          "questions": 30,
+          "chapters": [
+            {
+              "name": "شیمی ۳",
+              "topics": [
+                {
+                  "name": "شبیه‌ساز جامع دشوار — کل شیمی",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": null
+    },
+    {
+      "id": "maz-22",
+      "group": "maz",
+      "stage": 22,
+      "subject": null,
+      "date": null,
+      "jalaliFa": "تابستان ۱۴۰۶",
+      "jalaliEn": "Summer 1406",
+      "type": "comprehensive",
+      "questions": 105,
+      "name": null,
+      "status": null,
+      "focusFa": "شبیه‌ساز جامع پریمیوم (دشوار) — تاریخ پس از اعلام تاریخ کنکور مشخص می‌شود",
+      "focusEn": "Premium comprehensive simulator (hard) — date set after the Konkur date is announced",
+      "budget": [
+        {
+          "subject": "حسابان",
+          "questions": 20,
+          "chapters": [
+            {
+              "name": "حسابان ۲",
+              "topics": [
+                {
+                  "name": "شبیه‌ساز جامع دشوار — کل مباحث کنکور ریاضی",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "هندسه",
+          "questions": 10,
+          "chapters": [
+            {
+              "name": "هندسه ۳",
+              "topics": [
+                {
+                  "name": "شبیه‌ساز جامع دشوار — کل مباحث هندسه",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "گسسته و آمار",
+          "questions": 10,
+          "chapters": [
+            {
+              "name": "گسسته",
+              "topics": [
+                {
+                  "name": "شبیه‌ساز جامع دشوار — کل گسسته و آمار",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "فیزیک",
+          "questions": 35,
+          "chapters": [
+            {
+              "name": "فیزیک ۳",
+              "topics": [
+                {
+                  "name": "شبیه‌ساز جامع دشوار — کل فیزیک",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "شیمی",
+          "questions": 30,
+          "chapters": [
+            {
+              "name": "شیمی ۳",
+              "topics": [
+                {
+                  "name": "شبیه‌ساز جامع دشوار — کل شیمی",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": null
+    },
+    {
+      "id": "zb-1",
+      "group": "zoodbist",
+      "stage": 1,
+      "subject": null,
+      "date": "2026-11-16",
+      "jalaliFa": "۱۹ تا ۲۵ آبان ۱۴۰۵",
+      "jalaliEn": "Aban 19–25, 1405",
+      "type": "descriptive",
+      "questions": null,
+      "name": null,
+      "status": null,
+      "focusFa": "دروس تخصصی",
+      "focusEn": "Specialized subjects",
+      "budget": [],
+      "result": null
+    },
+    {
+      "id": "zb-2-chem",
+      "group": "zoodbist",
+      "stage": 2,
+      "subject": "شیمی ۳",
+      "date": "2026-11-28",
+      "jalaliFa": "۷ آذر ۱۴۰۵",
+      "jalaliEn": "Azar 7, 1405",
+      "type": "descriptive",
+      "questions": null,
+      "name": null,
+      "status": null,
+      "focusFa": "فصل ۱ تا سر شوینده‌ها (ص ۱ تا ۳۰)",
+      "focusEn": "Ch. 1 up to detergents (pp. 1–30)",
+      "budget": [
+        {
+          "subject": "شیمی ۳",
+          "questions": null,
+          "chapters": [
+            {
+              "name": "فصل ۱ — مولکول‌ها در خدمت تندرستی",
+              "topics": [
+                {
+                  "name": "فصل ۱ تا سر شوینده‌ها (ص ۱ تا ۳۰)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": null
+    },
+    {
+      "id": "zb-2-phys",
+      "group": "zoodbist",
+      "stage": 2,
+      "subject": "فیزیک ۳",
+      "date": "2026-11-30",
+      "jalaliFa": "۹ آذر ۱۴۰۵",
+      "jalaliEn": "Azar 9, 1405",
+      "type": "descriptive",
+      "questions": null,
+      "name": null,
+      "status": null,
+      "focusFa": "فصل ۱ و ۲ تا سر اصطکاک (ص ۱ تا ۳۹)",
+      "focusEn": "Ch. 1–2 up to friction (pp. 1–39)",
+      "budget": [
+        {
+          "subject": "فیزیک ۳",
+          "questions": null,
+          "chapters": [
+            {
+              "name": "فیزیک ۳",
+              "topics": [
+                {
+                  "name": "فصل ۱ — حرکت بر خط راست (ص ۱ تا ۲۸)",
+                  "questions": null
+                },
+                {
+                  "name": "فصل ۲ — دینامیک، تا سر اصطکاک (ص ۲۹ تا ۳۹)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": null
+    },
+    {
+      "id": "zb-2-calc",
+      "group": "zoodbist",
+      "stage": 2,
+      "subject": "حسابان ۲",
+      "date": "2026-12-02",
+      "jalaliFa": "۱۱ آذر ۱۴۰۵",
+      "jalaliEn": "Azar 11, 1405",
+      "type": "descriptive",
+      "questions": null,
+      "name": null,
+      "status": null,
+      "focusFa": "فصل ۱ و ۲ (ص ۲ تا ۳۴)",
+      "focusEn": "Ch. 1–2 (pp. 2–34)",
+      "budget": [
+        {
+          "subject": "حسابان ۲",
+          "questions": null,
+          "chapters": [
+            {
+              "name": "حسابان ۲",
+              "topics": [
+                {
+                  "name": "فصل ۱ — تابع (ص ۱ تا ۲۲)",
+                  "questions": null
+                },
+                {
+                  "name": "فصل ۲ — مثلثات (ص ۲۳ تا ۳۴)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": null
+    },
+    {
+      "id": "zb-2-geom",
+      "group": "zoodbist",
+      "stage": 2,
+      "subject": "هندسه ۳",
+      "date": "2026-12-06",
+      "jalaliFa": "۱۵ آذر ۱۴۰۵",
+      "jalaliEn": "Azar 15, 1405",
+      "type": "descriptive",
+      "questions": null,
+      "name": null,
+      "status": null,
+      "focusFa": "فصل ۱ (ص ۹ تا ۳۱)",
+      "focusEn": "Ch. 1 (pp. 9–31)",
+      "budget": [
+        {
+          "subject": "هندسه ۳",
+          "questions": null,
+          "chapters": [
+            {
+              "name": "فصل ۱ — ماتریس و کاربردها",
+              "topics": [
+                {
+                  "name": "فصل ۱ (ص ۹ تا ۳۱)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": null
+    },
+    {
+      "id": "zb-2-disc",
+      "group": "zoodbist",
+      "stage": 2,
+      "subject": "گسسته",
+      "date": "2026-12-08",
+      "jalaliFa": "۱۷ آذر ۱۴۰۵",
+      "jalaliEn": "Azar 17, 1405",
+      "type": "descriptive",
+      "questions": null,
+      "name": null,
+      "status": null,
+      "focusFa": "فصل ۱ تا سر معادلات سیاله (ص ۱ تا ۲۵)",
+      "focusEn": "Ch. 1 up to Diophantine equations (pp. 1–25)",
+      "budget": [
+        {
+          "subject": "گسسته",
+          "questions": null,
+          "chapters": [
+            {
+              "name": "فصل ۱ — نظریه اعداد",
+              "topics": [
+                {
+                  "name": "فصل ۱ تا سر معادلات سیاله (ص ۱ تا ۲۵)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": null
+    },
+    {
+      "id": "zb-3-eng",
+      "group": "zoodbist",
+      "stage": 3,
+      "subject": "زبان انگلیسی",
+      "date": "2026-12-10",
+      "jalaliFa": "۱۹ آذر ۱۴۰۵",
+      "jalaliEn": "Azar 19, 1405",
+      "type": "descriptive",
+      "questions": null,
+      "name": null,
+      "status": null,
+      "focusFa": "درس ۱ و ۲ (ص ۱ تا ۱۵ + Reading و workbook)",
+      "focusEn": "Lessons 1–2 (pp. 1–15 + Reading & workbook)",
+      "budget": [
+        {
+          "subject": "زبان انگلیسی",
+          "questions": null,
+          "chapters": [
+            {
+              "name": "زبان ۳",
+              "topics": [
+                {
+                  "name": "درس ۱ و ۲ (ص ۱ تا ۱۵ + Reading و workbook)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": null
+    },
+    {
+      "id": "zb-3-lit",
+      "group": "zoodbist",
+      "stage": 3,
+      "subject": "ادبیات",
+      "date": "2026-12-13",
+      "jalaliFa": "۲۲ آذر ۱۴۰۵",
+      "jalaliEn": "Azar 22, 1405",
+      "type": "descriptive",
+      "questions": null,
+      "name": null,
+      "status": null,
+      "focusFa": "درس ۱ تا ۵ (ص ۱۲ تا ۹۵)",
+      "focusEn": "Lessons 1–5 (pp. 12–95)",
+      "budget": [
+        {
+          "subject": "ادبیات",
+          "questions": null,
+          "chapters": [
+            {
+              "name": "ادبیات ۳",
+              "topics": [
+                {
+                  "name": "درس ۱ تا ۵ (ص ۱۲ تا ۹۵)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": null
+    },
+    {
+      "id": "zb-3-din",
+      "group": "zoodbist",
+      "stage": 3,
+      "subject": "دینی",
+      "date": "2026-12-15",
+      "jalaliFa": "۲۴ آذر ۱۴۰۵",
+      "jalaliEn": "Azar 24, 1405",
+      "type": "descriptive",
+      "questions": null,
+      "name": null,
+      "status": null,
+      "focusFa": "درس ۱ تا ۵ (ص ۶ تا ۶۵)",
+      "focusEn": "Lessons 1–5 (pp. 6–65)",
+      "budget": [
+        {
+          "subject": "دینی",
+          "questions": null,
+          "chapters": [
+            {
+              "name": "دینی ۳",
+              "topics": [
+                {
+                  "name": "درس ۱ تا ۵ (ص ۶ تا ۶۵)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": null
+    },
+    {
+      "id": "zb-3-arb",
+      "group": "zoodbist",
+      "stage": 3,
+      "subject": "عربی",
+      "date": "2026-12-20",
+      "jalaliFa": "۲۹ آذر ۱۴۰۵",
+      "jalaliEn": "Azar 29, 1405",
+      "type": "descriptive",
+      "questions": null,
+      "name": null,
+      "status": null,
+      "focusFa": "درس ۱ و ۲ (ص ۱ تا ۲۴)",
+      "focusEn": "Lessons 1–2 (pp. 1–24)",
+      "budget": [
+        {
+          "subject": "عربی",
+          "questions": null,
+          "chapters": [
+            {
+              "name": "عربی ۳",
+              "topics": [
+                {
+                  "name": "درس ۱ و ۲ (ص ۱ تا ۲۴)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": null
+    },
+    {
+      "id": "sch-calc",
+      "group": "school",
+      "stage": null,
+      "subject": "حسابان ۲",
+      "date": "2026-12-05",
+      "jalaliFa": "۱۴ آذر ۱۴۰۵",
+      "jalaliEn": "Azar 14, 1405",
+      "type": "school",
+      "questions": null,
+      "name": null,
+      "status": null,
+      "focusFa": "ص ۱ تا ۵۸: تابع + مثلثات + حدهای نامتناهی و حد در بی‌نهایت",
+      "focusEn": "pp. 1–58: functions, trigonometry, infinite limits & limits at infinity",
+      "budget": [
+        {
+          "subject": "حسابان ۲",
+          "questions": null,
+          "chapters": [
+            {
+              "name": "حسابان ۲",
+              "topics": [
+                {
+                  "name": "تابع (ص ۱ تا ۲۲)",
+                  "questions": null
+                },
+                {
+                  "name": "مثلثات (ص ۲۳ تا ۴۴)",
+                  "questions": null
+                },
+                {
+                  "name": "حدهای نامتناهی و حد در بی‌نهایت (ص ۴۵ تا ۵۸)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": null
+    },
+    {
+      "id": "sch-lit",
+      "group": "school",
+      "stage": null,
+      "subject": "ادبیات",
+      "date": "2026-12-09",
+      "jalaliFa": "۱۸ آذر ۱۴۰۵",
+      "jalaliEn": "Azar 18, 1405",
+      "type": "school",
+      "questions": null,
+      "name": null,
+      "status": null,
+      "focusFa": "۹ درس اول",
+      "focusEn": "First 9 lessons",
+      "budget": [
+        {
+          "subject": "ادبیات",
+          "questions": null,
+          "chapters": [
+            {
+              "name": "ادبیات ۳",
+              "topics": [
+                {
+                  "name": "۹ درس اول",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": null
+    },
+    {
+      "id": "sch-chem",
+      "group": "school",
+      "stage": null,
+      "subject": "شیمی ۳",
+      "date": "2026-12-12",
+      "jalaliFa": "۲۱ آذر ۱۴۰۵",
+      "jalaliEn": "Azar 21, 1405",
+      "type": "school",
+      "questions": null,
+      "name": null,
+      "status": null,
+      "focusFa": "ص ۱ تا ۵۰: کل فصل ۱ + فصل ۲ تا سر سلول سوختی",
+      "focusEn": "pp. 1–50: all of Ch. 1 + Ch. 2 up to the fuel cell",
+      "budget": [
+        {
+          "subject": "شیمی ۳",
+          "questions": null,
+          "chapters": [
+            {
+              "name": "شیمی ۳",
+              "topics": [
+                {
+                  "name": "کل فصل ۱ + فصل ۲ تا سر سلول سوختی (ص ۱ تا ۵۰)",
+                  "questions": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": null
+    }
+  ]
+}
