@@ -1,0 +1,200 @@
+# ======================================================================
+# StudyFlow — Windows desktop build (GitHub Actions)
+#
+# Enabled 4 Dec 2026 by the user's approval. Runs on windows-latest.
+#
+# What it does
+# ------------
+# On a version tag (v*) or manual dispatch:
+#   1. Checks out the repo (source + desktop/ packaging layer).
+#   2. Installs Python 3.12 and Inno Setup 6 (via Chocolatey).
+#   3. Reads the version from version.json (single source of truth —
+#      the EXE, the installer and CI all read it; nothing hard-codes
+#      a version here).
+#   4. Runs desktop\build.bat (PyInstaller one-directory ->
+#      portable ZIP -> Inno Setup installer).
+#   5. GUARD STEP: FAILS the run if any user-data/secret filename is
+#      present anywhere in dist\ (state.json, testbook.json, seq.json,
+#      *_config.json, google_oauth.json, gemini_key.txt, ...).
+#   6. Validates the expected outputs exist.
+#   7. Uploads the portable ZIP + installer as build artifacts.
+#   8. (Tag runs only) Attaches both files to the GitHub release for
+#      that tag (softprops/action-gh-release).
+#
+# Secrets needed: NONE for the build itself. The release step uses the
+# built-in GITHUB_TOKEN (automatic; no secret to create). No code
+# signing is configured — the artifacts are unsigned (see
+# desktop/README.md "Code signing").
+#
+# Tag / release flow
+# -------------------
+#   1. Bump version.json ("version", "build_date") on main, commit.
+#   2. git tag v<VERSION>            (e.g. git tag v1.11.94)
+#   3. git push origin v<VERSION>
+#   4. The workflow runs, builds, and publishes the release assets:
+#      StudyFlow-Portable-v<VERSION>.zip
+#      StudyFlow-Setup-v<VERSION>.exe
+#   5. Download both from the release page and run the Windows
+#      runtime test checklist (see the Windows runbook) before
+#      telling the user the build is good.
+# Manual run without a tag: Actions tab -> "Build StudyFlow Windows
+# desktop" -> Run workflow. That builds and uploads artifacts but
+# creates no release.
+#
+# Version-bump procedure (the only way versions change)
+# ------------------------------------------------------
+# Edit version.json ONLY. build.bat, the .spec, the .iss and this
+# workflow all derive the version from it. Never edit a version
+# string in a packaging file to "fix" a mismatch — fix version.json.
+#
+# What happens on first run
+# --------------------------
+# The first run after enabling installs Python 3.12 + Inno Setup 6 on
+# the runner (~2-4 min), builds (~2-5 min), and uploads artifacts.
+# Expect it to take up to ~10 min end to end. If it fails, the most
+# likely causes are: (a) the guard step found a forbidden file in
+# dist\ (fix the spec, never weaken the guard); (b) Chocolatey Inno
+# Setup install hiccup (re-run); (c) a new public/*.js|css|html or
+# srv/*.py file was added to the app but not to studyflow.spec
+# (add it to the spec's explicit datas list AND to
+# tools/make_release.py APP_FILES).
+#
+# NOTE: this workflow builds the DESKTOP artifacts only. The web
+# release zip + latest.json flow (tools/make_release.py) is unchanged
+# and separate.
+# ======================================================================
+name: Build StudyFlow Windows desktop
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write  # needed only for the tag-release step (upload assets)
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Inno Setup 6
+        run: choco install innosetup --yes --no-progress
+        shell: powershell
+
+      - name: Read version from version.json (single source of truth)
+        id: version
+        run: |
+          $ver = (Get-Content version.json -Raw | ConvertFrom-Json).version
+          if (-not $ver) { throw "version.json has no version" }
+          "version=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          Write-Host "Version: $ver"
+        shell: powershell
+
+      - name: Build (PyInstaller -> portable ZIP -> Inno Setup)
+        run: desktop\build.bat
+        shell: cmd
+
+      - name: Validate expected outputs
+        run: |
+          $ver = "${{ steps.version.outputs.version }}"
+          $expected = @(
+            "dist\StudyFlow\StudyFlow.exe",
+            "dist\StudyFlow\server.py",
+            "dist\StudyFlow\b2.py",
+            "dist\StudyFlow\version.json",
+            "dist\StudyFlow\data.json",
+            "dist\StudyFlow\public\index.html",
+            "dist\StudyFlow\public\app.js",
+            "dist\StudyFlow\public\i18n.js",
+            "dist\StudyFlow\public\chem-data.js",
+            "dist\StudyFlow\public\analytics.js",
+            "dist\StudyFlow\public\styles.css",
+            "dist\StudyFlow\public\exams.json",
+            "dist\StudyFlow\public\testbook-seed.json",
+            "dist\StudyFlow\public\fonts\Vazirmatn.woff2",
+            "dist\StudyFlow\public\fonts\Inter.woff2",
+            "dist\StudyFlow\public\fonts\MaterialSymbolsRounded.woff2",
+            "dist\StudyFlow\srv\__init__.py",
+            "dist\StudyFlow\srv\common.py",
+            "dist\StudyFlow\srv\gemini.py",
+            "dist\StudyFlow\srv\update.py",
+            "dist\StudyFlow\srv\backup.py",
+            "dist\StudyFlow\srv\repository.py",
+            "dist\StudyFlow\srv\google_sync.py",
+            "dist\StudyFlow\srv\telegram.py",
+            "dist\StudyFlow-Portable-v$ver.zip",
+            "dist\StudyFlow-Setup-v$ver.exe"
+          )
+          foreach ($f in $expected) {
+            if (-not (Test-Path $f)) { throw "Missing expected output: $f" }
+            Write-Host "OK: $f"
+          }
+        shell: powershell
+
+      # GUARD — fails the run if any user-data/secret file is present
+      # in the packaged output. Keep this list in sync with build.bat
+      # step 4 (Guard) and desktop/README.md "Seeds vs user data". Never
+      # weaken it to make a build pass: fix the spec instead.
+      # NOTE: data.json is INTENTIONALLY allowed here — it is the
+      # shipped 318-box programme seed (see desktop/README.md), not
+      # user data. The user's programme lives in calendar_data.json,
+      # which IS forbidden below.
+      - name: Guard — no user data or secrets in dist\
+        run: |
+          $forbidden = @(
+            'state.json','testbook.json','seq.json',
+            'gemini_key.txt','gemini_model.txt','b2_config.json',
+            'calendar_config.json','calendar_data.json',
+            'google_oauth.json','google_push_state.json',
+            'backup_meta.json','code-backup-meta.json',
+            'telegram_token.txt','update_config.json',
+            'testbook_tombstones.json'
+          )
+          $hits = Get-ChildItem -Path dist -Recurse -File | Where-Object {
+            ($_.Name -in $forbidden) -or ($_.Name -like '*_config.json')
+          }
+          if ($hits) {
+            $hits | ForEach-Object { Write-Error "FORBIDDEN file in dist\: $($_.FullName)" }
+            throw "Guard failed: user-data/secret files present in packaged output."
+          }
+          Write-Host "GUARD OK — no user-data/secret files in dist\."
+        shell: powershell
+
+      - name: Hash artifacts
+        run: |
+          Get-FileHash dist\StudyFlow-Portable-v${{ steps.version.outputs.version }}.zip -Algorithm SHA256
+          Get-FileHash dist\StudyFlow-Setup-v${{ steps.version.outputs.version }}.exe -Algorithm SHA256
+        shell: powershell
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: StudyFlow-Windows-v${{ steps.version.outputs.version }}
+          path: |
+            dist\StudyFlow-Portable-v${{ steps.version.outputs.version }}.zip
+            dist\StudyFlow-Setup-v${{ steps.version.outputs.version }}.exe
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Attach to GitHub release (tag runs only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist\StudyFlow-Portable-v${{ steps.version.outputs.version }}.zip
+            dist\StudyFlow-Setup-v${{ steps.version.outputs.version }}.exe
+          body: |
+            StudyFlow ${{ steps.version.outputs.version }} — Windows desktop build.
+            - StudyFlow-Setup-v${{ steps.version.outputs.version }}.exe — installer (recommended)
+            - StudyFlow-Portable-v${{ steps.version.outputs.version }}.zip — portable, no install
+            User data lives in %APPDATA%\KonkurApp and is never touched by install/upgrade.
+            Do NOT use the in-app auto-update buttons in the desktop build — update by running the new installer (see desktop/README.md).
