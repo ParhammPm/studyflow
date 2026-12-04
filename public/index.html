@@ -1,0 +1,1350 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title id="pageTitle">StudyFlow</title>
+<!-- v1.11.94 rollout: hide Material Symbols ligature text until the
+     font loads (removed on document.fonts.ready + 2.5 s fallback in
+     app.js loadAll) — no ~3.5 s flash of raw icon names on first load. -->
+<script>document.documentElement.classList.add("ms-loading");</script>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<!-- v1.11.86 (UI-audit batch 7, L35): skip-to-content link, first in
+     the tab order — keyboard users jump straight to <main>. -->
+<a class="skip-link" href="#main" data-i18n="skipLink">پرش به محتوا</a>
+<div class="app">
+
+  <!-- ============ Sidebar ============ -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><i class="ms" aria-hidden="true">auto_stories</i></span>
+      <span class="brand-text">
+        <span class="brand-title" data-i18n="appTitle">StudyFlow</span>
+        <span class="brand-sub" data-i18n="appSubtitle">برنامه‌ریزی کنکور ۱۴۰۶</span>
+      </span>
+      <!-- v1.11.89 (UX patch, item 3): collapse/expand the sidebar
+           (desktop only — hidden below 901px, where the hamburger
+           owns the drawer). The glyph + aria-label are set by
+           applySidebarCollapsed() in app.js. -->
+      <button type="button" class="side-collapse-btn" id="sideCollapseBtn" aria-label="جمع کردن منو"><i class="ms" aria-hidden="true">dock_to_right</i></button>
+    </div>
+
+    <nav class="nav" data-i18n-aria="navMainLabel">
+      <div class="nav-label" data-i18n="navGroupDaily">روزانه</div>
+      <!-- v1.11.94 (Stitch D4): dashboard-first nav order — داشبورد
+           leads the daily group; the Dashboard stays the default
+           landing tab. (v1.11.36: «امروز» holds all today-specific
+           content; the Dashboard is a clean overview.) -->
+      <button class="tab nav-item active" data-tab="dashboard">
+        <i class="ms" aria-hidden="true">space_dashboard</i>
+        <span data-i18n="tabDashboard">داشبورد</span>
+      </button>
+      <button class="tab nav-item" data-tab="today">
+        <i class="ms" aria-hidden="true">today</i>
+        <span data-i18n="tabToday">امروز</span>
+      </button>
+      <button class="tab nav-item" data-tab="program">
+        <i class="ms" aria-hidden="true">view_week</i>
+        <span data-i18n="tabProgram">برنامه</span>
+      </button>
+      <!-- v1.11.80 (Class Status tab): «روزانه» group, after «برنامه». -->
+      <button class="tab nav-item" data-tab="classes">
+        <i class="ms" aria-hidden="true">school</i>
+        <span data-i18n="tabClasses">وضعیت کلاسی</span>
+      </button>
+      <button class="tab nav-item" data-tab="remaining">
+        <i class="ms" aria-hidden="true">history_toggle_off</i>
+        <span data-i18n="tabOverdue">عقب‌افتادگی‌ها</span>
+      <span class="nav-badge" id="navRemainingBadge" hidden></span></button>
+      <div class="nav-label" data-i18n="navGroupContent">محتوا</div>
+      <button class="tab nav-item" data-tab="assignments">
+        <i class="ms" aria-hidden="true">assignment</i>
+        <span data-i18n="tabAssignments">تکالیف</span>
+      <span class="nav-badge" id="navAsgBadge" hidden></span></button>
+      <button class="tab nav-item" data-tab="testbook">
+        <i class="ms" aria-hidden="true">menu_book</i>
+        <span data-i18n="tabTestbook">کتاب تست</span>
+      </button>
+      <button class="tab nav-item" data-tab="exams">
+        <i class="ms" aria-hidden="true">quiz</i>
+        <span data-i18n="tabExams">آزمون‌ها</span>
+      <span class="nav-badge" id="navExamsBadge" hidden></span></button>
+      <!-- v1.11.90 (Reminders tab): «یادآوری» — quick review of
+           important topics, three subjects (ادبیات، عربی، شیمی). -->
+      <button class="tab nav-item" data-tab="reminders">
+        <i class="ms" aria-hidden="true">bookmarks</i>
+        <span data-i18n="tabReminders">یادآوری</span></button>
+      <div class="nav-label" data-i18n="navGroupAnalysisSystem">تحلیل و سیستم</div>
+      <button class="tab nav-item" data-tab="analytics">
+        <i class="ms" aria-hidden="true">monitoring</i>
+        <span data-i18n="tabAnalytics">تحلیل</span>
+      </button>
+      <button class="tab nav-item" data-tab="calendar">
+        <i class="ms" aria-hidden="true">calendar_month</i>
+        <span data-i18n="tabCalendar">همگام‌سازی گوگل</span>
+      </button>
+      <button class="tab nav-item" data-tab="settings">
+        <i class="ms" aria-hidden="true">settings</i>
+        <span data-i18n="tabSettings">تنظیمات</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-foot">
+      <span data-i18n="appLocal">سایت لوکال — localhost:8765</span>
+    </div>
+  </aside>
+  <div class="backdrop" id="backdrop"></div>
+
+  <!-- ============ Shell: topbar + content ============ -->
+  <div class="shell">
+
+    <header class="topbar">
+      <button class="btn btn-icon nav-toggle" id="navToggle" data-i18n-aria="navToggleLabel">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <!-- v1.11.94 (Stitch D4): the page title + now/next pill live in
+           the 56px topbar (title set by updateTopbarTitle() in app.js;
+           the pill is wired to the real current/next box by
+           renderNowNext() and jumps to Today on click). -->
+      <div class="topbar-title" id="topbarTitle"><span data-i18n="tabDashboard">داشبورد</span></div>
+      <button type="button" class="top-nownext" id="topNowNext" hidden><span class="nn-dot" aria-hidden="true"></span><span id="topNowNextText"></span></button>
+      <p class="summary" id="summaryLine">…</p>
+      <!-- v1.11.33 (P2-9): global search — boxes, exams, book topics. The
+           results panel is appended to document.body (fixed position) so
+           no topbar overflow rule can clip it. -->
+      <div class="topbar-search">
+        <input type="text" id="globalSearch" data-i18n-ph="gsPh" placeholder="جست‌وجو در باکس‌ها، آزمون‌ها و کتاب…" autocomplete="off">
+      </div>
+      <div class="topbar-actions">
+        <button class="pill-sync" id="calSyncPill">همگام‌سازی تقویم</button>
+        <span class="pill-sync-result" id="calSyncResult" hidden></span>
+        <span class="timer-chip" id="timerChip" hidden><span id="timerChipText"></span><button class="btn btn-icon timer-chip-stop" id="timerChipStop" data-i18n-title="tmStop" data-i18n-aria="tmStop">■</button></span>
+        <!-- v1.11.52 (I-7): a useful-time prompt is pending for a box —
+             one tap jumps to that box. Hidden unless a prompt exists. -->
+        <button class="pill-useful-pending" id="usefulPendingChip" hidden></button>
+        <!-- v1.11.94 (Stitch D4): the overflow menu — the saved + backup
+             pills, stats and shortcuts moved here (same elements, same
+             ids, same handlers) so the 56px bar fits title + now/next +
+             search at 1920px. The sync pill, FA/EN and theme stay out. -->
+        <div class="topbar-more">
+          <button type="button" class="btn btn-icon" id="topMoreBtn" aria-haspopup="true" aria-expanded="false" data-i18n-aria="topMoreLabel" aria-label="گزینه‌های بیشتر"><i class="ms" aria-hidden="true">more_vert</i></button>
+          <div class="topbar-more-menu" id="topMoreMenu" hidden>
+            <span class="pill-saved tm-item" id="savedPill">ذخیره شد خودکار</span>
+            <button class="pill-backup tm-item" id="backupPill">بکاپ: فقط لوکال</button>
+            <button class="btn" id="statsBtn" data-i18n-aria="statsTitle">
+              <svg viewBox="0 0 24 24" fill="currentColor"><rect x="4.5" y="16" width="4.5" height="4" rx="1"/><rect x="10" y="10" width="4.5" height="10" rx="1"/><rect x="15.5" y="4" width="4.5" height="16" rx="1"/></svg>
+              <span data-i18n="statsTitle">آمار درس‌ها</span>
+            </button>
+            <button class="btn" id="shortcutsBtn" data-i18n-aria="scOpen" data-i18n-title="scOpen"><span aria-hidden="true">؟</span> <span data-i18n="scOpen">راهنمای میانبرها</span></button>
+          </div>
+        </div>
+        <button class="btn lang-switch" id="langBtn">FA | EN</button>
+        <button class="btn btn-icon" id="themeBtn" data-i18n-aria="themeTitle">
+          <!-- v1.11.39: filled/bold sun + moon (were thin outlines) -->
+          <svg class="theme-sun" viewBox="0 0 24 24" fill="currentColor"><path d="M6.76 4.84l-1.8-1.79-1.41 1.41 1.79 1.79 1.42-1.41zM4 10.5H1v2h3v-2zm9-9.95h-2V3.5h2V.55zm7.45 3.91l-1.41-1.41-1.79 1.79 1.41 1.41 1.79-1.79zm-3.21 13.7l1.79 1.8 1.41-1.41-1.8-1.79-1.4 1.4zM20 10.5v2h3v-2h-3zm-8-5c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6-2.69-6-6-6zm-1 16.95h2V19.5h-2v2.95zm-7.45-3.91l1.41 1.41 1.79-1.79-1.41-1.41-1.79 1.79z"/></svg>
+          <svg class="theme-moon" viewBox="0 0 24 24" fill="currentColor"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="main">
+      <!-- v1.11.55 (UX-8): global breadcrumb — one small line above the
+           content in every tab (Dashboard + tab + detail). -->
+      <nav id="crumbBar" class="crumb-bar" aria-label="breadcrumb"></nav>
+      <!-- ============ Dashboard (overview only — v1.11.36: all
+           today-specific content moved to the «امروز» tab) ============ -->
+      <section id="tab-dashboard">
+        <div class="page-head">
+          <div class="page-head-text">
+            <h1 class="page-title"><span data-i18n="tabDashboard">داشبورد</span></h1>
+          </div>
+          <!-- v1.11.55 (UX-1): the dashboard's ONE primary action —
+               start/stop the current box's timer, like Space (P-7).
+               Its label is set by refreshStartCurrentButtons(); the
+               static text below is only the first-paint default. -->
+          <button class="btn btn-primary page-primary" id="dashStartCurrentBtn">شروع باکس جاری</button>
+          <!-- v1.11.33 (P2-8): the print button moved here from the removed
+               Overview tab (the Analytics tab keeps its own). -->
+          <button class="btn" id="dashPrintBtn" data-i18n="dashPrintBtn">چاپ / PDF</button>
+        </div>
+
+        <div id="postProgBanner" class="post-prog-banner" hidden></div>
+
+        <!-- v1.11.41 (UI-audit batch 1): the dashboard is a real summary —
+             4 KPI cards + a one-line today + the next 3 days, summarised.
+             The full 7-day detailed list is gone — the detail lives in
+             Programme / Today, linked from here, never duplicated. -->
+        <!-- v1.11.52 (U4): first-paint loading state — the static line
+             below is replaced by the first render (renderDashKpis
+             clears #dashKpis); before that the dashboard was a blank
+             page with no sign the app was loading. -->
+        <!-- v1.11.94 (Stitch D4, canonical layout — the dashboard-first
+             gate): the 12-column grid, 8+4. Main column: the KPI hero
+             zone + today's queue. Right rail: active timer, next exam,
+             classes + reminders. The sections below the grid (exam
+             week, yesterday, today line, start-day, weekly report,
+             conn-health, rules, fatigue, Gemini, exams, exam night,
+             next 3) are unchanged in content and order — full-width,
+             below the grid. Layout choice: canonical (§3.3), NOT the
+             two dark-only alternates (§3.4): it is the only variant
+             with a light+dark pair, so the user can review both themes;
+             layout 1 (timer-led) / layout 2 (rail-led) stay follow-up
+             choices if he asks. -->
+        <div class="dash-grid">
+          <div class="dash-main">
+            <div id="dashKpis" class="dash-kpis"><p class="muted app-loading"><span data-i18n="loadingApp">در حال بارگذاری…</span></p></div>
+            <div id="dashQueue" class="card dash-queue" hidden></div>
+          </div>
+          <aside class="dash-rail">
+            <div id="dashTimerCard" class="card dash-timer-card" hidden></div>
+            <div id="dashNextExam" class="card dash-exam-card" hidden></div>
+            <div id="dashClassesRem" class="card dash-classes-card" hidden></div>
+          </aside>
+        </div>
+
+        <!-- v1.11.55 (P-9): «هفته آزمون» — 7 days before a Maz exam the
+             dashboard shows countdown + readiness + remaining boxes +
+             a short checklist; after the exam it becomes «ثبت نتیجه». -->
+        <div id="dashExamWeek" class="card exam-week-card" hidden></div>
+
+        <!-- v1.11.55 (P-10): «از دیروز تا حالا» — yesterday's boxes +
+             real/useful time + the backlog delta, one line. -->
+        <div id="dashYesterday" class="card dash-yesterday-line" hidden></div>
+
+        <div id="dashTodayLine" class="card dash-today-line"></div>
+
+        <!-- v1.11.63 (Batch 4, خ-۱): «شروع روز» — the first undone box
+             today + its timer + what comes after, the first thing at
+             11:30. -->
+        <div id="dashStartDay" class="card start-day-card"></div>
+
+        <!-- v1.11.64 (Batch 5, م-۶): «گزارش هفته» — one card for the
+             Saturday review: done/remaining, real/useful hours,
+             efficiency, backlog start → end, weakest subject, and the
+             top 3 compensation suggestions for next week. Rendered by
+             renderDashWeeklyReport() (analytics.js); the print button
+             reuses the stage-report overlay, the Telegram button is م-۸. -->
+        <div id="dashWeeklyReport" class="card weekly-report-card"></div>
+
+        <div id="dashConnHealth" class="card conn-health"></div>
+
+        <!-- v1.11.33 (P2-7): this week's rules, rendered by renderRulesCard(). -->
+        <div id="dashRules" class="card rules-card"></div>
+
+        <!-- v1.11.40 (creative 3): efficiency-drop detection, rendered by
+             renderFatigueCard() — hidden unless the signal fires. -->
+        <div id="dashFatigue" class="card fatigue-card" hidden></div>
+
+        <!-- v1.11.35 (P2-13): latest Gemini analysis on the dashboard. -->
+        <div id="dashGemini" class="card gemini-card"></div>
+
+        <h2 class="section-title" id="dashExamsTitle"><span data-i18n="dashExamsTitle">آزمون‌های پیش‌رو</span></h2>
+        <div id="dashExams"></div>
+
+        <!-- v1.11.43 (§17 idea 4): exam-night checklist, shown on the
+             Dashboard only the day before an exam. -->
+        <div id="dashExamNight" class="card exam-night-card" hidden></div>
+
+        <h2 class="section-title" id="dashNext3Title"><span data-i18n="dashNext3">فردا</span></h2>
+        <div id="dashNext3"></div>
+      </section>
+
+      <!-- ============ Today (v1.11.36): all today-specific content moved
+           here from the Dashboard — now/next bar, hero, day summary,
+           today's boxes + close-day. Same components, same element ids. ============ -->
+      <section id="tab-today" hidden>
+        <div id="dashNowNext" class="now-next" hidden></div>
+        <!-- v1.11.43 (§17 idea 1): sticky mini-hero — shows once the
+             hero scrolls out of view; click returns to the hero. -->
+        <button id="miniHero" class="mini-hero" hidden></button>
+        <div class="page-head">
+          <div class="page-head-text">
+            <h1 class="page-title"><span data-i18n="tabToday">امروز</span></h1>
+          </div>
+          <!-- v1.11.55 (UX-1): the Today tab's ONE primary action —
+               start/resume the current box's timer (label set by JS). -->
+          <button class="btn btn-primary page-primary" id="todayStartCurrentBtn">شروع / ادامه باکس جاری</button>
+          <!-- v1.11.35 (P3-1): fullscreen focus mode entry (moved here from the dashboard). -->
+          <button class="btn" id="dashFocusBtn" data-i18n="focusTitle">تمرکز امروز</button>
+          <!-- v1.11.79 (UI audit, L01): «بستن روز» lives here, next to «تمرکز امروز» — it used to sit at the bottom of the 560px inner scroll list (#todayBoxes) and needed a full scroll to reach. Wired in renderToday; hidden on box-less days. -->
+          <button class="btn" id="closeDayBtn" data-i18n="closeDayBtn">بستن روز</button>
+        </div>
+
+        <!-- v1.11.94 rollout (Stitch D4 Today): 4-stat row (cap /
+             useful-real / boxes / overdue) above the hero's detail,
+             filter chips above the list, and a right rail (timer +
+             quick entry + quick review) beside the box list. The hero,
+             day summary, goal, exam-day card, nudges and the box list
+             itself keep every id and behaviour. -->
+        <div id="todayStats" class="stat-grid"></div>
+
+        <div class="dash-hero card">
+          <div class="dash-hero-top">
+            <div>
+              <p class="dash-date" id="dashDateLine"></p>
+              <p class="dash-mini" id="dashTodayTests"></p>
+              <p class="dash-mini" id="dashTodayActual"></p>
+              <p class="dash-mini" id="dashTodayUseful"></p>
+              <p class="dash-mini" id="dashStudyDayNote"></p>
+            </div>
+          </div>
+          <div id="dashHeroProgress" class="hero-progress">
+            <div class="hp-head"><span data-i18n="heroTimeTitle">پیشرفت زمانی</span><b id="heroTimePct"></b></div>
+            <div class="progress hero-bar"><div id="heroTimeFill"></div></div>
+            <div class="hp-head"><span data-i18n="heroProgressTitle">پیشرفت امروز</span><b id="heroProgressPct"></b></div>
+            <div class="progress hero-bar"><div id="heroProgressFill"></div></div>
+            <div class="hp-values">
+              <span class="hp-val"><span class="hp-lbl" data-i18n="sumProgress">پیشرفت</span><b id="heroProgressVal"></b></span>
+              <span class="hp-val"><span class="hp-lbl" data-i18n="sumRealTime">زمان واقعی</span><b id="heroActualVal"></b></span>
+              <span class="hp-val"><span class="hp-lbl" data-i18n="sumUsefulTime">زمان مفید</span><b id="heroUsefulVal"></b></span>
+              <span class="hp-val"><span class="hp-lbl" data-i18n="sumRemaining">باقی‌مانده</span><b id="heroRemainingVal"></b></span>
+            </div>
+          </div>
+        </div>
+
+        <div id="daySummaryCards" class="day-summary"></div>
+
+        <div id="dailyGoalCard" class="card goal-card"></div>
+
+        <!-- v1.11.40 (creative 1): exam-day mode — rendered by
+             renderExamDay() when today is an exam day, else hidden. -->
+        <div id="examDayCard" class="card exam-day-card" hidden></div>
+
+        <h2 class="section-title"><span data-i18n="todayTitle">برنامه امروز</span></h2>
+        <div id="todayChips" class="sf-chips"></div>
+        <!-- v1.11.43 (§17 idea 10): gentle nudges — boxes that ended
+             30+ minutes ago unticked, with [انجام شد] [به فردا] [پنهان کن]. -->
+        <div id="todayNudges"></div>
+        <!-- v1.11.94 rollout: Stitch table header over the box list —
+             labels only; the cards below keep all per-box function. -->
+        <div class="td-table-head" aria-hidden="true">
+          <span data-i18n="tdColTitle">عنوان و درس</span>
+          <span data-i18n="tdColTime">بازه زمانی</span>
+          <span data-i18n="tdColReal">واقعی</span>
+          <span data-i18n="tdColUseful">مفید</span>
+          <span data-i18n="tdColStatus">وضعیت</span>
+        </div>
+        <div class="sf-grid">
+          <div class="sf-main">
+            <!-- v1.11.52 (U4): first-paint loading state — replaced by the
+                 first renderToday (which clears #todayBoxes). -->
+            <div id="todayBoxes" class="today-scroll"><p class="muted app-loading"><span data-i18n="loadingApp">در حال بارگذاری…</span></p></div>
+          </div>
+          <aside class="sf-rail" aria-label="today rail">
+            <div class="card" id="todayTimerCard"></div>
+            <div class="card" id="todayQuickCard"></div>
+            <div class="card" id="todayReviewCard"></div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ============ Program / calendar ============ -->
+      <section id="tab-program" hidden>
+        <div class="page-head">
+          <div class="page-head-text">
+            <h1 class="page-title"><span data-i18n="tabProgram">برنامه</span></h1>
+            <p class="page-sub" data-i18n="progNote">روی هر روز بزن تا باکس‌هایش را ببینی. برنامه از ۲ آبان ۱۴۰۵ تا ۲۷ آذر ۱۴۰۵ است. تیک «روز کامل شد» برای هر روز جداگانه ذخیره می‌شود.</p>
+          </div>
+        </div>
+        <!-- v1.11.94 rollout (Stitch D4 Program): toolbar (weekly/
+             daily toggle + range + legend + wizard entry) + the weekly
+             time-grid view. The month grid + day list below stay as
+             the daily/month view — same ids, same wiring. -->
+        <div class="card sf-card16">
+          <div class="sf-toolbar">
+            <div class="sf-seg" role="group" aria-label="program view">
+              <button type="button" id="progViewWeek" data-i18n="progViewWeek">نمای هفتگی</button>
+              <button type="button" id="progViewMonth" data-i18n="progViewMonth">نمای روزانه</button>
+            </div>
+            <span class="muted" id="progRangeTxt"></span>
+            <span class="sf-spacer"></span>
+            <span class="sf-legend" id="progLegend"></span>
+            <button class="btn" id="progWizardBtn"><i class="ms" aria-hidden="true">auto_fix</i> <span data-i18n="progWizardBtn">ویزارد برنامه آزمون</span></button>
+          </div>
+        </div>
+        <div id="progWeekView" hidden>
+          <div class="card sf-card16">
+            <div class="wk-nav">
+              <button type="button" class="btn" id="progWeekPrev" aria-label="هفته قبل">‹</button>
+              <span class="muted" id="progWeekLabel"></span>
+              <button type="button" class="btn" id="progWeekNext" aria-label="هفته بعد">›</button>
+              <button type="button" class="btn" id="progWeekToday" data-i18n="calToday">امروز</button>
+              <span class="sf-spacer"></span>
+              <span class="muted" id="progWeekCap"></span>
+            </div>
+          </div>
+          <div class="wk-wrap"><div class="wk-grid" id="progWeekGrid"></div></div>
+        </div>
+        <div id="progMonthView">
+        <div class="cal-grid" id="calGrid"><p class="muted app-loading"><span data-i18n="loadingApp">در حال بارگذاری…</span></p></div>
+        <h2 class="section-title" id="calDayTitle"></h2>
+        <!-- v1.11.84 (Audit UI Batch 5, L07): the add row sits ABOVE
+             the day's box list now (it used to be under all 7 cards +
+             warnings on a 7-box day). #addBoxWarn travels with it. -->
+        <div class="form-row add-box-row">
+          <input type="text" id="newBoxTitle" data-i18n-ph="newBoxPh" placeholder="عنوان باکس جدید در این روز…">
+          <input type="text" id="newBoxStart" class="time24-input" inputmode="numeric" dir="ltr" value="09:00">
+          <input type="text" id="newBoxEnd" class="time24-input" inputmode="numeric" dir="ltr" value="10:30">
+          <label class="check-line add-box-class"><input type="checkbox" id="newBoxClass"> <span data-i18n="boxClassLbl">کلاس</span></label>
+          <button class="btn btn-primary page-primary" id="addBoxBtn" data-i18n="addBoxBtn">+ باکس جدید در این روز</button>
+        </div>
+        <div id="addBoxWarn"></div>
+        <div id="calDayBoxes"></div>
+        </div>
+      </section>
+
+      <!-- ============ Class Status ============ -->
+      <!-- v1.11.88: calendar-first — the tab is ONLY two monthly
+           calendars sharing one month (upper: programme, lower:
+           actually done, with move arrows). No table, no filter bar,
+           no stats cards, no second class list, no stored status.
+           No page-primary (documented exception like the Dashboard:
+           a view + click-to-edit). -->
+      <section id="tab-classes" hidden>
+        <div class="page-head">
+          <div class="page-head-text">
+            <h1 class="page-title"><span data-i18n="tabClasses">وضعیت کلاسی</span></h1>
+            <p class="page-sub" data-i18n="clsNote">دو تقویم ماهانه با یک ماه مشترک: بالا برنامهٔ کلاس‌ها، پایین آنچه واقعاً انجام شده — وضعیت همیشه از شواهد واقعی (تیک، تایمر، تاریخ) استنتاج می‌شود و هیچ وضعیتی ذخیره نمی‌شود؛ کلاسی که در روز دیگری دیده شده با فلش از روز اصلی به روز واقعی انجام نشان داده می‌شود.</p>
+          </div>
+        </div>
+        <!-- v1.11.94 rollout (Stitch D4 Classes): 5 stat cards
+             (total / live / offline / watch / needs-review) above the
+             two calendars; the calendars keep their evidence logic.
+             The #clsStats container is created by renderClsStats() in
+             JS — a static id here is pinned absent by the 1.11.88
+             removal tests (test_tab_wiring_markers). -->
+        <div class="cls-cals">
+          <div class="cls-cal" id="clsCalTop"><p class="muted app-loading"><span data-i18n="loadingApp">در حال بارگذاری…</span></p></div>
+          <div class="cls-cal" id="clsCalBottom"></div>
+        </div>
+      </section>
+
+      <!-- ============ Assignments ============ -->
+      <section id="tab-assignments" hidden>
+        <div class="page-head">
+          <div class="page-head-text">
+            <h1 class="page-title"><span data-i18n="tabAssignments">تکالیف</span></h1>
+            <p class="page-sub" data-i18n="asgNote">تکالیف روزانه و هفتگی — همان کار تست‌زنی باکس‌های برنامه، در یک نمای دیگر. تغییر در اینجا همان باکس برنامه را هم عوض می‌کند و برعکس؛ عدد تست هیچ‌جا دو بار ذخیره نمی‌شود.</p>
+          </div>
+          <!-- v1.11.66 (Batch 7, خ-۴): the Assignments tab's ONE primary
+               action — scroll to + highlight the first undone assignment
+               (خ-۲ pattern). The add button below is a plain btn now. -->
+          <button class="btn btn-primary page-primary" id="asgFirstBtn" data-i18n="asgFirstRemaining">اولین تکلیف مانده</button>
+        </div>
+        <!-- v1.11.94 rollout (Stitch D4 Assignments): featured
+             multi-part assignment card + the error-notebook rail.
+             The form, filter bar and list keep every id. -->
+        <div id="asgFeatured"></div>
+        <div class="sf-grid">
+          <div class="sf-main">
+        <div class="assign-form">
+          <h3 data-i18n="newAsgTitle">＋ تکلیف جدید</h3>
+          <!-- v1.11.64 (Batch 5, M-UI6): every control has a real <label>
+               (the calendar tab's pattern) — before this the selects were
+               only named by their JS-filled option text, and empty on
+               first paint. The labels stay fixed even when nothing is
+               selected; asgFillCascade only rewrites option lists. -->
+          <div class="form-row">
+            <label><span data-i18n="asgLblTitle">عنوان</span><input type="text" id="asgTitle" data-i18n-ph="asgTitlePh" placeholder="عنوان تکلیف…"></label>
+            <label><span data-i18n="asgLblDate">تاریخ</span><input type="text" id="asgDate" class="jalali-input" inputmode="numeric" dir="ltr" data-i18n-ph="jalaliPh" placeholder="1405/09/04"></label>
+          </div>
+          <div class="form-row">
+            <label><span data-i18n="asgLblSubject">درس</span><select id="asgSubject"></select></label>
+            <label><span data-i18n="asgLblType">نوع</span><select id="asgType">
+              <option value="test" data-i18n="typeTest">نوع: تست</option>
+              <option value="other" data-i18n="typeOther">نوع: غیر تست (مطالعه/تماشا/مرور)</option>
+            </select></label>
+          </div>
+          <div class="form-row" id="asgBookRow">
+            <label><span data-i18n="asgLblBook">کتاب</span><select id="asgBook"></select></label>
+            <label><span data-i18n="asgLblChapter">فصل</span><select id="asgChapter"></select></label>
+            <label><span data-i18n="asgLblTopic">مبحث</span><select id="asgTopic"></select></label>
+          </div>
+          <div class="form-row">
+            <label><span data-i18n="asgLblTotal">تعداد تست</span><input type="number" id="asgTotal" min="0" value="30" data-i18n-ph="asgTotalPh" placeholder="تعداد تست"></label>
+            <label><span data-i18n="asgLblNote">یادداشت</span><input type="text" id="asgNote" data-i18n-ph="asgNotePh" placeholder="یادداشت (اختیاری)…"></label>
+            <button class="btn" id="asgAddBtn" data-i18n="asgAddBtn">＋ افزودن تکلیف</button>
+          </div>
+          <p class="muted" id="asgHint"></p>
+        </div>
+        <div class="asg-filter-bar" id="asgFilterBar" hidden></div>
+        <div id="assignmentsList"><p class="muted app-loading"><span data-i18n="loadingApp">در حال بارگذاری…</span></p></div>
+          </div>
+          <aside class="sf-rail" aria-label="assignments rail">
+            <div class="card" id="asgErrRail"></div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ============ Test books ============ -->
+      <section id="tab-testbook" hidden>
+        <div id="testbookMain">
+          <div class="page-head">
+            <div class="page-head-text">
+              <h1 class="page-title"><span data-i18n="tabTestbook">کتاب تست</span></h1>
+              <p class="page-sub" data-i18n="tbNote">روی هر کتاب بزن تا فصل‌ها و مباحث تست‌زنی‌اش را ببینی. تست‌هایی که در برنامه روزانه یا تکالیف انجام می‌دهی، همان‌جا در کتاب هم ثبت می‌شود.</p>
+            </div>
+          </div>
+          <!-- v1.11.64 (Batch 5, ب-۸): the data-completeness meter —
+               how many test counts are actually entered (topics + test
+               boxes), live from the current data, with a jump to the
+               first topic without a count. Rendered by
+               renderTestbookMeter() in app.js. -->
+          <div id="tbDataMeter" class="tb-data-meter"></div>
+          <div class="book-cards" id="bookCardsTb"><p class="muted app-loading"><span data-i18n="loadingApp">در حال بارگذاری…</span></p></div>
+        </div>
+        <!-- v1.11.94 rollout (Stitch D4 Testbook): the drill-down is a
+             workspace — a persistent 5-book rail beside the detail
+             pane. All 5 books stay in the rail (Stitch shows 3). The
+             detail keeps every id (bookCrumb/bookBack/bookTitle/
+             bookNote/bookStats/bookChapters). -->
+        <div id="bookView" hidden>
+          <div class="tb-ws">
+            <div class="tb-rail" id="tbRail"></div>
+            <div class="tb-detail">
+          <div id="bookCrumb" class="breadcrumb"></div>
+          <button class="btn" id="bookBack" data-i18n="backToBooks">← بازگشت به کتاب‌ها</button>
+          <h2 class="section-title" id="bookTitle"></h2>
+          <p class="muted" id="bookNote"></p>
+          <div class="stat-grid" id="bookStats"></div>
+          <div id="bookChapters"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ Past ============ -->
+      <section id="tab-remaining" hidden>
+        <div class="page-head">
+          <div class="page-head-text">
+            <h1 class="page-title"><span data-i18n="tabOverdue">عقب‌افتادگی‌ها</span></h1>
+            <p class="page-sub" data-i18n="ovNote">کارهای انجام‌نشده گذشته بالا، و کارهای انجام‌شده پایین.</p>
+          </div>
+          <!-- v1.11.55 (UX-1): the Past tab's ONE primary action —
+               open the preview for the best compensation suggestion
+               (same preview as the row's «جابه‌جا کن» button). -->
+          <button class="btn btn-primary page-primary" id="pastBestSugBtn" data-i18n="ux1BestSug">اعمال بهترین پیشنهاد جبران</button>
+        </div>
+        <!-- v1.11.94 rollout (Stitch D4 Backlog): toolbar (bulk-delete
+             shortcut + auto-backup note) + the weekly-review rail.
+             The undone/done lists keep every id. -->
+        <div class="card sf-card16"><div class="sf-toolbar" id="remToolbar"></div></div>
+        <div class="sf-grid">
+          <div class="sf-main">
+        <div id="remainingList"><p class="muted app-loading"><span data-i18n="loadingApp">در حال بارگذاری…</span></p></div>
+          </div>
+          <aside class="sf-rail" aria-label="backlog rail">
+            <div class="card" id="remWeekRail"></div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ============ Exams: two-column management layout ============ -->
+      <section id="tab-exams" hidden>
+        <div class="page-head">
+          <div class="page-head-text">
+            <h1 class="page-title"><span data-i18n="tabExams">آزمون‌ها</span></h1>
+            <p class="page-sub" data-i18n="pgExamsSub">مدیریت آزمون‌های ماز، زودبیست و مدرسه — دسته را انتخاب کن، بعد آزمون را.</p>
+          </div>
+          <!-- v1.11.55 (UX-1): the Exams tab's ONE primary action —
+               open the nearest upcoming exam's detail. -->
+          <button class="btn btn-primary page-primary" id="examsNearestBtn" data-i18n="ux1NearestExam">باز کردن نزدیک‌ترین آزمون</button>
+        </div>
+        <!-- v1.11.94 rollout (Stitch D4 Exams): next-exam hero +
+             filter chips + readiness table above the two-column
+             detail, which keeps every id. -->
+        <div id="examHero"></div>
+        <div id="examChips" class="sf-chips"></div>
+        <div class="card sf-card16" id="examTableCard"><div class="sf-table-wrap" id="examTableWrap"></div></div>
+        <div id="examNextBanner"></div>
+        <div class="exams-layout">
+          <div class="exams-start" id="examsStart"><p class="muted app-loading"><span data-i18n="loadingApp">در حال بارگذاری…</span></p></div>
+          <div class="exams-detail" id="examsDetail"></div>
+        </div>
+      </section>
+
+      <!-- ============ Reminders ============ -->
+      <!-- v1.11.90 («یادآوری» tab): a simple, fast space for reviewing
+           important topics. Three big subject cards (ادبیات، عربی،
+           شیمی); clicking a card opens that subject's panel with its
+           reminder items (title, short description, optional date,
+           done/not-done). Add/edit/delete/mark-done all here. Data
+           lives in state.reminders — no parallel store, no second
+           system. No page-primary (documented exception like the
+           Dashboard and the class tab: a view + click-to-open). -->
+      <section id="tab-reminders" hidden>
+        <div class="page-head">
+          <div class="page-head-text">
+            <h1 class="page-title"><span data-i18n="tabReminders">یادآوری</span></h1>
+            <p class="page-sub" data-i18n="remNote">مرور سریع مباحث مهم — برای هر درس یادآوری ثبت کن و بعد از مرور، تیک بزن.</p>
+          </div>
+        </div>
+        <div id="remindersRoot"><p class="muted app-loading"><span data-i18n="loadingApp">در حال بارگذاری…</span></p></div>
+      </section>
+
+      <!-- ============ Google Calendar sync (v1.11.19: own tab, was inside Backup) ============ -->
+      <section id="tab-calendar" hidden>
+        <div class="page-head">
+          <div class="page-head-text">
+            <h1 class="page-title"><span data-i18n="tabCalendar">همگام‌سازی گوگل</span></h1>
+            <p class="page-sub" data-i18n="calTabSub">همگام‌سازی تقویم گوگل — اتصال، آدرس ICS و وارد کردن دستی، جدا از بکاپ.</p>
+          </div>
+        </div>
+        <!-- v1.11.94 rollout (Stitch D4 Calendar, Option A): a real
+             month grid (per-day planned hours + event labels + sync
+             strip) ABOVE the existing OAuth/ICS/import settings,
+             which stay untouched below. -->
+        <div class="card sf-card16">
+          <div class="cal-sync-strip" id="calSyncStrip"></div>
+        </div>
+        <div class="card sf-card16">
+          <div class="sf-sec-head">
+            <h2 class="sf-sec-title" id="calMonthTitle"></h2>
+            <span class="sf-spacer"></span>
+            <button type="button" class="btn" id="calMonthPrev" aria-label="ماه قبل">‹</button>
+            <button type="button" class="btn" id="calMonthNext" aria-label="ماه بعد">›</button>
+            <button type="button" class="btn" id="calMonthToday" data-i18n="calToday">امروز</button>
+          </div>
+          <div class="cm-grid" id="calMonthGrid"></div>
+        </div>
+<h2 class="section-title"><span data-i18n="calTitle">همگام‌سازی تقویم گوگل</span></h2>
+        <!-- v1.11.42 (item 17): the connect panel is three numbered steps
+             with a per-step status pill; the primary action of each step
+             is the single lime button, the secondary buttons live in a
+             «بیشتر» menu. All element ids are unchanged, so the wiring
+             in app.js (wireCalendarPanel / renderCalendarPanel) works
+             as before. -->
+        <div class="card bk-card">
+          <p class="muted" data-i18n="calTwoWayNote">دوطرفه: عنوان و ساعت باکس‌ها و باکس‌های تازه‌ای که در برنامه می‌سازی، به تقویم گوگل فرستاده می‌شود؛ تیک‌ها، تست‌ها و دقیقه‌ی واقعی مطالعه فقط در همین برنامه می‌مانند و به تقویم نمی‌روند.</p>
+          <div class="cal-step">
+            <h3><span data-i18n="calOAuthTitle">۱. اتصال گوگل (OAuth) — ارسال تغییرها به تقویم</span> <span class="cal-step-status" id="calStep1Status"></span></h3>
+            <p class="muted" data-i18n="calOAuthNote">Client ID برنامه از قبل وارد شده است؛ فقط یک‌بار Client Secret را از Google Cloud Console ← Credentials ← «StudyFlow Desktop» کپی کن و اینجا بگذار، بعد «اتصال به گوگل» را بزن. ورود با PKCE انجام می‌شود و Secret و توکن‌ها فقط روی همین لپ‌تاپ، در پوشه‌ی داده ذخیره می‌شوند و هیچ‌وقت به مرورگر یا جای دیگری فرستاده نمی‌شوند.</p>
+            <div class="form-row">
+              <label><span data-i18n="calClientIdLabel">Client ID</span><input type="text" id="calClientId" data-i18n-ph="calClientIdPh" placeholder="….apps.googleusercontent.com" autocomplete="off"></label>
+              <label><span data-i18n="calClientSecretLabel">Client Secret</span><input type="password" id="calClientSecret" data-i18n-ph="calClientSecretPh" placeholder="GOCSPX-…" autocomplete="off"></label>
+            </div>
+            <div class="form-row">
+              <button class="btn btn-primary page-primary" id="calConnectBtn" data-i18n="calOAuthConnectBtn">اتصال به گوگل</button>
+              <details class="cal-more">
+                <summary class="btn"><span data-i18n="calMore">بیشتر</span></summary>
+                <div class="form-row cal-more-body">
+                  <button class="btn" id="calOAuthSaveBtn" data-i18n="calOAuthSaveBtn">ذخیره مشخصات گوگل</button>
+                  <button class="btn" id="calPushBtn" data-i18n="calPushBtn">ارسال تغییرات به گوگل</button>
+                  <button class="btn btn-danger" id="calDisconnectBtn" data-i18n="calOAuthDisconnectBtn">قطع اتصال</button>
+                </div>
+              </details>
+            </div>
+            <p class="muted" id="calOAuthStatus"></p>
+            <p class="muted" id="calPushStatus"></p>
+            <div id="calConflicts"></div>
+          </div>
+          <div class="cal-step">
+            <h3><span data-i18n="calIcsFallbackTitle">۲. خواندن از تقویم (آدرس ICS)</span> <span class="cal-step-status" id="calStep2Status"></span></h3>
+            <div class="form-row">
+              <label><span data-i18n="calIcsLabel">آدرس خصوصی ICS</span><input type="password" id="calIcsUrl" data-i18n-ph="calIcsPh" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics" autocomplete="off"></label>
+              <label><span data-i18n="calIntervalLabel">فاصله همگام‌سازی خودکار (دقیقه)</span><input type="number" id="calInterval" min="5" max="1440" value="30"></label>
+            </div>
+            <div class="form-row">
+              <label class="check-line"><input type="checkbox" id="calEnabled"> <span data-i18n="calEnabledLabel">همگام‌سازی خودکار فعال باشد</span></label>
+            </div>
+            <div class="form-row">
+              <button class="btn btn-primary page-primary" id="calSyncBtn" data-i18n="calSyncNowBtn">همگام‌سازی اکنون</button>
+              <details class="cal-more">
+                <summary class="btn"><span data-i18n="calMore">بیشتر</span></summary>
+                <div class="form-row cal-more-body">
+                  <button class="btn" id="calSaveBtn" data-i18n="calSaveBtn">ذخیره تنظیمات تقویم</button>
+                  <button class="btn btn-danger" id="calClearBtn" data-i18n="calClearBtn">حذف تنظیمات تقویم</button>
+                </div>
+              </details>
+            </div>
+            <p class="muted" id="calStatus"></p>
+            <p class="muted" id="calProgStats"></p>
+          </div>
+          <div class="cal-step">
+            <h3><span data-i18n="calImportTitle">۳. وارد کردن دستی فایل تقویم</span> <span class="cal-step-status" id="calStep3Status"></span></h3>
+            <p class="muted" data-i18n="calImportNote">فایل خروجی تقویم (.ics یا JSON) را انتخاب کن — بدون نیاز به آدرس ICS و حتی آفلاین. اول پیش‌نمایش نشان داده می‌شود و فقط با تایید تو اعمال می‌شود.</p>
+            <div class="form-row">
+              <label class="file-field"><span data-i18n="calFileLabel">انتخاب فایل (.ics یا .json)</span><span class="file-pick"><input type="file" id="calFile" accept=".ics,.json,application/json,text/calendar"><span class="btn file-pick-btn" data-i18n="filePickBtn">انتخاب فایل</span><span class="file-pick-name" id="calFileName"></span></span></label>
+            </div>
+            <div id="calImportPreview"></div>
+            <div class="form-row">
+              <button class="btn" id="calImportApplyBtn" data-i18n="calImportApply" hidden>تایید و اعمال</button>
+              <button class="btn" id="calImportCancelBtn" data-i18n="calImportCancel" hidden>انصراف</button>
+            </div>
+          </div>
+          <h3 data-i18n="calLogTitle">گزارش همگام‌سازی</h3>
+          <div id="calLog"><p class="muted app-loading"><span data-i18n="loadingApp">در حال بارگذاری…</span></p></div>
+        </div>
+
+              </section>
+
+      <!-- ============ Settings (v1.11.19: theme / language / reset / Gemini key / updates) ============ -->
+      <section id="tab-settings" hidden>
+        <div class="page-head">
+          <div class="page-head-text">
+            <h1 class="page-title"><span data-i18n="tabSettings">تنظیمات</span></h1>
+            <p class="page-sub" data-i18n="setSub">بازنشانی داده‌ها، کلید Gemini، تلگرام، پشتیبان و به‌روزرسانی برنامه.</p>
+          </div>
+        </div>
+        <!-- v1.11.94 rollout (Stitch D4 Settings): two-column pairing
+             — the sync-status card + reminders on top, Gemini +
+             Telegram and update + auto-update paired below. Every
+             control keeps its id; the sync card only mirrors the
+             Calendar tab's status and links there. -->
+        <div class="set-pair">
+          <div class="card bk-card" id="setSyncCard">
+            <h3><span data-i18n="setSyncTitle">همگام‌سازی تقویم گوگل</span> <span class="sf-pill sf-pill-muted" id="setSyncPill"></span></h3>
+            <p class="muted" id="setSyncAccount"></p>
+            <div class="form-row">
+              <button class="btn" id="setSyncOpenBtn" data-i18n="setSyncOpen">باز کردن تقویم</button>
+            </div>
+          </div>
+          <div class="card bk-card">
+            <h3 data-i18n="setRemindTitle">یادآورها</h3>
+            <div class="form-row">
+              <label><input type="checkbox" id="nextBoxRemindChk"> <span data-i18n="setNextBoxReminder">یادآور باکس بعدی</span></label>
+            </div>
+            <p class="muted" data-i18n="setNextBoxReminderNote">۱۰ دقیقه پیش از شروع باکس بعدی، یک یادآوری آرام نشان بده.</p>
+          </div>
+        </div>
+        <div class="set-pair">
+          <div>
+        <h2 class="section-title" id="setGeminiKeyTitle"><span data-i18n="setGeminiKeyTitle">کلید Gemini</span></h2>
+        <div class="card bk-card">
+          <p class="muted" data-i18n="gmNote">کلید API جمینای فقط روی همین سرور (فایل gemini_key.txt) ذخیره می‌شود و هیچ‌وقت کامل به مرورگر فرستاده نمی‌شود.</p>
+          <div class="form-row">
+            <input type="password" id="geminiKeyInput" data-i18n-ph="keyPh" placeholder="کلید API جمینای را اینجا وارد کن…">
+            <button class="btn" id="saveKeyBtn" data-i18n="saveKey">ذخیره کلید</button>
+          </div>
+          <p class="muted" id="keyStatus">وضعیت کلید: در حال بررسی…</p>
+        </div>
+          </div>
+          <div>
+        <!-- v1.11.64 (Batch 5, م-۸): Telegram — the bot token + chat id
+             for the weekly report's «ارسال به تلگرام» button. The token
+             is stored server-side only (telegram_token.txt, like the
+             Gemini key); the chat id is a plain number in state. The
+             button on the report card opens this section when either
+             is missing, instead of failing silently. -->
+        <h2 class="section-title"><span data-i18n="tgTitle">تلگرام</span></h2>
+        <div class="card bk-card" id="tgSettingsCard">
+          <p class="muted" data-i18n="tgNote">توکن بات و شناسه چت را وارد کن تا دکمه «ارسال به تلگرام» روی گزارش هفته کار کند. توکن فقط روی همین سرور (فایل telegram_token.txt) ذخیره می‌شود و هیچ‌وقت به مرورگر فرستاده نمی‌شود. توکن را از BotFather و شناسه چت را از ‎@userinfobot‎ بگیر.</p>
+          <div class="form-row">
+            <input type="password" id="tgTokenInput" data-i18n-ph="tgTokenPh" placeholder="توکن بات تلگرام…">
+            <input type="text" id="tgChatIdInput" inputmode="numeric" dir="ltr" data-i18n-ph="tgChatIdPh" placeholder="شناسه چت (عدد)…">
+            <button class="btn" id="tgSaveBtn" data-i18n="tgSave">ذخیره تلگرام</button>
+          </div>
+          <p class="muted" id="tgStatus">وضعیت تلگرام: در حال بررسی…</p>
+        </div>
+          </div>
+        </div>
+<h2 class="section-title"><span data-i18n="updTitle">به‌روزرسانی برنامه</span></h2>
+        <div class="card bk-card">
+          <p class="bk-info"><span data-i18n="updCurrent">نسخه‌ی فعلی:</span> <b id="updVersion">…</b></p>
+          <div class="form-row">
+            <label class="file-field"><span data-i18n="updFileLabel">انتخاب فایل به‌روزرسانی (zip)</span><span class="file-pick"><input type="file" id="updFile" accept=".zip,application/zip"><span class="btn file-pick-btn" data-i18n="filePickBtn">انتخاب فایل</span><span class="file-pick-name" id="updFileName"></span></span></label>
+            <button class="btn" id="updInstallFileBtn" data-i18n="updInstallFile">نصب فایل انتخاب‌شده</button>
+          </div>
+          <div class="form-row">
+            <label><span data-i18n="updUrlLabel">نصب از لینک</span><input type="text" id="updUrl" data-i18n-ph="updUrlPh" placeholder="https://…zip"></label>
+            <button class="btn" id="updInstallUrlBtn" data-i18n="updInstallUrl">دانلود و نصب از لینک</button>
+          </div>
+          <p class="muted" id="updStatus"></p>
+          <p class="muted" id="updBackupInfo"></p>
+          <div class="form-row">
+            <button class="btn" id="updRollbackBtn" data-i18n="updRollback">بازگشت به نسخه‌ی قبل</button>
+          </div>
+          <p class="muted" data-i18n="updRestartNote">پس از نصب، سرور دوباره راه‌اندازی می‌شود و همین صفحه خودبه‌خود بارگذاری می‌شود.</p>
+        </div>
+
+        <h2 class="section-title"><span data-i18n="updAutoTitle">به‌روزرسانی خودکار</span></h2>
+        <div class="card bk-card">
+          <p class="muted" data-i18n="updAutoNote">نسخه‌ی جدید StudyFlow با یک دکمه از گیت‌هاب دانلود و نصب می‌شود — بدون آپلود فایل. نصب فقط با تایید تو انجام می‌شود؛ بررسی خودکار هنگام روشن شدن سرور فقط خبر می‌دهد.</p>
+          <p class="muted" data-i18n="updAutoCodeOnly">به‌روزرسانی فقط کد برنامه را جایگزین می‌کند؛ داده‌هایت (تیک‌ها، تست‌ها، کلید جمینای و تنظیمات بکاپ) دست نمی‌خورند.</p>
+          <div class="form-row">
+            <label><span data-i18n="updManifestLabel">آدرس مانیفست (latest.json)</span><input type="text" id="updManifestUrl" data-i18n-ph="updManifestPh" placeholder="https://raw.githubusercontent.com/ParhammPm/studyflow/main/latest.json"></label>
+            <button class="btn" id="updManifestSaveBtn" data-i18n="updManifestSave">ذخیره آدرس</button>
+          </div>
+          <div class="form-row">
+            <button class="btn btn-primary page-primary" id="updCheckBtn" data-i18n="updCheckBtn">بررسی به‌روزرسانی</button>
+            <button class="btn" id="updInstallAutoBtn" data-i18n="updInstallAutoBtn" hidden>دانلود و نصب</button>
+          </div>
+          <div class="progress" id="updAutoProgressWrap" hidden><div id="updAutoProgressBar" style="width:0%"></div></div>
+          <p class="muted" id="updAutoStatus"></p>
+          <p class="muted" id="updAutoNotes"></p>
+        </div>
+              <!-- v1.11.57 (IA): the Backup tab is a section inside «تنظیمات» now — same ids, same wiring. -->
+        <h2 class="section-title" id="setBackupTitle"><span data-i18n="tabBackup">پشتیبان</span></h2>
+        <p class="muted" data-i18n="bkSub">بکاپ خودکار — دیتا بیرون از پوشه‌ی برنامه است و هر ذخیره یک نسخه می‌گیرد.</p>
+        <div class="form-row"><button class="btn" id="bkNowBtn" data-i18n="bkNowBtn">بکاپ الان</button></div>
+        <p class="muted" id="bkDataDir"></p>
+
+        <div class="bk-grid">
+          <div class="card bk-card">
+            <h3 data-i18n="bkLocalTitle">بکاپ لوکال</h3>
+            <p class="muted" data-i18n="bkLocalNote">هر بار که چیزی ذخیره می‌شود، یک نسخه‌ی خودکار در پوشه‌ی داده ساخته می‌شود (۳۰ نسخه‌ی اخیر نگه داشته می‌شود). اگر فایل اصلی خراب شود، برنامه خودش آخرین نسخه‌ی سالم را برمی‌گرداند.</p>
+            <p id="bkLocalInfo" class="bk-info"></p>
+          </div>
+          <div class="card bk-card">
+            <h3 data-i18n="bkCloudTitle">بکاپ ابری — Backblaze B2</h3>
+            <p class="muted" data-i18n="bkCloudNote">نسخه‌ها به فضای ابری B2 هم می‌روند. برای فعال شدن، اول باید حساب B2 بسازی (۱۰ گیگابایت رایگان، بدون کارت).</p>
+            <p id="bkCloudInfo" class="bk-info"></p>
+            <div id="bkConflictBox" class="bk-conflict" hidden></div>
+          </div>
+        </div>
+
+        <h2 class="section-title"><span data-i18n="bkVersionsState">نسخه‌های برنامه (state)</span></h2>
+        <div id="bkStateVersions" class="bk-versions"><p class="muted app-loading"><span data-i18n="loadingApp">در حال بارگذاری…</span></p></div>
+
+        <h2 class="section-title"><span data-i18n="bkVersionsTb">نسخه‌های کتاب تست</span></h2>
+        <div id="bkTbVersions" class="bk-versions"></div>
+
+        <h2 class="section-title"><span data-i18n="bkVersionsCloud">نسخه‌های ابری</span></h2>
+        <div id="bkCloudVersions" class="bk-versions"></div>
+
+        <h2 class="section-title"><span data-i18n="bkB2Title">تنظیمات B2</span></h2>
+        <div class="card bk-card">
+          <p class="muted" data-i18n="bkB2Note">کلیدها فقط روی همین لپ‌تاپ (بیرون از پوشه‌ی برنامه) ذخیره می‌شوند و هیچ‌وقت کامل به مرورگر فرستاده نمی‌شوند. برای ساخت حساب B2 کارت لازم نیست.</p>
+          <div class="form-row">
+            <label><span data-i18n="bkB2Endpoint">آدرس S3 (Endpoint)</span><input type="text" id="bkEndpoint" data-i18n-ph="bkB2EndpointPh" placeholder="s3.us-west-000.backblazeb2.com"></label>
+            <label><span data-i18n="bkB2Bucket">نام باکت</span><input type="text" id="bkBucket" data-i18n-ph="bkB2BucketPh" placeholder="konkur-backup"></label>
+          </div>
+          <div class="form-row">
+            <label><span data-i18n="bkB2KeyId">Key ID</span><input type="text" id="bkKeyId" data-i18n-ph="bkB2KeyIdPh" placeholder="Application Key ID…"></label>
+            <label><span data-i18n="bkB2AppKey">Application Key</span><input type="password" id="bkAppKey" data-i18n-ph="bkB2AppKeyPh" placeholder="Application Key…"></label>
+          </div>
+          <div class="form-row">
+            <button class="btn" id="bkSaveBtn" data-i18n="bkB2Save">ذخیره و فعال‌سازی ابری</button>
+            <button class="btn" id="bkTestBtn" data-i18n="bkB2Test">تست اتصال</button>
+          </div>
+          <p class="muted" id="bkB2Status"></p>
+        </div>
+
+        <!-- v1.11.66 (Batch 7, L-UI10): «منطقه خطر» — both destructive
+             actions live here, at the END of the Settings tab, instead
+             of one mid-page (reset) and one inside the B2 card. -->
+        <h2 class="section-title"><span data-i18n="setDangerTitle">منطقه خطر</span></h2>
+        <div class="card bk-card">
+          <p class="muted" data-i18n="setResetNote">بازنشانی همه داده‌ها را پاک می‌کند؛ تعداد تست‌های کتاب حفظ می‌شود. این دکمه عمداً اینجا گذاشته شده، نه کنار کنترل‌های روزانه.</p>
+          <div class="form-row">
+            <button class="btn btn-danger" id="resetBtn">Reset all data</button>
+            <button class="btn btn-danger" id="bkClearBtn" data-i18n="bkB2Clear">حذف اطلاعات B2</button>
+          </div>
+        </div>
+
+              
+</section>
+
+
+      <!-- ============ History & Performance Analysis ============ -->
+      <section id="tab-analytics" hidden>
+        <div class="page-head">
+          <div class="page-head-text">
+            <h1 class="page-title"><span data-i18n="tabAnalytics">تحلیل</span></h1>
+          </div>
+        </div>
+
+        <!-- v1.11.94 rollout (Stitch D4 Analytics): 5-KPI row +
+             grouped weekly chart + Gemini-insights card + subject
+             distribution + completion card ABOVE the existing depth
+             (filters, sessions table, PvU, heatmap, trends stay below,
+             same ids). -->
+        <div id="anSummary"></div>
+
+        <!-- v1.11.64 (Batch 5, خ-۶): sticky bar for the longest tab —
+             «بازگشت به بالا», the subject filter, and the current
+             section name (the same job the sticky mini-hero does in
+             «امروز»). The subject select mirrors #anSubject (same AN
+             filter, wired in anWireFilters); the section name is
+             updated on scroll by anUpdateStickySection(). Sticks at
+             top: var(--topbar-h); .an-index sticks below it. -->
+        <div class="an-sticky-bar" id="anStickyBar">
+          <button class="btn" id="anBackTopBtn" data-i18n="anBackTop">بازگشت به بالا</button>
+          <label class="an-sticky-subj"><span data-i18n="anSubject">درس</span><select id="anStickySubject" data-i18n-aria="anSubject"></select></label>
+          <span class="an-sticky-section muted" id="anStickySection"></span>
+        </div>
+
+        <!-- v1.11.42 (item 14): the filters collapse behind a «فیلترها ▸»
+             toggle; the range/clear buttons stay visible in the header,
+             and the active filters show as removable chips above the
+             KPIs (#anActiveChips, rendered by anRenderChips). -->
+        <div class="card an-filters">
+          <div class="an-filters-head">
+            <button class="btn an-filters-toggle" id="anFiltersToggle" aria-expanded="false" aria-controls="anFiltersBody"></button>
+            <button class="btn" id="anClearBtn" data-i18n="anClear">پاک کردن فیلترها</button>
+            <button class="btn" id="anRangeAllBtn"></button>
+          </div>
+          <div id="anFiltersBody" hidden>
+            <div class="form-row">
+              <label><span data-i18n="anYear">سال</span><select id="anYear"></select></label>
+              <label><span data-i18n="anMonth">ماه</span><select id="anMonth"></select></label>
+              <label><span data-i18n="anWeek">هفته</span><select id="anWeek"></select></label>
+              <label><span data-i18n="anFrom">از</span><input type="text" id="anFrom" class="jalali-input" inputmode="numeric" dir="ltr" data-i18n-ph="jalaliPh" placeholder="1405/09/04"></label>
+              <label><span data-i18n="anTo">تا</span><input type="text" id="anTo" class="jalali-input" inputmode="numeric" dir="ltr" data-i18n-ph="jalaliPh" placeholder="1405/09/04"></label>
+            </div>
+            <div class="form-row">
+              <label><span data-i18n="anSubject">درس</span><select id="anSubject"></select></label>
+              <label><span data-i18n="anType">نوع باکس</span><select id="anType"></select></label>
+              <label><span data-i18n="anStatus">وضعیت</span><select id="anStatus"></select></label>
+              <label><span data-i18n="anExam">آزمون مرتبط</span><select id="anExam"></select></label>
+            </div>
+            <div class="form-row">
+              <label><span data-i18n="anBook">کتاب</span><select id="anBook"></select></label>
+              <label><span data-i18n="anChapter">فصل</span><select id="anChapter"></select></label>
+            </div>
+            <p class="muted" data-i18n="anExamNote">باکس‌های مرتبط با آزمون از طریق مباحث بودجه‌بندی آن به بخش‌های کتاب تست متصل می‌شوند.</p>
+          </div>
+          <p class="muted" id="anRangeNote"></p>
+        </div>
+
+        <div class="an-chips" id="anActiveChips"></div>
+
+        <div class="stat-grid" id="anKpis"><p class="muted app-loading"><span data-i18n="loadingApp">در حال بارگذاری…</span></p></div>
+
+        <!-- v1.11.64 (Batch 5, ب-۸): the data-completeness meter, one
+             line in Analytics (the full meter lives in the Testbook
+             tab). Rendered by anRenderDataMeter() in analytics.js. -->
+        <div id="anDataMeter" class="an-data-meter"></div>
+
+        <!-- v1.11.33 (P2-10): sticky index over the collapsible Analytics
+             sections — built by anWireSections() in analytics.js. -->
+        <nav class="an-index" id="anIndex" data-i18n-aria="anIndexTitle"></nav>
+
+        <h2 class="section-title"><span data-i18n="anDailyTitle">تحلیل روزانه</span></h2>
+        <div class="card an-card" id="anDailyCard"></div>
+
+        <!-- v1.11.52 (P-3): the sessions table — every timer + manual
+             session in the selected range, with box, span, real, useful
+             and efficiency. -->
+        <h2 class="section-title"><span data-i18n="sessAnTitle">نشست‌ها</span></h2>
+        <div class="card an-card" id="anSessionsCard"></div>
+
+        <h2 class="section-title"><span data-i18n="anPvuTitle">برنامه در برابر واقعی در برابر مفید</span></h2>
+        <div class="card an-card" id="anPvuCard"></div>
+
+        <div id="anCharts"></div>
+
+        <h2 class="section-title"><span data-i18n="anQualityTitle">شاخص‌های کیفیت مطالعه</span></h2>
+        <div class="card an-card" id="anQualityCard"></div>
+
+        <h2 class="section-title"><span data-i18n="anWeekTitle">تحلیل هفته</span></h2>
+        <div class="card an-card" id="anWeekCard"></div>
+
+        <!-- v1.11.63 (Batch 4, dashboard declutter): «هفته در برابر
+             هفته قبل» and «رکوردهای شخصی» moved here from the Dashboard
+             — the same renderers, called from renderAnalytics. -->
+        <h2 class="section-title"><span data-i18n="dashKpiWeek">این هفته در برابر هفته قبل</span></h2>
+        <div class="card an-card" id="anWeekVsCard"></div>
+
+        <h2 class="section-title"><span data-i18n="pbTitle">بهترینِ خودم</span></h2>
+        <div class="card an-card" id="anPersonalBestCard"></div>
+
+        <h2 class="section-title"><span data-i18n="anTrendTitle">روندها</span></h2>
+        <div class="card an-card" id="anTrendCard"></div>
+
+        <h2 class="section-title"><span data-i18n="anHeat">تقویم فعالیت</span></h2>
+        <div class="card an-card">
+          <p class="muted" id="anHeatNote" data-i18n="anHeatNote">شدت رنگ = تعداد باکس‌های انجام‌شده در آن روز. روی هر روز بزن تا باکس‌هایش را ببینی.</p>
+          <div class="form-row" id="anHeatYears"></div>
+          <div class="form-row" id="anHeatModes"></div>
+          <div id="anHeatLegend" class="an-heat-legend"></div>
+          <div id="anHeatmap"></div>
+          <div id="anHeatDay"></div>
+        </div>
+
+        <h2 class="section-title"><span data-i18n="anSubj">تحلیل دروس</span></h2>
+        <div id="anSubjChips" class="quick-nav"></div>
+        <div id="anSubjBody"></div>
+        <div class="card an-card" id="anSubjCmpCard"></div>
+        <div class="card an-card" id="anLagCard"></div>
+
+        <h2 class="section-title"><span data-i18n="anCmp">مقایسه دوره‌ای</span></h2>
+        <div class="card an-card" id="anCmpCard"></div>
+
+        <h2 class="section-title"><span data-i18n="anSmart">گزارش هوشمند</span></h2>
+        <div id="anInsights"></div>
+
+        <h2 class="section-title"><span data-i18n="wrTitle">گزارش هفتگی</span></h2>
+        <div id="anWeeklyReport"></div>
+
+        <h2 class="section-title"><span data-i18n="anArch">آرشیو باکس‌ها</span></h2>
+        <div class="card an-card">
+          <div class="form-row">
+            <button class="btn" id="anArchPrev" data-i18n-aria="anArchPrev">‹</button>
+            <b id="anArchMonthLabel"></b>
+            <button class="btn" id="anArchNext" data-i18n-aria="anArchNext">›</button>
+            <input type="text" id="anArchSearch" data-i18n-ph="anArchSearch" placeholder="جست‌وجو در عنوان، مبحث یا درس…">
+          </div>
+          <p class="muted" id="anArchTotal"></p>
+          <div id="anArchTable"></div>
+          <div class="form-row an-pager">
+            <button class="btn" id="anArchPrevPg" data-i18n="anArchPrev">قبلی</button>
+            <span id="anArchPageInfo"></span>
+            <button class="btn" id="anArchNextPg" data-i18n="anArchNext">بعدی</button>
+          </div>
+        </div>
+
+        <h2 class="section-title"><span data-i18n="anReviewPast">بررسی گذشته</span></h2>
+        <div class="card an-card" id="anReviewPastCard"></div>
+
+        <h2 class="section-title"><span data-i18n="anExport">خروجی گزارش</span></h2>
+        <div class="card an-card">
+          <p class="muted" data-i18n="anExportNote">CSV شامل باکس‌های فیلترشده فعلی است. برای PDF از چاپ مرورگر استفاده کن.</p>
+          <div class="form-row">
+            <button class="btn" id="anCsvBtn" data-i18n="anCsvBtn">دانلود CSV</button>
+            <button class="btn btn-primary page-primary" id="anPrintBtn" data-i18n="anPrintBtn">چاپ / PDF</button>
+          </div>
+        </div>
+              <!-- v1.11.57 (IA): the Gemini tab is a section inside «تحلیل» now — same ids, same wiring. -->
+        <h2 class="section-title" id="anGeminiTitle"><span data-i18n="gmTitle">تحلیل با جمینای</span></h2>
+        <div class="gemini-box">
+          <!-- v1.11.64 (Batch 5, L-UI2): the question is a textarea now
+               (a question about the programme is usually a paragraph),
+               and the duplicated inner <h3> with the same gmTitle is
+               gone — the outer <h2> above is the only title. The model
+               select auto-saves on change (see refreshGeminiModel). -->
+          <div class="form-row">
+            <select id="geminiModelSelect" data-i18n-aria="gmModel"></select>
+            <input type="text" id="geminiModelCustom" data-i18n-ph="gmModelCustomPh" placeholder="نام مدل دلخواه… (مثلاً gemini-2.0-flash)" style="display:none">
+            <!-- v1.11.82 (UI-audit batch 3, L29): the «ذخیره مدل» button
+                 is gone — the select auto-saves on change (1.11.64),
+                 so the button only re-saved the same value. -->
+            <!-- v1.11.66 (Batch 7, Group 13 item 4): the key lives in
+                 Settings, the model lab lives here — this link bridges
+                 them instead of moving the lab. -->
+            <button class="btn" id="gmKeyLinkBtn" data-i18n="gmKeyManage">مدیریت کلید</button>
+          </div>
+          <p class="muted"><span data-i18n="gmModel">مدل جمینای</span>: <span id="geminiModelStatus">…</span></p>
+          <div class="form-row">
+            <button class="btn" id="geminiListModelsBtn" data-i18n="gmListModels">مدل‌های در دسترس</button>
+          </div>
+          <div class="gemini-models" id="geminiModelsList"></div>
+          <div class="form-row">
+            <textarea rows="3" id="geminiQuestion" data-i18n-ph="questionPh" placeholder="سوالت را درباره‌ی برنامه‌ات بپرس (اختیاری)…"></textarea>
+          </div>
+          <button class="btn btn-primary" id="analyzeBtn" data-i18n="analyzeBtn">تحلیل پیشرفت با جمینای</button>
+          <div class="gemini-out" id="geminiOut"></div>
+        </div>
+
+        <!-- v1.11.35 (P2-13): the model test lab is a collapsed section at
+             the end of the Gemini tab — the analysis box stays first. -->
+        <details class="gemini-box gm-lab" id="gmLabBox">
+          <summary><span data-i18n="gmTestTitle">تست مدل‌های Gemini</span></summary>
+          <p class="muted" data-i18n="gmTestNote">مدل‌هایی که این کلید واقعاً می‌تواند استفاده کند، مستقیم از گوگل گرفته می‌شوند و هرکدام با یک درخواست کوتاه و ارزان تست می‌شوند. تست، مدل پیش‌فرض انتخاب‌شده را تغییر نمی‌دهد.</p>
+          <div class="form-row">
+            <button class="btn" id="gmTestAllBtn" data-i18n="gmTestAllBtn">تست همه مدل‌ها</button>
+            <select id="gmTestSort" data-i18n-aria="gmTestSortLabel">
+              <option value="status" data-i18n="gmTestSortStatus">مرتب‌سازی: وضعیت</option>
+              <option value="speed" data-i18n="gmTestSortSpeed">مرتب‌سازی: سرعت</option>
+              <option value="type" data-i18n="gmTestSortType">مرتب‌سازی: نوع مدل</option>
+            </select>
+          </div>
+          <p class="muted" id="gmTestSummary"></p>
+          <p class="muted" id="gmTestLast"></p>
+          <div class="gm-test-grid" id="gmTestList"></div>
+          <div id="gmTestCompare"></div>
+          <div id="gmTestRecs"></div>
+        </details>
+      
+</section>
+    </main>
+  </div>
+</div>
+
+<!-- v1.11.43 (§17 idea 5): floating mini-timer pill — live time +
+     stop, only while a timer runs, in every tab. Click jumps to the
+     running box. -->
+<div id="floatTimerPill" class="float-timer" hidden><span id="floatTimerText"></span><button type="button" id="floatTimerStop" data-i18n-aria="tmStop">■</button></div>
+<!-- v1.11.43 (§17 idea 8): Ctrl+K global search palette — grouped
+     باکس‌ها / آزمون‌ها / کتاب تست, ↑/↓ + Enter, Esc closes. -->
+<div id="cmdkOverlay" class="cmdk-overlay" hidden>
+  <!-- v1.11.52 (U5): the palette IS a dialog — role + aria-modal +
+       focus trap, like the modals (the old "deliberately WITHOUT"
+       note is retired: the dialog count is now 8, palette included). -->
+  <div class="cmdk" role="dialog" aria-modal="true" tabindex="-1" data-i18n-aria="cmdkLabel">
+    <input type="text" id="cmdkInput" data-i18n-ph="cmdkPh" placeholder="جست‌وجو…" autocomplete="off">
+    <div id="cmdkResults" role="listbox"></div>
+    <div class="cmdk-hint"><span data-i18n="cmdkHint">↑↓ برای حرکت · Enter برای رفتن · Esc برای بستن</span></div>
+  </div>
+</div>
+<!-- ============ Focus mode (v1.11.35, P3-1): fullscreen, current box only ============ -->
+<div id="focusOverlay" class="focus-overlay" hidden>
+  <div class="focus-inner" id="focusInner"></div>
+</div>
+<!-- v1.11.38 (P3-8): timed exam simulation overlay (same pattern as focus mode). -->
+<div id="simOverlay" class="focus-overlay" hidden>
+  <div class="focus-inner" id="simInner"></div>
+</div>
+<!-- v1.11.52 (P-5): printable per-exam stage report (same overlay pattern). -->
+<div id="stageReportOverlay" class="focus-overlay" hidden>
+  <div class="stage-report-inner" id="stageReportInner"></div>
+</div>
+
+<!-- ============ Modals ============ -->
+<div class="modal-back" id="statsModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="statsModalTitle" tabindex="-1">
+    <div class="modal-head">
+      <h2 id="statsModalTitle" data-i18n="statsTitle">آمار درس‌ها</h2>
+      <button class="close-x" id="statsClose" data-i18n-aria="closeBtn" data-i18n-title="closeBtn">✕</button>
+    </div>
+    <div class="modal-body">
+    <div class="add-row">
+      <input type="text" id="newSubjectInput" data-i18n-ph="stAddPh" placeholder="Add a subject name…">
+      <button class="btn btn-primary" id="addSubjectBtn" data-i18n="stAddBtn">+ Add subject</button>
+    </div>
+    <p class="muted" data-i18n="stLiveTotals">Live totals from completed timetable blocks whose names contain each subject name.</p>
+    <div id="subjectStatsList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- v1.11.48 (P-7): keyboard shortcuts guide — a plain reference modal,
+     no history entry (unlike stats/edit); rows are filled by
+     openShortcutsModal(). -->
+<div class="modal-back" id="shortcutsModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="shortcutsModalTitle" tabindex="-1">
+    <div class="modal-head">
+      <h2 id="shortcutsModalTitle" data-i18n="scTitle">میانبرهای صفحه‌کلید</h2>
+      <button class="close-x" id="shortcutsClose" data-i18n-aria="closeBtn" data-i18n-title="closeBtn">✕</button>
+    </div>
+    <div class="modal-body" id="shortcutsBody"></div>
+  </div>
+</div>
+
+<div class="modal-back" id="editModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle" tabindex="-1">
+    <div class="modal-head">
+      <h2 id="editModalTitle" data-i18n="edTitle">ویرایش باکس</h2>
+      <button class="close-x" id="editClose" data-i18n-aria="closeBtn" data-i18n-title="closeBtn">✕</button>
+    </div>
+    <div class="modal-body">
+    <div class="edit-form">
+      <!-- v1.11.82 (UI-audit batch 3, M15): the inline empty-field
+           error — the field itself gets the red border + focus, and
+           this line names it (it replaces the old silent revert to
+           the previous value). Hidden until a save is refused. -->
+      <div id="efError" class="ef-error" role="alert" hidden></div>
+      <label><span data-i18n="fTitle">عنوان</span><input type="text" id="efTitle"></label>
+      <label><span data-i18n="fSubject">درس</span><input type="text" id="efSubject" list="subjectList"></label>
+      <datalist id="subjectList"></datalist>
+      <label><span data-i18n="fTopic">مبحث کتاب تست</span><select id="efTopic"></select></label>
+      <div class="ef-links-block"><div class="ef-links-label" data-i18n="lnkBookLabel">اتصال به کتاب</div><div id="efLinks"></div></div>
+      <!-- v1.11.66 (Batch 7, L-UI11): the natural triples share a
+           .form-row (the exam-modal pattern) instead of stacking. -->
+      <div class="form-row">
+      <label><span data-i18n="fDate">تاریخ</span><input type="text" id="efDate" class="jalali-input" inputmode="numeric" dir="ltr" data-i18n-ph="jalaliPh" placeholder="1405/09/04"></label>
+      <label><span data-i18n="fStart">ساعت شروع</span><input type="text" id="efStart" class="time24-input" inputmode="numeric" dir="ltr" data-i18n-ph="timePh" placeholder="09:00"></label>
+      <label><span data-i18n="fEnd">ساعت پایان</span><input type="text" id="efEnd" class="time24-input" inputmode="numeric" dir="ltr" data-i18n-ph="timePh" placeholder="10:30"></label>
+      </div>
+      <div class="form-row">
+      <label><span data-i18n="fTotal">تعداد کل تست</span><input type="number" id="efTotal" min="0"></label>
+      <label><span data-i18n="fCompleted">تست انجام‌شده</span><input type="number" id="efCompleted" min="0"></label>
+      <label><span data-i18n="fCorrect">تست درست</span><input type="number" id="efCorrect" min="0"></label>
+      </div>
+      <label><span data-i18n="fNote">یادداشت</span><input type="text" id="efNote"></label>
+      <label><span data-i18n="fActual">دقیقه واقعی مطالعه</span><input type="number" id="efActual" min="0"></label>
+      <button type="button" class="btn" id="efResetActual" data-i18n="tmResetDuration">بازنشانی به مدت باکس</button>
+      <div id="efActualLine" class="muted"></div>
+      <label><span data-i18n="fUseful">دقیقه مفید مطالعه</span><input type="number" id="efUseful" min="0"></label>
+      <button type="button" class="btn" id="efResetUseful" data-i18n="tmResetDuration">بازنشانی به مدت باکس</button>
+      <div id="efUsefulLine" class="muted"></div>
+      <div id="efConn" class="ef-conn muted"></div>
+      <div id="efWarnings"></div>
+      <label class="check-line"><input type="checkbox" id="efDone"> <span data-i18n="fDone">انجام شده</span></label>
+      <label class="check-line"><input type="checkbox" id="efClass"> <span data-i18n="boxClassLbl">کلاس</span></label>
+      <!-- v1.11.63 (Batch 4, م-۷): optional live-class join link —
+           shown only for a class box; local-only, never sent to the
+           calendar; the field starts empty, no link is ever pre-filled. -->
+      <div class="form-row" id="efClassLinkRow" hidden>
+        <label style="flex:1"><span data-i18n="classLinkLabel">لینک کلاس</span>
+          <input type="url" id="efClassLink" placeholder="" data-i18n-ph="classLinkPh">
+        </label>
+      </div>
+    </div>
+    </div>
+    <div class="modal-foot">
+      <div class="form-row">
+        <button class="btn btn-primary" id="efSave" data-i18n="saveBtn">ذخیره</button>
+        <button class="btn" id="efCancel" data-i18n="cancelBtn">انصراف</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-back" id="reconnectModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="reconnectTitle" tabindex="-1">
+    <div class="modal-head">
+      <h2 id="reconnectTitle" data-i18n="reconnectTitle">اتصال مجدد به تقویم</h2>
+      <button class="close-x" id="reconnectClose" data-i18n-aria="closeBtn" data-i18n-title="closeBtn">✕</button>
+    </div>
+    <div class="modal-body">
+    <p class="muted" id="reconnectHint"></p>
+    <div id="reconnectList" class="reconnect-list"></div>
+    <p class="muted" id="reconnectError" hidden></p>
+    <!-- v1.11.29 (PI-04): tombstones are no longer a dead end — when any
+         deleted-event IDs are stored, the picker offers clearing them so a
+         restored event with the same ID can be pulled again as a box. -->
+    <div class="form-row" id="reconnectTombRow" hidden>
+      <button class="btn" id="reconnectClearTombBtn" data-i18n="reconnectClearTombstones">پاک کردن شناسه‌های حذف‌شده</button>
+    </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-back" id="examModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="examModalTitle" tabindex="-1">
+    <div class="modal-head">
+      <h2 id="examModalTitle" data-i18n="exEditExam">ویرایش آزمون</h2>
+      <button class="close-x" id="examClose" data-i18n-aria="closeBtn" data-i18n-title="closeBtn">✕</button>
+    </div>
+    <div class="modal-body">
+    <div class="edit-form">
+      <label><span data-i18n="exExamName">نام آزمون</span><input type="text" id="xfName" data-i18n-ph="exExamNamePh" placeholder="مثلاً: مرحله ۵ ماز…"></label>
+      <div class="form-row">
+        <label><span data-i18n="exExamGroup">دسته آزمون</span><select id="xfGroup">
+          <option value="maz" data-i18n="exSubMaz">ماز</option>
+          <option value="zoodbist" data-i18n="exSubZb">زودبیست</option>
+          <option value="school" data-i18n="exSubSchool">مدرسه</option>
+        </select></label>
+        <label><span data-i18n="exExamType">نوع آزمون</span><select id="xfType">
+          <option value="topical" data-i18n="exTypeTopical">مبحثی</option>
+          <option value="review" data-i18n="exTypeReview">جمع‌بندی</option>
+          <option value="comprehensive" data-i18n="exTypeComprehensive">جامع</option>
+          <option value="descriptive" data-i18n="exTypeDescriptive">تشریحی</option>
+          <option value="school" data-i18n="exTypeSchool">مدرسه</option>
+        </select></label>
+        <label><span data-i18n="exExamStatus">وضعیت آزمون</span><select id="xfStatus">
+          <option value="upcoming" data-i18n="exStatusUpcoming">پیش رو</option>
+          <option value="held" data-i18n="exStatusHeld">برگزارشده</option>
+          <option value="analyzed" data-i18n="exStatusAnalyzed">تحلیل‌شده</option>
+        </select></label>
+      </div>
+      <div class="form-row">
+        <label><span data-i18n="exExamDate">تاریخ برگزاری</span><input type="text" id="xfDate" class="jalali-input" inputmode="numeric" dir="ltr" data-i18n-ph="jalaliPh" placeholder="1405/09/13"></label>
+        <label><span data-i18n="exExamQuestions">تعداد سوال‌ها</span><input type="number" id="xfQuestions" min="0"></label>
+        <!-- v1.11.33 (P2-6): exam duration in minutes — drives the
+             «سرعت لازم» row in the forecast. -->
+        <label><span data-i18n="exExamDuration">مدت آزمون (دقیقه)</span><input type="number" id="xfDuration" min="0"></label>
+      </div>
+      <label><span data-i18n="exExamFocus">توضیحات و نکات</span><input type="text" id="xfFocus" data-i18n-ph="exExamFocusPh" placeholder="توضیحات آزمون…"></label>
+      <h3 data-i18n="exBudgetTitle">بودجه‌بندی</h3>
+      <div id="xfBudget"></div>
+      <div class="form-row">
+        <button class="btn" id="xfAddSubject" data-i18n="exAddSubject">＋ افزودن درس</button>
+      </div>
+    </div>
+    </div>
+    <div class="modal-foot">
+      <div class="form-row">
+        <button class="btn btn-primary" id="xfSave" data-i18n="saveBtn">ذخیره</button>
+        <button class="btn" id="xfCancel" data-i18n="cancelBtn">انصراف</button>
+        <button class="btn btn-danger" id="xfDelete" data-i18n="exDeleteExam">حذف آزمون</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-back" id="deyModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="deyModalTitle" tabindex="-1">
+    <div class="modal-head">
+      <h2 id="deyModalTitle" data-i18n="deyTitle">سازنده برنامه دی‌ماه</h2>
+      <button class="close-x" id="deyClose" data-i18n-aria="closeBtn" data-i18n-title="closeBtn">✕</button>
+    </div>
+    <div class="modal-body">
+    <div class="edit-form" id="deyBody"></div>
+    </div>
+    <div class="modal-foot" id="deyFoot" hidden>
+      <div class="form-row">
+        <button class="btn" id="deyBackBtn" data-i18n="deyBack">بازگشت</button>
+        <button class="btn btn-primary" id="deyApplyBtn" data-i18n="deyApply">اعمال</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-back" id="closeDayModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="closeDayModalTitle" tabindex="-1">
+    <div class="modal-head">
+      <h2 id="closeDayModalTitle" data-i18n="closeDayTitle">بستن روز</h2>
+      <button class="close-x" id="closeDayClose" data-i18n-aria="closeBtn" data-i18n-title="closeBtn">✕</button>
+    </div>
+    <div class="modal-body">
+    <div class="edit-form" id="closeDayBody"></div>
+    </div>
+    <div class="modal-foot">
+      <div class="form-row">
+        <button class="btn btn-primary" id="closeDayApplyBtn" data-i18n="cdConfirm">تایید</button>
+        <button class="btn" id="closeDayCancelBtn" data-i18n="cancelBtn">انصراف</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- v1.11.56: bulk-delete old backlog — confirm modal (body filled by
+     openBulkDeleteModal; the confirm button runs applyBulkDelete). -->
+<div class="modal-back" id="bulkDeleteModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="bulkDeleteModalTitle" tabindex="-1">
+    <div class="modal-head">
+      <h2 id="bulkDeleteModalTitle" data-i18n="bdModalTitle">حذف گروهی عقب‌ماندگی‌ها</h2>
+      <button class="close-x" id="bulkDeleteClose" data-i18n-aria="closeBtn" data-i18n-title="closeBtn">✕</button>
+    </div>
+    <div class="modal-body">
+    <div class="edit-form" id="bulkDeleteBody"></div>
+    </div>
+    <div class="modal-foot">
+      <div class="form-row">
+        <button class="btn btn-danger" id="bulkDeleteConfirmBtn" data-i18n="bdConfirmBtn">حذف قطعی</button>
+        <button class="btn" id="bulkDeleteCancelBtn" data-i18n="cancelBtn">انصراف</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- v1.11.82 (UI-audit batch 3, L26): the generic in-app confirm
+     modal — replaces native confirm() for destructive actions, one at
+     a time. The message + confirm label are set by confirmModal();
+     cancel, ✕, backdrop click and Escape all resolve false (no
+     action). Modelled on #bulkDeleteModal above. -->
+<div class="modal-back" id="confirmModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle" tabindex="-1">
+    <div class="modal-head">
+      <h2 id="confirmModalTitle" data-i18n="cfTitle">تأیید</h2>
+      <button class="close-x" id="confirmModalClose" data-i18n-aria="closeBtn" data-i18n-title="closeBtn">✕</button>
+    </div>
+    <div class="modal-body">
+      <p id="confirmModalMsg"></p>
+    </div>
+    <div class="modal-foot">
+      <div class="form-row">
+        <button class="btn btn-danger" id="confirmModalOk" data-i18n="cfConfirm">تأیید می‌کنم</button>
+        <button class="btn" id="confirmModalCancel" data-i18n="cancelBtn">انصراف</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- v1.11.41 (UI-audit batch 1): toast feedback — bottom-centre,
+     aria-live so screen readers announce saves. Filled by showToast(). -->
+<div id="toastWrap" class="toast-wrap" aria-live="polite"></div>
+
+<script>
+/* Mobile nav drawer toggle — independent of app.js. */
+(function () {
+  var b = document.getElementById("navToggle");
+  var bd = document.getElementById("backdrop");
+  function close() { document.body.classList.remove("nav-open"); }
+  if (b) b.addEventListener("click", function () { document.body.classList.toggle("nav-open"); });
+  if (bd) bd.addEventListener("click", close);
+  document.querySelectorAll(".sidebar .tab").forEach(function (t) {
+    t.addEventListener("click", close);
+  });
+})();
+</script>
+<script src="i18n.js"></script>
+<script src="chem-data.js"></script>
+<script src="app.js"></script>
+<script src="analytics.js"></script>
+</body>
+</html>

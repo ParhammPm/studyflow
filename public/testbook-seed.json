@@ -1,0 +1,5219 @@
+{
+  "version": 2,
+  "books": [
+    {
+      "id": "chem",
+      "name": "شیمی",
+      "subtitle": "شیمی جامع بتمن — خیلی سبز",
+      "books_note": "شیمی جامع بتمن — خیلی سبز (دو جلد: تست + درسنامه و پاسخ تشریحی). تعداد کل تست هر بخش را خودت وارد کن؛ هیچ عددی ساخته نشده.",
+      "chapters": [
+        {
+          "id": "chem-c1",
+          "title": "فصل ۱: کیهان زادگاه الفبای عناصر",
+          "grade": "دهم",
+          "topics": [
+            {
+              "id": "chem-c1-s1",
+              "title": "روند تشکیل عنصرها ... ایزوتوپ‌ها",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۱ تا ۸",
+              "page": 12
+            },
+            {
+              "id": "chem-c1-s2",
+              "title": "آشنایی با جدول دوره‌ای و جرم اتمی عنصرها",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۹ تا ۱۵",
+              "page": 18
+            },
+            {
+              "id": "chem-c1-s3",
+              "title": "مول و مسائل آن",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۱۶ تا ۱۹",
+              "page": 23
+            },
+            {
+              "id": "chem-c1-s4",
+              "title": "ساختار اتم",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۱۹ تا ۲۲",
+              "page": 26
+            },
+            {
+              "id": "chem-c1-s5",
+              "title": "آرایش الکترونی اتم‌ها",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۲۲ تا ۲۴",
+              "page": 30
+            },
+            {
+              "id": "chem-c1-s6",
+              "title": "آشنایی با ترکیب‌های یونی و مولکولی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۲۴ تا ۳۱",
+              "page": 32
+            },
+            {
+              "id": "chem-c1-s7",
+              "title": "آزمون جامع فصل اول",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 42,
+              "kind": "exam"
+            },
+            {
+              "id": "chem-c1-s8",
+              "title": "آزمون‌های تعاملی ۱ تا ۸",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 51,
+              "kind": "interactive"
+            }
+          ]
+        },
+        {
+          "id": "chem-c2",
+          "title": "فصل ۲: ردپای گازها در زندگی",
+          "grade": "دهم",
+          "topics": [
+            {
+              "id": "chem-c2-s1",
+              "title": "هوا کره",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۴۷ تا ۵۴",
+              "page": 54
+            },
+            {
+              "id": "chem-c2-s2",
+              "title": "نام‌گذاری ترکیب‌ها و ساختار لوئیس",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۵۴ تا ۶۱",
+              "page": 59
+            },
+            {
+              "id": "chem-c2-s3",
+              "title": "قانون پایستگی جرم و موازنه",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۶۲ تا ۶۶",
+              "page": 66
+            },
+            {
+              "id": "chem-c2-s4",
+              "title": "ردپای کربن‌دی‌اکسید + اوزون",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۶۶ تا ۷۵",
+              "page": 70
+            },
+            {
+              "id": "chem-c2-s5",
+              "title": "رفتار و قوانین گازها",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۷۶ تا ۷۹",
+              "page": 75
+            },
+            {
+              "id": "chem-c2-s6",
+              "title": "استوکیومتری واکنش‌ها + فرایند هابر",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۷۹ تا ۸۲",
+              "page": 80
+            },
+            {
+              "id": "chem-c2-s7",
+              "title": "آزمون جامع فصل دوم",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 88,
+              "kind": "exam"
+            },
+            {
+              "id": "chem-c2-s8",
+              "title": "آزمون‌های تعاملی ۹ تا ۱۶",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "kind": "interactive"
+            }
+          ]
+        },
+        {
+          "id": "chem-c3",
+          "title": "فصل ۳: آب، آهنگ زندگی",
+          "grade": "دهم",
+          "topics": [
+            {
+              "id": "chem-c3-s1",
+              "title": "آب کره و پیوندهای چندتایی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۸۶ تا ۹۲",
+              "page": 92
+            },
+            {
+              "id": "chem-c3-s2",
+              "title": "محلول، ppm، درصد جرمی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۹۳ تا ۹۸",
+              "page": 97
+            },
+            {
+              "id": "chem-c3-s3",
+              "title": "غلظت مولار و مسائل آن",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۹۸ تا ۱۰۰",
+              "page": 103
+            },
+            {
+              "id": "chem-c3-s4",
+              "title": "انحلال‌پذیری نمک‌ها و مسائل آن",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۱۰۰ تا ۱۰۳",
+              "page": 111
+            },
+            {
+              "id": "chem-c3-s5",
+              "title": "نیروهای بین مولکولی و مقایسه نقطه جوش مواد مولکولی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۱۰۳ تا ۱۰۹",
+              "page": 121
+            },
+            {
+              "id": "chem-c3-s6",
+              "title": "فرایند انحلال + انحلال‌پذیری گازها",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۱۰۹ تا ۱۱۶",
+              "page": 126
+            },
+            {
+              "id": "chem-c3-s7",
+              "title": "ردپای آب در زندگی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۱۱۶ تا ۱۱۹",
+              "page": 133
+            },
+            {
+              "id": "chem-c3-s8",
+              "title": "آزمون جامع فصل سوم",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 136,
+              "kind": "exam"
+            },
+            {
+              "id": "chem-c3-s9",
+              "title": "آزمون‌های تعاملی ۱۷ تا ۲۵",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "kind": "interactive"
+            }
+          ]
+        },
+        {
+          "id": "chem-c4",
+          "title": "فصل ۴: قدر هدایای زمینی را بدانیم",
+          "grade": "یازدهم",
+          "topics": [
+            {
+              "id": "chem-c4-s1",
+              "title": "هدایای زمینی – فلز، نافلز و شبه‌فلز",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۱ تا ۹",
+              "page": 140
+            },
+            {
+              "id": "chem-c4-s2",
+              "title": "رفتار عنصرها و شعاع اتمی، دنیایی رنگی با عنصرهای دسته d",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۱۰ تا ۱۷",
+              "page": 145
+            },
+            {
+              "id": "chem-c4-s3",
+              "title": "واکنش‌پذیری عنصرها و استخراج فلزها",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۱۸ تا ۲۹",
+              "page": 156
+            },
+            {
+              "id": "chem-c4-s4",
+              "title": "درصد خلوص و بازده درصدی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۲۲ تا ۲۴",
+              "page": 161
+            },
+            {
+              "id": "chem-c4-s5",
+              "title": "نفت و آلکان‌ها",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۲۹ تا ۴۰",
+              "page": 171
+            },
+            {
+              "id": "chem-c4-s6",
+              "title": "آلکن‌ها، آلکین‌ها و هیدروکربن‌های حلقوی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۴۰ تا ۴۷",
+              "page": 180
+            },
+            {
+              "id": "chem-c4-s7",
+              "title": "آزمون جامع فصل چهارم",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 190,
+              "kind": "exam"
+            },
+            {
+              "id": "chem-c4-s8",
+              "title": "آزمون‌های تعاملی ۲۶ تا ۳۳",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "kind": "interactive"
+            }
+          ]
+        },
+        {
+          "id": "chem-c5",
+          "title": "فصل ۵: در پی غذای سالم",
+          "grade": "یازدهم",
+          "topics": [
+            {
+              "id": "chem-c5-s1",
+              "title": "دما، انرژی گرمایی و گرما",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۵۱ تا ۶۰",
+              "page": 194
+            },
+            {
+              "id": "chem-c5-s2",
+              "title": "فرایندهای گرماده و گرماگیر و آنتالپی آن‌ها",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۶۰ تا ۶۷",
+              "page": 199
+            },
+            {
+              "id": "chem-c5-s3",
+              "title": "آنتالپی پیوند – گروه‌های عاملی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۶۷ تا ۷۲",
+              "page": 205
+            },
+            {
+              "id": "chem-c5-s4",
+              "title": "ارزش سوختی و آنتالپی سوختن",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۷۲ تا ۷۷",
+              "page": 214
+            },
+            {
+              "id": "chem-c5-s5",
+              "title": "گرماسنج لیوانی و قانون هس",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۷۲ تا ۷۷",
+              "page": 219
+            },
+            {
+              "id": "chem-c5-s6",
+              "title": "مفاهیم سرعت واکنش",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۷۷ تا ۸۵",
+              "page": 235
+            },
+            {
+              "id": "chem-c5-s7",
+              "title": "مسائل سرعت",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۸۶ تا ۹۲",
+              "page": 246
+            },
+            {
+              "id": "chem-c5-s8",
+              "title": "آزمون جامع فصل پنجم",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "kind": "exam"
+            },
+            {
+              "id": "chem-c5-s9",
+              "title": "آزمون‌های تعاملی ۳۴ تا ۴۳",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "kind": "interactive"
+            }
+          ]
+        },
+        {
+          "id": "chem-c6",
+          "title": "فصل ۶: پوشاک، نیازی پایان‌ناپذیر",
+          "grade": "یازدهم",
+          "topics": [
+            {
+              "id": "chem-c6-s1",
+              "title": "فرایند تولید پلی‌اتن و مشتقات آن",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۹۹ تا ۱۰۹",
+              "page": 250
+            },
+            {
+              "id": "chem-c6-s2",
+              "title": "ترکیب‌های آلی اکسیژن‌دار و نیتروژن‌دار",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۱۱۰ تا ۱۱۶",
+              "page": 257
+            },
+            {
+              "id": "chem-c6-s3",
+              "title": "واکنش استری شدن – پلی استرها",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۱۱۲ تا ۱۱۶",
+              "page": 267
+            },
+            {
+              "id": "chem-c6-s4",
+              "title": "پلی‌آمیدها – پلیمرها، ماندگار یا تخریب‌پذیر",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۱۱۶ تا ۱۲۱",
+              "page": 273
+            },
+            {
+              "id": "chem-c6-s5",
+              "title": "آزمون جامع فصل ششم",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 282,
+              "kind": "exam"
+            },
+            {
+              "id": "chem-c6-s6",
+              "title": "آزمون‌های تعاملی ۴۴ تا ۴۸",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "kind": "interactive"
+            }
+          ]
+        },
+        {
+          "id": "chem-c7",
+          "title": "فصل ۷: مولکول‌ها در خدمت تندرستی",
+          "grade": "دوازدهم",
+          "topics": [
+            {
+              "id": "chem-c7-s1",
+              "title": "پاک‌کننده‌ها (قسمت اول)",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۱ تا ۸",
+              "page": 286
+            },
+            {
+              "id": "chem-c7-s2",
+              "title": "پاک‌کننده‌ها (قسمت دوم)",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۸ تا ۱۳",
+              "page": 292
+            },
+            {
+              "id": "chem-c7-s3",
+              "title": "مدل آرنیوس و اسیدهای قوی و ضعیف",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۱۳ تا ۱۶",
+              "page": 298
+            },
+            {
+              "id": "chem-c7-s4",
+              "title": "ثابت تعادل و قدرت اسیدی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۱۶ تا ۲۴",
+              "page": 305
+            },
+            {
+              "id": "chem-c7-s5",
+              "title": "مفاهیم pH و مسائل محلول‌های اسیدی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۲۴ تا ۲۸",
+              "page": 311
+            },
+            {
+              "id": "chem-c7-s6",
+              "title": "بازهای قوی و ضعیف و مسائل آن‌ها",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۲۸ تا ۳۰",
+              "page": 320
+            },
+            {
+              "id": "chem-c7-s7",
+              "title": "واکنش خنثی شدن اسید و باز، ضد اسیدها",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۳۰ تا ۳۲",
+              "page": 326
+            },
+            {
+              "id": "chem-c7-s8",
+              "title": "آزمون جامع فصل هفتم",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 334,
+              "kind": "exam"
+            },
+            {
+              "id": "chem-c7-s9",
+              "title": "آزمون‌های تعاملی ۴۹ تا ۵۷",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "kind": "interactive"
+            }
+          ]
+        },
+        {
+          "id": "chem-c8",
+          "title": "فصل ۸: آسایش و رفاه در سایه شیمی",
+          "grade": "دوازدهم",
+          "topics": [
+            {
+              "id": "chem-c8-s1",
+              "title": "انجام واکنش و جاری شدن انرژی یا سفر الکترون",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۳۲ تا ۴۴",
+              "page": 338
+            },
+            {
+              "id": "chem-c8-s2",
+              "title": "سلول‌های گالوانی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۴۴ تا ۵۰",
+              "page": 343
+            },
+            {
+              "id": "chem-c8-s3",
+              "title": "سلول‌های سوختی، عدد اکسایش",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۵۰ تا ۵۵",
+              "page": 358
+            },
+            {
+              "id": "chem-c8-s4",
+              "title": "سلول‌های الکترولیتی و برقکافت",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۵۵ تا ۵۶",
+              "page": 367
+            },
+            {
+              "id": "chem-c8-s5",
+              "title": "خوردگی آهن",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۵۶ تا ۵۹",
+              "page": 373
+            },
+            {
+              "id": "chem-c8-s6",
+              "title": "آبکاری و فرایند هال",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۵۹ تا ۶۲",
+              "page": 377
+            },
+            {
+              "id": "chem-c8-s7",
+              "title": "آزمون جامع فصل هشتم",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 381,
+              "kind": "exam"
+            },
+            {
+              "id": "chem-c8-s8",
+              "title": "آزمون‌های تعاملی ۵۸ تا ۶۵",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "kind": "interactive"
+            }
+          ]
+        },
+        {
+          "id": "chem-c9",
+          "title": "فصل ۹: شیمی، جلوه‌ای از هنر، زیبایی و ماندگاری",
+          "grade": "دوازدهم",
+          "topics": [
+            {
+              "id": "chem-c9-s1",
+              "title": "جامدهای کووالانسی و مقایسه آن‌ها با مواد مولکولی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۶۷ تا ۷۵",
+              "page": 386
+            },
+            {
+              "id": "chem-c9-s2",
+              "title": "رفتار مولکول‌ها و توزیع الکترون‌ها",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۷۵ تا ۷۷",
+              "page": 394
+            },
+            {
+              "id": "chem-c9-s3",
+              "title": "ترکیب‌های یونی و ویژگی‌های آن‌ها",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۷۷ تا ۸۳",
+              "page": 401
+            },
+            {
+              "id": "chem-c9-s4",
+              "title": "جامدهای فلزی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۸۳ تا ۸۸",
+              "page": 411
+            },
+            {
+              "id": "chem-c9-s5",
+              "title": "آزمون جامع فصل نهم",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 416,
+              "kind": "exam"
+            },
+            {
+              "id": "chem-c9-s6",
+              "title": "آزمون‌های تعاملی ۶۶ تا ۷۱",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "kind": "interactive"
+            }
+          ]
+        },
+        {
+          "id": "chem-c10",
+          "title": "فصل ۱۰: شیمی، راهی به سوی آینده‌ای روشن‌تر",
+          "grade": "دوازدهم",
+          "topics": [
+            {
+              "id": "chem-c10-s1",
+              "title": "انرژی فعال‌سازی – مدل‌های کاتالیستی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۹۱ تا ۱۰۱",
+              "page": 420
+            },
+            {
+              "id": "chem-c10-s2",
+              "title": "مسائل ثابت تعادل",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۱۰۳ تا ۱۰۴",
+              "page": 431
+            },
+            {
+              "id": "chem-c10-s3",
+              "title": "اصل لوشاتلیه و عوامل مؤثر بر تعادل",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۱۰۴ تا ۱۱۰",
+              "page": 437
+            },
+            {
+              "id": "chem-c10-s4",
+              "title": "سنتز مواد آلی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "textbookPages": "۱۱۱ تا ۱۲۱",
+              "page": 449
+            },
+            {
+              "id": "chem-c10-s5",
+              "title": "آزمون جامع فصل دهم",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 457,
+              "kind": "exam"
+            },
+            {
+              "id": "chem-c10-s6",
+              "title": "آزمون‌های تعاملی ۷۲ تا ۸۴",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "kind": "interactive"
+            },
+            {
+              "id": "chem-c10-s7",
+              "title": "ضمیمه",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 460,
+              "kind": "appendix"
+            },
+            {
+              "id": "chem-c10-s8",
+              "title": "پاسخ‌نامه کلیدی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 483,
+              "kind": "answers"
+            }
+          ]
+        }
+      ],
+      "known_total_tests": 3000
+    },
+    {
+      "id": "calc",
+      "name": "حسابان",
+      "subtitle": "حسابان جامع IQ — گاج",
+      "books_note": "حسابان جامع IQ — گاج (تک‌جلدی). تعداد کل تست هر مبحث را خودت وارد کن؛ هیچ عددی ساخته نشده.",
+      "chapters": [
+        {
+          "id": "calc-c1",
+          "title": "فصل ۱: تابع",
+          "answerPage": 338,
+          "groups": [
+            {
+              "name": "درس ۱: مفاهیم تابع",
+              "page": 10
+            },
+            {
+              "name": "درس ۲: انتقال و تبدیل نمودار تابع",
+              "page": 17
+            },
+            {
+              "name": "درس ۳: انواع تابع",
+              "page": 22
+            },
+            {
+              "name": "درس ۴: توابع صعودی و نزولی",
+              "page": 30
+            },
+            {
+              "name": "درس ۵: اعمال جبری روی توابع و ترکیب توابع",
+              "page": 38
+            },
+            {
+              "name": "درس ۶: تابع یک‌به‌یک و تابع وارون",
+              "page": 47
+            },
+            {
+              "name": "درس ۷: تقسیم چندجمله‌ای‌ها و بخش‌پذیری",
+              "page": 56
+            }
+          ],
+          "topics": [
+            {
+              "id": "calc-c1-l1",
+              "title": "شناسایی تابع",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 10,
+              "group": "درس ۱: مفاهیم تابع"
+            },
+            {
+              "id": "calc-c1-l2",
+              "title": "مقدار تابع",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 11,
+              "group": "درس ۱: مفاهیم تابع"
+            },
+            {
+              "id": "calc-c1-l3",
+              "title": "دامنه و برد تابع",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 13,
+              "group": "درس ۱: مفاهیم تابع"
+            },
+            {
+              "id": "calc-c1-l4",
+              "title": "تساوی دو تابع",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 16,
+              "group": "درس ۱: مفاهیم تابع"
+            },
+            {
+              "id": "calc-c1-l5",
+              "title": "انتقال و قرینه‌یابی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 17,
+              "group": "درس ۲: انتقال و تبدیل نمودار تابع"
+            },
+            {
+              "id": "calc-c1-l6",
+              "title": "انبساط و انقباض نمودار",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 19,
+              "group": "درس ۲: انتقال و تبدیل نمودار تابع"
+            },
+            {
+              "id": "calc-c1-l7",
+              "title": "مقدمه‌ای بر ترکیب توابع",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 38,
+              "group": "درس ۵: اعمال جبری روی توابع و ترکیب توابع"
+            },
+            {
+              "id": "calc-c1-l8",
+              "title": "ضابطه ترکیب توابع",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 39,
+              "group": "درس ۵: اعمال جبری روی توابع و ترکیب توابع"
+            },
+            {
+              "id": "calc-c1-l9",
+              "title": "دامنه و برد ترکیب توابع",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 42,
+              "group": "درس ۵: اعمال جبری روی توابع و ترکیب توابع"
+            },
+            {
+              "id": "calc-c1-l10",
+              "title": "وضعیت صعودی و نزولی توابع مرکب",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 44,
+              "group": "درس ۵: اعمال جبری روی توابع و ترکیب توابع"
+            },
+            {
+              "id": "calc-c1-l11",
+              "title": "تابع وارون",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 47,
+              "group": "درس ۶: تابع یک‌به‌یک و تابع وارون"
+            },
+            {
+              "id": "calc-c1-l12",
+              "title": "محاسبه ضابطه تابع وارون",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 50,
+              "group": "درس ۶: تابع یک‌به‌یک و تابع وارون"
+            },
+            {
+              "id": "calc-c1-l13",
+              "title": "برخورد f و f⁻¹ و برخورد f⁻¹ و g",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 53,
+              "group": "درس ۶: تابع یک‌به‌یک و تابع وارون"
+            },
+            {
+              "id": "calc-c1-l14",
+              "title": "ترکیب تابع f⁻¹ و g و ترکیب تابع f⁻¹ و g",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 54,
+              "group": "درس ۶: تابع یک‌به‌یک و تابع وارون"
+            }
+          ]
+        },
+        {
+          "id": "calc-c2",
+          "title": "فصل ۲: معادله و تابع درجه دوم",
+          "answerPage": 409,
+          "groups": [
+            {
+              "name": "درس ۱: معادله درجه دوم",
+              "page": 61
+            },
+            {
+              "name": "درس ۲: سهمی و ویژگی‌های آن",
+              "page": 68
+            }
+          ],
+          "topics": [
+            {
+              "id": "calc-c2-l15",
+              "title": "مجموع ریشه‌ها، حاصل ضرب ریشه‌ها و ...",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 61,
+              "group": "درس ۱: معادله درجه دوم"
+            },
+            {
+              "id": "calc-c2-l16",
+              "title": "علامت ریشه‌ها",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 65,
+              "group": "درس ۱: معادله درجه دوم"
+            },
+            {
+              "id": "calc-c2-l17",
+              "title": "نوشتن معادله درجه دوم",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 66,
+              "group": "درس ۱: معادله درجه دوم"
+            },
+            {
+              "id": "calc-c2-l18",
+              "title": "معادلات قابل تبدیل به درجه دوم",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 67,
+              "group": "درس ۱: معادله درجه دوم"
+            },
+            {
+              "id": "calc-c2-l19",
+              "title": "ویژگی‌های سهمی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 68,
+              "group": "درس ۲: سهمی و ویژگی‌های آن"
+            },
+            {
+              "id": "calc-c2-l20",
+              "title": "بررسی سهمی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 70,
+              "group": "درس ۲: سهمی و ویژگی‌های آن"
+            },
+            {
+              "id": "calc-c2-l21",
+              "title": "نوشتن معادله سهمی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 71,
+              "group": "درس ۲: سهمی و ویژگی‌های آن"
+            },
+            {
+              "id": "calc-c2-l22",
+              "title": "وضعیت سهمی و خط و وضعیت دو سهمی نسبت به هم",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 73,
+              "group": "درس ۲: سهمی و ویژگی‌های آن"
+            },
+            {
+              "id": "calc-c2-l23",
+              "title": "گذر از نواحی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 74,
+              "group": "درس ۲: سهمی و ویژگی‌های آن"
+            }
+          ]
+        },
+        {
+          "id": "calc-c3",
+          "title": "فصل ۳: معادله و نامعادله",
+          "answerPage": 435,
+          "groups": [
+            {
+              "name": "درس ۱: معادلات گویا و معادلات رادیکالی",
+              "page": 76
+            },
+            {
+              "name": "درس ۲: نامعادلات و تعیین علامت",
+              "page": 82
+            }
+          ],
+          "topics": [
+            {
+              "id": "calc-c3-l24",
+              "title": "معادلات گویا",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 76,
+              "group": "درس ۱: معادلات گویا و معادلات رادیکالی"
+            },
+            {
+              "id": "calc-c3-l25",
+              "title": "مسائل کاربردی معادلات گویا و مستطیل طلایی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 78,
+              "group": "درس ۱: معادلات گویا و معادلات رادیکالی"
+            },
+            {
+              "id": "calc-c3-l26",
+              "title": "معادلات گنگ",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 79,
+              "group": "درس ۱: معادلات گویا و معادلات رادیکالی"
+            },
+            {
+              "id": "calc-c3-l27",
+              "title": "حل معادله به روش هندسی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 81,
+              "group": "درس ۱: معادلات گویا و معادلات رادیکالی"
+            },
+            {
+              "id": "calc-c3-l28",
+              "title": "تعیین علامت",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 82,
+              "group": "درس ۲: نامعادلات و تعیین علامت"
+            },
+            {
+              "id": "calc-c3-l29",
+              "title": "حل نامعادله",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 83,
+              "group": "درس ۲: نامعادلات و تعیین علامت"
+            },
+            {
+              "id": "calc-c3-l30",
+              "title": "وضعیت دو منحنی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 85,
+              "group": "درس ۲: نامعادلات و تعیین علامت"
+            }
+          ]
+        },
+        {
+          "id": "calc-c4",
+          "title": "فصل ۴: قدرمطلق و جزء صحیح",
+          "answerPage": 451,
+          "groups": [
+            {
+              "name": "درس ۱: قدرمطلق",
+              "page": 88
+            },
+            {
+              "name": "درس ۲: جزء صحیح",
+              "page": 94
+            }
+          ],
+          "topics": [
+            {
+              "id": "calc-c4-l31",
+              "title": "تعریف و ویژگی‌های قدرمطلق",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 88,
+              "group": "درس ۱: قدرمطلق"
+            },
+            {
+              "id": "calc-c4-l32",
+              "title": "معادلات قدرمطلقی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 88,
+              "group": "درس ۱: قدرمطلق"
+            },
+            {
+              "id": "calc-c4-l33",
+              "title": "نامعادلات قدرمطلقی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 90,
+              "group": "درس ۱: قدرمطلق"
+            },
+            {
+              "id": "calc-c4-l34",
+              "title": "نمودارهای قدرمطلقی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 91,
+              "group": "درس ۱: قدرمطلق"
+            },
+            {
+              "id": "calc-c4-l35",
+              "title": "تعریف و ویژگی‌ها",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 94,
+              "group": "درس ۲: جزء صحیح"
+            },
+            {
+              "id": "calc-c4-l36",
+              "title": "معادله و نامعادله شامل جزء صحیح",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 95,
+              "group": "درس ۲: جزء صحیح"
+            },
+            {
+              "id": "calc-c4-l37",
+              "title": "نمودار توابع شامل جزء صحیح",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 96,
+              "group": "درس ۲: جزء صحیح"
+            }
+          ]
+        },
+        {
+          "id": "calc-c5",
+          "title": "فصل ۵: تابع نمایی و لگاریتمی",
+          "answerPage": 467,
+          "groups": [
+            {
+              "name": "درس ۱: تابع نمایی و ویژگی‌های آن",
+              "page": 98
+            },
+            {
+              "name": "درس ۲: تابع لگاریتمی و ویژگی‌های آن",
+              "page": 104
+            }
+          ],
+          "topics": [
+            {
+              "id": "calc-c5-l38",
+              "title": "تابع نمایی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 98,
+              "group": "درس ۱: تابع نمایی و ویژگی‌های آن"
+            },
+            {
+              "id": "calc-c5-l39",
+              "title": "معادلات و نامعادلات تابع نمایی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 98,
+              "group": "درس ۱: تابع نمایی و ویژگی‌های آن"
+            },
+            {
+              "id": "calc-c5-l40",
+              "title": "نمودارهای توابع نمایی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 100,
+              "group": "درس ۱: تابع نمایی و ویژگی‌های آن"
+            },
+            {
+              "id": "calc-c5-l41",
+              "title": "مفهوم لگاریتم",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 104,
+              "group": "درس ۲: تابع لگاریتمی و ویژگی‌های آن"
+            },
+            {
+              "id": "calc-c5-l42",
+              "title": "قوانین لگاریتم",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 104,
+              "group": "درس ۲: تابع لگاریتمی و ویژگی‌های آن"
+            },
+            {
+              "id": "calc-c5-l43",
+              "title": "دامنه توابع لگاریتمی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 109,
+              "group": "درس ۲: تابع لگاریتمی و ویژگی‌های آن"
+            },
+            {
+              "id": "calc-c5-l44",
+              "title": "نمودار توابع لگاریتمی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 110,
+              "group": "درس ۲: تابع لگاریتمی و ویژگی‌های آن"
+            },
+            {
+              "id": "calc-c5-l45",
+              "title": "معادلات لگاریتمی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 113,
+              "group": "درس ۲: تابع لگاریتمی و ویژگی‌های آن"
+            },
+            {
+              "id": "calc-c5-l46",
+              "title": "نامعادله لگاریتمی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 115,
+              "group": "درس ۲: تابع لگاریتمی و ویژگی‌های آن"
+            },
+            {
+              "id": "calc-c5-l47",
+              "title": "حل معادلات نمایی به کمک لگاریتم",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 115,
+              "group": "درس ۲: تابع لگاریتمی و ویژگی‌های آن"
+            },
+            {
+              "id": "calc-c5-l48",
+              "title": "ضابطه وارون تابع نمایی و لگاریتمی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 116,
+              "group": "درس ۲: تابع لگاریتمی و ویژگی‌های آن"
+            },
+            {
+              "id": "calc-c5-l49",
+              "title": "کاربرد توابع نمایی و لگاریتمی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 117,
+              "group": "درس ۲: تابع لگاریتمی و ویژگی‌های آن"
+            },
+            {
+              "id": "calc-c5-l50",
+              "title": "ترکیب‌های لگاریتم",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 118,
+              "group": "درس ۲: تابع لگاریتمی و ویژگی‌های آن"
+            }
+          ]
+        },
+        {
+          "id": "calc-c6",
+          "title": "فصل ۶: مثلثات",
+          "answerPage": 497,
+          "groups": [
+            {
+              "name": "درس ۱: مقدمات و مفاهیم اولیه مثلثات",
+              "page": 120
+            },
+            {
+              "name": "درس ۲: اتحادها و روابط مثلثاتی",
+              "page": 130
+            },
+            {
+              "name": "درس ۳: توابع متناوب و نمودار ...",
+              "page": 159
+            },
+            {
+              "name": "درس ۴: معادلات مثلثاتی",
+              "page": 163
+            }
+          ],
+          "topics": [
+            {
+              "id": "calc-c6-l51",
+              "title": "درجه و رادیان",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 120,
+              "group": "درس ۱: مقدمات و مفاهیم اولیه مثلثات"
+            },
+            {
+              "id": "calc-c6-l52",
+              "title": "نسبت‌های مثلثاتی مهم",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 122,
+              "group": "درس ۱: مقدمات و مفاهیم اولیه مثلثات"
+            },
+            {
+              "id": "calc-c6-l53",
+              "title": "دایره مثلثاتی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 126,
+              "group": "درس ۱: مقدمات و مفاهیم اولیه مثلثات"
+            },
+            {
+              "id": "calc-c6-l54",
+              "title": "شیب خط و تانژانت",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 129,
+              "group": "درس ۱: مقدمات و مفاهیم اولیه مثلثات"
+            },
+            {
+              "id": "calc-c6-l55",
+              "title": "روابط مثلثاتی مقدماتی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 130,
+              "group": "درس ۲: اتحادها و روابط مثلثاتی"
+            },
+            {
+              "id": "calc-c6-l56",
+              "title": "زاویه‌های متمم و مکمل",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 132,
+              "group": "درس ۲: اتحادها و روابط مثلثاتی"
+            },
+            {
+              "id": "calc-c6-l57",
+              "title": "زاویه‌های ترکیبی (α ± π ،α ± π/۲ ،...)",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 133,
+              "group": "درس ۲: اتحادها و روابط مثلثاتی"
+            },
+            {
+              "id": "calc-c6-l58",
+              "title": "روابط ۲α",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 136,
+              "group": "درس ۲: اتحادها و روابط مثلثاتی"
+            },
+            {
+              "id": "calc-c6-l59",
+              "title": "رابطه طلایی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 140,
+              "group": "درس ۲: اتحادها و روابط مثلثاتی"
+            },
+            {
+              "id": "calc-c6-l60",
+              "title": "کاربردها و نتایج روابط ۲α",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 141,
+              "group": "درس ۲: اتحادها و روابط مثلثاتی"
+            },
+            {
+              "id": "calc-c6-l61",
+              "title": "نسبت‌های مثلثاتی α+β",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 145,
+              "group": "درس ۲: اتحادها و روابط مثلثاتی"
+            },
+            {
+              "id": "calc-c6-l62",
+              "title": "تابع y = tan x",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 159,
+              "group": "درس ۳: توابع متناوب و نمودار ..."
+            },
+            {
+              "id": "calc-c6-l63",
+              "title": "حل معادلات مثلثاتی با کمک روابط ۲α",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 163,
+              "group": "درس ۴: معادلات مثلثاتی"
+            },
+            {
+              "id": "calc-c6-l64",
+              "title": "معادلات مثلثاتی شامل کمان‌های α ± β",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 164,
+              "group": "درس ۴: معادلات مثلثاتی"
+            },
+            {
+              "id": "calc-c6-l65",
+              "title": "معادلات مثلثاتی کسری",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 166,
+              "group": "درس ۴: معادلات مثلثاتی"
+            },
+            {
+              "id": "calc-c6-l66",
+              "title": "مسائل ترکیبی و خواسته‌های خاص",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 167,
+              "group": "درس ۴: معادلات مثلثاتی"
+            }
+          ]
+        },
+        {
+          "id": "calc-c7",
+          "title": "فصل ۷: حد و پیوستگی، مجانب",
+          "answerPage": 568,
+          "groups": [
+            {
+              "name": "درس ۱: مفاهیم اولیه و محاسبه حد توابع",
+              "page": 170
+            },
+            {
+              "name": "درس ۲: حد بی‌نهایت و حد در بی‌نهایت",
+              "page": 188
+            },
+            {
+              "name": "درس ۳: مجانب‌های قائم و افقی تابع",
+              "page": 198
+            },
+            {
+              "name": "درس ۴: مفهوم پیوستگی",
+              "page": 205
+            }
+          ],
+          "topics": [
+            {
+              "id": "calc-c7-l67",
+              "title": "همسایگی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 170,
+              "group": "درس ۱: مفاهیم اولیه و محاسبه حد توابع"
+            },
+            {
+              "id": "calc-c7-l68",
+              "title": "فرآیندهای حدی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 171,
+              "group": "درس ۱: مفاهیم اولیه و محاسبه حد توابع"
+            },
+            {
+              "id": "calc-c7-l69",
+              "title": "قضایای حد",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 174,
+              "group": "درس ۱: مفاهیم اولیه و محاسبه حد توابع"
+            },
+            {
+              "id": "calc-c7-l70",
+              "title": "ابهام",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 177,
+              "group": "درس ۱: مفاهیم اولیه و محاسبه حد توابع"
+            },
+            {
+              "id": "calc-c7-l71",
+              "title": "حد مثلثاتی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 183,
+              "group": "درس ۱: مفاهیم اولیه و محاسبه حد توابع"
+            },
+            {
+              "id": "calc-c7-l72",
+              "title": "حد بی‌نهایت",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 188,
+              "group": "درس ۲: حد بی‌نهایت و حد در بی‌نهایت"
+            },
+            {
+              "id": "calc-c7-l73",
+              "title": "حد در بی‌نهایت",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 192,
+              "group": "درس ۲: حد بی‌نهایت و حد در بی‌نهایت"
+            },
+            {
+              "id": "calc-c7-l74",
+              "title": "مجانب قائم",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 198,
+              "group": "درس ۳: مجانب‌های قائم و افقی تابع"
+            },
+            {
+              "id": "calc-c7-l75",
+              "title": "یافتن مجانب افقی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 201,
+              "group": "درس ۳: مجانب‌های قائم و افقی تابع"
+            },
+            {
+              "id": "calc-c7-l76",
+              "title": "سؤالات ترکیبی مجانب قائم و افقی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 202,
+              "group": "درس ۳: مجانب‌های قائم و افقی تابع"
+            },
+            {
+              "id": "calc-c7-l77",
+              "title": "مفهوم پیوستگی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 205,
+              "group": "درس ۴: مفهوم پیوستگی"
+            },
+            {
+              "id": "calc-c7-l78",
+              "title": "ناپیوستگی ذاتی توابع",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 210,
+              "group": "درس ۴: مفهوم پیوستگی"
+            },
+            {
+              "id": "calc-c7-l79",
+              "title": "پیوستگی در بازه",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 211,
+              "group": "درس ۴: مفهوم پیوستگی"
+            }
+          ]
+        },
+        {
+          "id": "calc-c8",
+          "title": "فصل ۸: مشتق",
+          "answerPage": 635,
+          "groups": [
+            {
+              "name": "درس ۱: مفهوم هندسی مشتق و ...",
+              "page": 214
+            },
+            {
+              "name": "درس ۲: تابع مشتق و قوانین محاسبه مشتق",
+              "page": 217
+            },
+            {
+              "name": "درس ۳: مشتق چپ و راست و مشتق‌پذیری",
+              "page": 237
+            },
+            {
+              "name": "درس ۴: آهنگ تغییر",
+              "page": 247
+            }
+          ],
+          "topics": [
+            {
+              "id": "calc-c8-l80",
+              "title": "قواعد مشتق‌گیری",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 217,
+              "group": "درس ۲: تابع مشتق و قوانین محاسبه مشتق"
+            },
+            {
+              "id": "calc-c8-l81",
+              "title": "تکنیک‌های مشتق‌گیری",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 221,
+              "group": "درس ۲: تابع مشتق و قوانین محاسبه مشتق"
+            },
+            {
+              "id": "calc-c8-l82",
+              "title": "مشتق تابع مرکب",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 222,
+              "group": "درس ۲: تابع مشتق و قوانین محاسبه مشتق"
+            },
+            {
+              "id": "calc-c8-l83",
+              "title": "مشتق مرتبه دوم",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 226,
+              "group": "درس ۲: تابع مشتق و قوانین محاسبه مشتق"
+            },
+            {
+              "id": "calc-c8-l84",
+              "title": "تعریف مشتق با ظاهری متفاوت!",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 227,
+              "group": "درس ۲: تابع مشتق و قوانین محاسبه مشتق"
+            },
+            {
+              "id": "calc-c8-l85",
+              "title": "مشتق توابع مثلثاتی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 227,
+              "group": "درس ۲: تابع مشتق و قوانین محاسبه مشتق"
+            },
+            {
+              "id": "calc-c8-l86",
+              "title": "معادله خط مماس",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 233,
+              "group": "درس ۲: تابع مشتق و قوانین محاسبه مشتق"
+            },
+            {
+              "id": "calc-c8-l87",
+              "title": "مشتق توابع چند ضابطه‌ای",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 237,
+              "group": "درس ۳: مشتق چپ و راست و مشتق‌پذیری"
+            },
+            {
+              "id": "calc-c8-l88",
+              "title": "مشتق توابع شامل قدرمطلق و جزء صحیح",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 239,
+              "group": "درس ۳: مشتق چپ و راست و مشتق‌پذیری"
+            },
+            {
+              "id": "calc-c8-l89",
+              "title": "نقاط مشتق‌ناپذیر؛ دامنه تابع مشتق و مشتق‌پذیری ...",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 241,
+              "group": "درس ۳: مشتق چپ و راست و مشتق‌پذیری"
+            },
+            {
+              "id": "calc-c8-l90",
+              "title": "نمودار تابع مشتق",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 244,
+              "group": "درس ۳: مشتق چپ و راست و مشتق‌پذیری"
+            }
+          ]
+        },
+        {
+          "id": "calc-c9",
+          "title": "فصل ۹: کاربرد مشتق",
+          "answerPage": 690,
+          "groups": [
+            {
+              "name": "درس ۱: نقاط بحرانی و اکسترمم‌های تابع",
+              "page": 252
+            },
+            {
+              "name": "درس ۲: بهینه‌سازی",
+              "page": 273
+            },
+            {
+              "name": "درس ۳: جهت تقعر، نقطه عطف و رسم نمودار توابع",
+              "page": 274
+            }
+          ],
+          "topics": [
+            {
+              "id": "calc-c9-l91",
+              "title": "ارتباط یکنوایی با تابع با مشتق آن",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 252,
+              "group": "درس ۱: نقاط بحرانی و اکسترمم‌های تابع"
+            },
+            {
+              "id": "calc-c9-l92",
+              "title": "نقاط بحرانی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 255,
+              "group": "درس ۱: نقاط بحرانی و اکسترمم‌های تابع"
+            },
+            {
+              "id": "calc-c9-l93",
+              "title": "اکسترمم‌های نسبی تابع",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 257,
+              "group": "درس ۱: نقاط بحرانی و اکسترمم‌های تابع"
+            },
+            {
+              "id": "calc-c9-l94",
+              "title": "اکسترمم‌های مطلق",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 263,
+              "group": "درس ۱: نقاط بحرانی و اکسترمم‌های تابع"
+            },
+            {
+              "id": "calc-c9-l95",
+              "title": "مسائل ترکیبی بهینه‌سازی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 273,
+              "group": "درس ۲: بهینه‌سازی"
+            },
+            {
+              "id": "calc-c9-l96",
+              "title": "جهت تقعر تابع",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 274,
+              "group": "درس ۳: جهت تقعر، نقطه عطف و رسم نمودار توابع"
+            },
+            {
+              "id": "calc-c9-l97",
+              "title": "نقطه عطف",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 276,
+              "group": "درس ۳: جهت تقعر، نقطه عطف و رسم نمودار توابع"
+            },
+            {
+              "id": "calc-c9-l98",
+              "title": "نمودارشناسی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 280,
+              "group": "درس ۳: جهت تقعر، نقطه عطف و رسم نمودار توابع"
+            },
+            {
+              "id": "calc-c9-l99",
+              "title": "ارتباط نمودارهای f و f′ و f″",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 287,
+              "group": "درس ۳: جهت تقعر، نقطه عطف و رسم نمودار توابع"
+            }
+          ]
+        },
+        {
+          "id": "calc-c10",
+          "title": "فصل ۱۰: مجموعه، الگو و دنباله",
+          "answerPage": 750,
+          "groups": [
+            {
+              "name": "درس ۱: مجموعه‌های متناهی و نامتناهی",
+              "page": 290
+            },
+            {
+              "name": "درس ۲: الگو و دنباله",
+              "page": 297
+            },
+            {
+              "name": "درس ۳: دنباله‌های حسابی و هندسی",
+              "page": 301
+            }
+          ],
+          "topics": [
+            {
+              "id": "calc-c10-l100",
+              "title": "معرفی مجموعه‌ها",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 290,
+              "group": "درس ۱: مجموعه‌های متناهی و نامتناهی"
+            },
+            {
+              "id": "calc-c10-l101",
+              "title": "بازه‌ها",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 291,
+              "group": "درس ۱: مجموعه‌های متناهی و نامتناهی"
+            },
+            {
+              "id": "calc-c10-l102",
+              "title": "قوانین مجموعه‌ها",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 292,
+              "group": "درس ۱: مجموعه‌های متناهی و نامتناهی"
+            },
+            {
+              "id": "calc-c10-l103",
+              "title": "تعداد اعضای مجموعه‌ها",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 294,
+              "group": "درس ۱: مجموعه‌های متناهی و نامتناهی"
+            },
+            {
+              "id": "calc-c10-l104",
+              "title": "دنباله خطی و درجه ۲",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 297,
+              "group": "درس ۲: الگو و دنباله"
+            },
+            {
+              "id": "calc-c10-l105",
+              "title": "چند دنباله خاص (دنباله بازگشتی، فیبوناچی و ...)",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 299,
+              "group": "درس ۲: الگو و دنباله"
+            },
+            {
+              "id": "calc-c10-l106",
+              "title": "دنباله حسابی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 301,
+              "group": "درس ۳: دنباله‌های حسابی و هندسی"
+            },
+            {
+              "id": "calc-c10-l107",
+              "title": "مجموع جملات دنباله حسابی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 304,
+              "group": "درس ۳: دنباله‌های حسابی و هندسی"
+            },
+            {
+              "id": "calc-c10-l108",
+              "title": "دنباله هندسی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 306,
+              "group": "درس ۳: دنباله‌های حسابی و هندسی"
+            },
+            {
+              "id": "calc-c10-l109",
+              "title": "مجموع جملات دنباله هندسی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 311,
+              "group": "درس ۳: دنباله‌های حسابی و هندسی"
+            }
+          ]
+        },
+        {
+          "id": "calc-c11",
+          "title": "فصل ۱۱: توان گویا و عبارت جبری",
+          "answerPage": 785,
+          "groups": [
+            {
+              "name": "درس ۱: توان گویا و عبارت جبری",
+              "page": 314
+            },
+            {
+              "name": "درس ۲: عبارت‌های جبری",
+              "page": 318
+            }
+          ],
+          "topics": [
+            {
+              "id": "calc-c11-l110",
+              "title": "ریشه و توان، ریشه nام",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 314,
+              "group": "درس ۱: توان گویا و عبارت جبری"
+            },
+            {
+              "id": "calc-c11-l111",
+              "title": "توان‌های گویا",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 315,
+              "group": "درس ۱: توان گویا و عبارت جبری"
+            },
+            {
+              "id": "calc-c11-l112",
+              "title": "اتحادها و تجزیه",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 318,
+              "group": "درس ۲: عبارت‌های جبری"
+            },
+            {
+              "id": "calc-c11-l113",
+              "title": "ساده کردن عبارات رادیکالی با کمک اتحادها",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 320,
+              "group": "درس ۲: عبارت‌های جبری"
+            },
+            {
+              "id": "calc-c11-l114",
+              "title": "گویا کردن",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 322,
+              "group": "درس ۲: عبارت‌های جبری"
+            }
+          ]
+        },
+        {
+          "id": "calc-c12",
+          "title": "فصل ۱۲: هندسه تحلیلی",
+          "answerPage": 801,
+          "groups": [
+            {
+              "name": "درس ۱: هندسه مختصاتی (تحلیلی)",
+              "page": 326
+            }
+          ],
+          "topics": [
+            {
+              "id": "calc-c12-l115",
+              "title": "معادله خط",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 326,
+              "group": "درس ۱: هندسه مختصاتی (تحلیلی)"
+            },
+            {
+              "id": "calc-c12-l116",
+              "title": "فاصله دو نقطه",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 328,
+              "group": "درس ۱: هندسه مختصاتی (تحلیلی)"
+            },
+            {
+              "id": "calc-c12-l117",
+              "title": "فاصله نقطه از خط",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 332,
+              "group": "درس ۱: هندسه مختصاتی (تحلیلی)"
+            },
+            {
+              "id": "calc-c12-l118",
+              "title": "فاصله دو خط موازی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "page": 334,
+              "group": "درس ۱: هندسه مختصاتی (تحلیلی)"
+            }
+          ]
+        }
+      ],
+      "known_total_tests": 3489
+    },
+    {
+      "id": "phys",
+      "name": "فیزیک",
+      "subtitle": "فیزیک تک‌پایه دوازدهم ریاضی — نشر الگو",
+      "books_note": "فیزیک تک‌پایه دوازدهم ریاضی — نشر الگو. تعداد کل تست هر پنجره را خودت وارد کن؛ هیچ عددی ساخته نشده.",
+      "chapters": [
+        {
+          "id": "phys-c1",
+          "title": "فصل ۱: حرکت بر خط راست",
+          "topics": [
+            {
+              "id": "phys-c1-w1",
+              "title": "مفهوم جابه‌جایی – مکان – مسافت – سرعت متوسط – تندی متوسط",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "lessonPage": 2,
+              "questionsPage": 14
+            },
+            {
+              "id": "phys-c1-w2",
+              "title": "سرعت ثابت، شتاب ثابت، نمودار سرعت – زمان",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "lessonPage": 29,
+              "questionsPage": 39
+            },
+            {
+              "id": "phys-c1-w3",
+              "title": "حرکت با شتاب ثابت روی خط راست",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "lessonPage": 54,
+              "questionsPage": 72
+            },
+            {
+              "id": "phys-c1-w4",
+              "title": "بررسی نمودارهای حرکت روی خط راست",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "lessonPage": 95,
+              "questionsPage": 104
+            },
+            {
+              "id": "phys-c1-w5",
+              "title": "سقوط آزاد",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "lessonPage": 123,
+              "questionsPage": 127
+            },
+            {
+              "id": "phys-c1-w6",
+              "title": "پنجره تودرتو (آزمون فصل)",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "lessonPage": 135,
+              "kind": "exam"
+            }
+          ]
+        },
+        {
+          "id": "phys-c2",
+          "title": "فصل ۲: دینامیک و حرکت دایره‌ای",
+          "topics": [
+            {
+              "id": "phys-c2-w1",
+              "title": "قانون‌های حرکت (قانون‌های نیوتون)",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "lessonPage": 140,
+              "questionsPage": 147
+            },
+            {
+              "id": "phys-c2-w2",
+              "title": "نیروهای خاص (نیروی وزن، مقاومت شاره، کشش نخ، کشسانی فنر و نیروی عمودی سطح)",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "lessonPage": 156,
+              "questionsPage": 165
+            },
+            {
+              "id": "phys-c2-w3",
+              "title": "نیروی اصطکاک، تعادل، کشش در راستای قائم، آسانسور",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "lessonPage": 175,
+              "questionsPage": 187
+            },
+            {
+              "id": "phys-c2-w4",
+              "title": "تکانه",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "lessonPage": 210,
+              "questionsPage": 215
+            },
+            {
+              "id": "phys-c2-w5",
+              "title": "سینماتیک حرکت دایره‌ای",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "lessonPage": 225,
+              "questionsPage": 237
+            },
+            {
+              "id": "phys-c2-w6",
+              "title": "پنجره تودرتو (آزمون فصل)",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "lessonPage": 250,
+              "kind": "exam"
+            },
+            {
+              "id": "phys-c2-w7",
+              "title": "پنجره‌ای رو به گذشته",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "lessonPage": 252,
+              "kind": "review"
+            }
+          ]
+        },
+        {
+          "id": "phys-c3",
+          "title": "فصل ۳: نوسان و موج",
+          "topics": [
+            {
+              "id": "phys-c3-w1",
+              "title": "مفاهیم اولیه",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "lessonPage": 258,
+              "questionsPage": 271
+            },
+            {
+              "id": "phys-c3-w2",
+              "title": "سامانه جرم – فنر، آونگ",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "lessonPage": 284,
+              "questionsPage": 289
+            },
+            {
+              "id": "phys-c3-w3",
+              "title": "سرعت – شتاب – انرژی – تشدید نوسانگر",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "lessonPage": 298,
+              "questionsPage": 306
+            },
+            {
+              "id": "phys-c3-w4",
+              "title": "موج و انواع آن",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "lessonPage": 320,
+              "questionsPage": 334
+            },
+            {
+              "id": "phys-c3-w5",
+              "title": "موج طولی و مشخصه‌های آن",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "lessonPage": 353,
+              "questionsPage": 361
+            },
+            {
+              "id": "phys-c3-w6",
+              "title": "پنجره تودرتو (آزمون فصل)",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "lessonPage": 375,
+              "kind": "exam"
+            }
+          ]
+        },
+        {
+          "id": "phys-c4",
+          "title": "فصل ۴: برهم‌کنش‌های موج",
+          "topics": [
+            {
+              "id": "phys-c4-w1",
+              "title": "بازتاب",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "lessonPage": 380,
+              "questionsPage": 386
+            },
+            {
+              "id": "phys-c4-w2",
+              "title": "شکست",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "lessonPage": 395,
+              "questionsPage": 404
+            },
+            {
+              "id": "phys-c4-w3",
+              "title": "پراش – تداخل",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "lessonPage": 420,
+              "questionsPage": 427
+            },
+            {
+              "id": "phys-c4-w4",
+              "title": "برهم‌کنش‌های موج",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "lessonPage": 436,
+              "questionsPage": 443
+            },
+            {
+              "id": "phys-c4-w5",
+              "title": "تشکیل موج ایستاده در امواج صوتی و امواج الکترومغناطیسی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "lessonPage": 453,
+              "questionsPage": 455
+            },
+            {
+              "id": "phys-c4-w6",
+              "title": "پنجره تودرتو (آزمون فصل)",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "lessonPage": 458,
+              "kind": "exam"
+            }
+          ]
+        },
+        {
+          "id": "phys-c5",
+          "title": "فصل ۵: آشنایی با فیزیک اتمی",
+          "topics": [
+            {
+              "id": "phys-c5-w1",
+              "title": "پدیده فوتوالکتریک",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "lessonPage": 462,
+              "questionsPage": 467
+            },
+            {
+              "id": "phys-c5-w2",
+              "title": "طیف خطی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "lessonPage": 478,
+              "questionsPage": 481
+            },
+            {
+              "id": "phys-c5-w3",
+              "title": "مدل‌های اتمی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "lessonPage": 484,
+              "questionsPage": 490
+            },
+            {
+              "id": "phys-c5-w4",
+              "title": "لیزر",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "lessonPage": 498,
+              "questionsPage": 500
+            },
+            {
+              "id": "phys-c5-w5",
+              "title": "پنجره تودرتو (آزمون فصل)",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "lessonPage": 501,
+              "kind": "exam"
+            }
+          ]
+        },
+        {
+          "id": "phys-c6",
+          "title": "فصل ۶: آشنایی با فیزیک هسته‌ای",
+          "topics": [
+            {
+              "id": "phys-c6-w1",
+              "title": "ساختار هسته – نیروی هسته‌ای – انرژی بستگی هسته‌ای",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "lessonPage": 504,
+              "questionsPage": 507
+            },
+            {
+              "id": "phys-c6-w2",
+              "title": "پرتوزایی طبیعی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "lessonPage": 512,
+              "questionsPage": 514
+            },
+            {
+              "id": "phys-c6-w3",
+              "title": "نیمه‌عمر",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "lessonPage": 520,
+              "questionsPage": 521
+            },
+            {
+              "id": "phys-c6-w4",
+              "title": "شکافت هسته‌ای – گداخت هسته‌ای",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "lessonPage": 525,
+              "questionsPage": 527
+            },
+            {
+              "id": "phys-c6-w5",
+              "title": "پنجره تودرتو (آزمون فصل)",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "lessonPage": 530,
+              "kind": "exam"
+            },
+            {
+              "id": "phys-c6-w6",
+              "title": "پاسخ‌نامه کلیدی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "lessonPage": 532,
+              "kind": "answers"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "disc",
+      "name": "گسسته",
+      "subtitle": "گسسته جامع IQ — گاج (ویراست دوم)",
+      "books_note": "گسسته جامع IQ — گاج، ویراست دوم (با درسنامه). فصل‌های ۴ تا ۸ هنوز کامل نشده‌اند؛ با رسیدن فهرست کامل می‌شوند. تعداد کل تست هر بخش را خودت وارد کن؛ هیچ عددی ساخته نشده.",
+      "chapters": [
+        {
+          "id": "disc-c1",
+          "title": "فصل ۱: آشنایی با نظریه اعداد",
+          "topics": [
+            {
+              "id": "disc-c1-s1",
+              "title": "استدلال استنتاجی و استقرایی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "group": "درس ۱: استدلال ریاضی",
+              "pages": "۱ تا ۶"
+            },
+            {
+              "id": "disc-c1-s2",
+              "title": "برهان خلف",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "group": "درس ۱: استدلال ریاضی"
+            },
+            {
+              "id": "disc-c1-s3",
+              "title": "اصل استقرای ریاضی و اثبات بازگشتی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "group": "درس ۱: استدلال ریاضی"
+            },
+            {
+              "id": "disc-c1-s4",
+              "title": "عاد کردن (بخش‌پذیری) و ویژگی‌های آن",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "group": "درس ۲: بخش‌پذیری در اعداد صحیح",
+              "pages": "۱ تا ۱۲"
+            },
+            {
+              "id": "disc-c1-s5",
+              "title": "قضیه تقسیم اقلیدسی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "group": "درس ۲: بخش‌پذیری در اعداد صحیح"
+            },
+            {
+              "id": "disc-c1-s6",
+              "title": "بزرگ‌ترین مقسوم‌علیه مشترک (ب.م.م)، الگوریتم اقلیدس و کوچک‌ترین مضرب مشترک (ک.م.م)",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "group": "درس ۲: بخش‌پذیری در اعداد صحیح",
+              "pages": "۱۳ تا ۲۵"
+            },
+            {
+              "id": "disc-c1-s7",
+              "title": "معادله سیاله خطی دومتغیره",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "group": "درس ۲: بخش‌پذیری در اعداد صحیح",
+              "pages": "از ۲۶"
+            },
+            {
+              "id": "disc-c1-s8",
+              "title": "تعریف هم‌نهشتی و ویژگی‌های آن",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "group": "درس ۳: هم‌نهشتی در اعداد صحیح و کاربردها",
+              "pages": "تا ۳۰"
+            },
+            {
+              "id": "disc-c1-s9",
+              "title": "محاسبه باقیمانده تقسیم‌ها با استفاده از هم‌نهشتی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "group": "درس ۳: هم‌نهشتی در اعداد صحیح و کاربردها"
+            },
+            {
+              "id": "disc-c1-s10",
+              "title": "کاربردهای هم‌نهشتی (بررسی درستی کدها و رمزنگاری)",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "group": "درس ۳: هم‌نهشتی در اعداد صحیح و کاربردها"
+            }
+          ],
+          "pages": "۱ تا ۳۰",
+          "groups": [
+            {
+              "name": "درس ۱: استدلال ریاضی",
+              "pages": "۱ تا ۶"
+            },
+            {
+              "name": "درس ۲: بخش‌پذیری در اعداد صحیح",
+              "pages": null
+            },
+            {
+              "name": "درس ۳: هم‌نهشتی در اعداد صحیح و کاربردها",
+              "pages": "تا ۳۰"
+            }
+          ]
+        },
+        {
+          "id": "disc-c2",
+          "title": "فصل ۲: گراف و مدل‌سازی",
+          "topics": [
+            {
+              "id": "disc-c2-s1",
+              "title": "مفاهیم پایه گراف (رأس، یال، مرتبه و اندازه گراف)",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "group": "درس ۱: معرفی گراف",
+              "pages": "۳۱ تا ۴۲"
+            },
+            {
+              "id": "disc-c2-s2",
+              "title": "درجه رأس و قضیه مجموع درجات رئوس",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "group": "درس ۱: معرفی گراف"
+            },
+            {
+              "id": "disc-c2-s3",
+              "title": "گراف‌های خاص (گراف کامل، گراف تهی، گراف مسیر، گراف دور، گراف منتظم)",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "group": "درس ۱: معرفی گراف"
+            },
+            {
+              "id": "disc-c2-s4",
+              "title": "مسیر، دور و همبندی در گراف",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "group": "درس ۱: معرفی گراف"
+            },
+            {
+              "id": "disc-c2-s5",
+              "title": "حل مسائل دنیای واقعی با مدل‌سازی گرافی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "group": "درس ۲: مدل‌سازی با گراف",
+              "pages": "۴۳ تا ۵۴"
+            },
+            {
+              "id": "disc-c2-s6",
+              "title": "احاطه‌گری در گراف و عدد احاطه‌گری",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "group": "درس ۲: مدل‌سازی با گراف"
+            },
+            {
+              "id": "disc-c2-s7",
+              "title": "رنگ‌آمیزی رئوس گراف و عدد رنگی",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "group": "درس ۲: مدل‌سازی با گراف"
+            }
+          ],
+          "pages": "۳۱ تا ۵۴",
+          "groups": [
+            {
+              "name": "درس ۱: معرفی گراف",
+              "pages": "۳۱ تا ۴۲"
+            },
+            {
+              "name": "درس ۲: مدل‌سازی با گراف",
+              "pages": "۴۳ تا ۵۴"
+            }
+          ]
+        },
+        {
+          "id": "disc-c3",
+          "title": "فصل ۳: ترکیبیات (شمارش)",
+          "topics": [
+            {
+              "id": "disc-c3-s1",
+              "title": "اصل شمول و عدم شمول",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "group": "درس ۱: مباحثی در ترکیبیات",
+              "pages": "۵۵ تا ۶۱"
+            },
+            {
+              "id": "disc-c3-s2",
+              "title": "اصل لانه کبوتری",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "group": "درس ۱: مباحثی در ترکیبیات"
+            },
+            {
+              "id": "disc-c3-s3",
+              "title": "مسائل پیشرفته جایگشت و ترکیب",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "group": "درس ۲: روش‌هایی برای شمارش",
+              "pages": "۶۲ تا ۸۴"
+            },
+            {
+              "id": "disc-c3-s4",
+              "title": "انتخاب با تکرار (تعداد جواب‌های صحیح نامنفی معادله خطی)",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "group": "درس ۲: روش‌هایی برای شمارش"
+            },
+            {
+              "id": "disc-c3-s5",
+              "title": "تقسیم اشیا (متمایز و یکسان) به دسته‌های متمایز و یکسان)",
+              "tests_total": 0,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": "",
+              "group": "درس ۲: روش‌هایی برای شمارش"
+            }
+          ],
+          "pages": "۵۵ تا ۸۴",
+          "groups": [
+            {
+              "name": "درس ۱: مباحثی در ترکیبیات",
+              "pages": "۵۵ تا ۶۱"
+            },
+            {
+              "name": "درس ۲: روش‌هایی برای شمارش",
+              "pages": "۶۲ تا ۸۴"
+            }
+          ]
+        },
+        {
+          "id": "disc-c4",
+          "title": "فصل ۴: آشنایی با مبانی ریاضیات",
+          "topics": [],
+          "pending": true
+        },
+        {
+          "id": "disc-c5",
+          "title": "فصل ۵: احتمال",
+          "topics": [],
+          "pending": true
+        },
+        {
+          "id": "disc-c6",
+          "title": "فصل ۶: آمار توصیفی",
+          "topics": [],
+          "pending": true
+        },
+        {
+          "id": "disc-c7",
+          "title": "فصل ۷: آمار استنباطی",
+          "topics": [],
+          "pending": true
+        },
+        {
+          "id": "disc-c8",
+          "title": "فصل ۸: شمارش بدون شمردن",
+          "topics": [],
+          "pending": true
+        },
+        {
+          "id": "disc-c9",
+          "title": "تکالیف انصاری",
+          "topics": [
+            {
+              "id": "disc-c9-s1",
+              "title": "تکالیف جلسه اول",
+              "tests_total": 30,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "disc-c9-s2",
+              "title": "تکالیف جلسه دوم",
+              "tests_total": 30,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "disc-c9-s3",
+              "title": "تکالیف جلسه سوم",
+              "tests_total": 30,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "disc-c9-s4",
+              "title": "تکالیف جلسه چهارم",
+              "tests_total": 30,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "disc-c9-s5",
+              "title": "تکالیف جلسه پنجم",
+              "tests_total": 30,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "disc-c9-s6",
+              "title": "تکالیف جلسه ششم",
+              "tests_total": 30,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "disc-c9-s7",
+              "title": "تکالیف جلسه هفتم",
+              "tests_total": 30,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "disc-c9-s8",
+              "title": "تکالیف جلسه هشتم",
+              "tests_total": 30,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "disc-c9-s9",
+              "title": "تکالیف جلسه نهم",
+              "tests_total": 30,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "disc-c9-s10",
+              "title": "تکالیف جلسه دهم",
+              "tests_total": 30,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "disc-c9-s11",
+              "title": "تکالیف جلسه یازدهم",
+              "tests_total": 30,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "disc-c9-s12",
+              "title": "تکالیف جلسه دوازدهم",
+              "tests_total": 30,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "disc-c9-s13",
+              "title": "تکالیف جلسه سیزدهم",
+              "tests_total": 30,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "disc-c9-s14",
+              "title": "تکالیف جلسه چهاردهم",
+              "tests_total": 30,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "disc-c9-s15",
+              "title": "تکالیف جلسه پانزدهم",
+              "tests_total": 30,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "disc-c9-s16",
+              "title": "تکالیف جلسه شانزدهم",
+              "tests_total": 30,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "disc-c9-s17",
+              "title": "تکالیف جلسه هفدهم",
+              "tests_total": 30,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "disc-c9-s18",
+              "title": "تکالیف جلسه هجدهم",
+              "tests_total": 30,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "disc-c9-s19",
+              "title": "تکالیف جلسه نوزدهم",
+              "tests_total": 30,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "disc-c9-s20",
+              "title": "تکالیف جلسه بیستم",
+              "tests_total": 30,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "geom",
+      "name": "هندسه جامع",
+      "subtitle": "هندسه جامع",
+      "books_note": "هندسه جامع (۱۱ فصل، ۱۰۴ آزمون). تعداد کل تست هر آزمون را خودت وارد کن؛ هیچ عددی ساخته نشده.",
+      "chapters": [
+        {
+          "id": "geom-c1",
+          "title": "فصل ۱: ترسیم‌های هندسی و استدلال",
+          "topics": [
+            {
+              "id": "geom-c1-s1",
+              "title": "آزمون ۱: ترسیم‌های هندسی (۱)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c1-s2",
+              "title": "آزمون ۲: ترسیم‌های هندسی (۲)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c1-s3",
+              "title": "آزمون ۳: استدلال (۱)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c1-s4",
+              "title": "آزمون ۴: استدلال (۲)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c1-s5",
+              "title": "آزمون ۵: آزمون فصل اول",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            }
+          ]
+        },
+        {
+          "id": "geom-c2",
+          "title": "فصل ۲: قضیه تالس، تشابه و کاربردهای آن",
+          "topics": [
+            {
+              "id": "geom-c2-s1",
+              "title": "آزمون ۶: نسبت و تناسب در هندسه (۱)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c2-s2",
+              "title": "آزمون ۷: نسبت و تناسب در هندسه (۲)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c2-s3",
+              "title": "آزمون ۸: قضیه تالس (۱)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c2-s4",
+              "title": "آزمون ۹: قضیه تالس (۲)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c2-s5",
+              "title": "آزمون ۱۰: تشابه مثلث‌ها (۱)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c2-s6",
+              "title": "آزمون ۱۱: تشابه مثلث‌ها (۲)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c2-s7",
+              "title": "آزمون ۱۲: تشابه مثلث‌ها (۳)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c2-s8",
+              "title": "آزمون ۱۳: کاربردهایی از قضیه تالس و تشابه مثلث‌ها (۱)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c2-s9",
+              "title": "آزمون ۱۴: کاربردهایی از قضیه تالس و تشابه مثلث‌ها (۲)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c2-s10",
+              "title": "آزمون ۱۵: آزمون فصل دوم (۱)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c2-s11",
+              "title": "آزمون ۱۶: آزمون فصل دوم (۲)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            }
+          ]
+        },
+        {
+          "id": "geom-c3",
+          "title": "فصل ۳: چندضلعی‌ها",
+          "topics": [
+            {
+              "id": "geom-c3-s1",
+              "title": "آزمون ۱۷: چندضلعی‌ها و ویژگی‌هایی از آن‌ها (۱)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c3-s2",
+              "title": "آزمون ۱۸: چندضلعی‌ها و ویژگی‌هایی از آن‌ها (۲)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c3-s3",
+              "title": "آزمون ۱۹: مساحت و کاربردهای آن (۱)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c3-s4",
+              "title": "آزمون ۲۰: مساحت و کاربردهای آن (۲)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c3-s5",
+              "title": "آزمون ۲۱: آزمون فصل سوم (۱)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c3-s6",
+              "title": "آزمون ۲۲: آزمون فصل سوم (۲)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            }
+          ]
+        },
+        {
+          "id": "geom-c4",
+          "title": "فصل ۴: تجسم فضایی",
+          "topics": [
+            {
+              "id": "geom-c4-s1",
+              "title": "آزمون ۲۳: خط، نقطه و صفحه (۱)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c4-s2",
+              "title": "آزمون ۲۴: خط، نقطه و صفحه (۲)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c4-s3",
+              "title": "آزمون ۲۵: تفکر تجسمی (۱)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c4-s4",
+              "title": "آزمون ۲۶: تفکر تجسمی (۲)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c4-s5",
+              "title": "آزمون ۲۷: آزمون فصل چهارم (۱)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c4-s6",
+              "title": "آزمون ۲۸: آزمون فصل چهارم (۲)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            }
+          ]
+        },
+        {
+          "id": "geom-c5",
+          "title": "فصل ۵: دایره",
+          "topics": [
+            {
+              "id": "geom-c5-s1",
+              "title": "آزمون ۲۹: مفاهیم اولیه و زاویه‌ها در دایره (۱)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c5-s2",
+              "title": "آزمون ۳۰: مفاهیم اولیه و زاویه‌ها در دایره (۲)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c5-s3",
+              "title": "آزمون ۳۱: رابطه‌های طولی در دایره (۱)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c5-s4",
+              "title": "آزمون ۳۲: رابطه‌های طولی در دایره (۲)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c5-s5",
+              "title": "آزمون ۳۳: چندضلعی‌های محاطی و محیطی (۱)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c5-s6",
+              "title": "آزمون ۳۴: چندضلعی‌های محاطی و محیطی (۲)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c5-s7",
+              "title": "آزمون ۳۵: آزمون فصل پنجم (۱)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c5-s8",
+              "title": "آزمون ۳۶: آزمون فصل پنجم (۲)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            }
+          ]
+        },
+        {
+          "id": "geom-c6",
+          "title": "فصل ۶: تبدیل‌های هندسی و کاربردها",
+          "topics": [
+            {
+              "id": "geom-c6-s1",
+              "title": "آزمون ۳۷: تبدیل‌های هندسی",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c6-s2",
+              "title": "آزمون ۳۸: انتقال و بازتاب",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c6-s3",
+              "title": "آزمون ۳۹: دوران و تجانس",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c6-s4",
+              "title": "آزمون ۴۰: کاربرد تبدیل‌ها",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c6-s5",
+              "title": "آزمون ۴۱: آزمون فصل ششم",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            }
+          ]
+        },
+        {
+          "id": "geom-c7",
+          "title": "فصل ۷: روابط طولی در مثلث",
+          "topics": [
+            {
+              "id": "geom-c7-s1",
+              "title": "آزمون ۴۲: قضیه سینوس‌ها",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c7-s2",
+              "title": "آزمون ۴۳: قضیه کسینوس‌ها",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c7-s3",
+              "title": "آزمون ۴۴: قضیه نیمسازهای زوایای داخلی و محاسبه طول نیمسازها",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c7-s4",
+              "title": "آزمون ۴۵: قضیه هرون (محاسبه ارتفاع‌ها و مساحت مثلث)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c7-s5",
+              "title": "آزمون ۴۶: آزمون فصل هفتم (۱)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c7-s6",
+              "title": "آزمون ۴۷: آزمون فصل هفتم (۲)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            }
+          ]
+        },
+        {
+          "id": "geom-c8",
+          "title": "فصل ۸: ماتریس و کاربردها",
+          "topics": [
+            {
+              "id": "geom-c8-s1",
+              "title": "آزمون ۴۸: ماتریس و اعمال روی ماتریس‌ها (۱)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c8-s2",
+              "title": "آزمون ۴۹: ماتریس و اعمال روی ماتریس‌ها (۲)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c8-s3",
+              "title": "آزمون ۵۰: وارون ماتریس",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c8-s4",
+              "title": "آزمون ۵۱: دستگاه معادلات",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c8-s5",
+              "title": "آزمون ۵۲: دترمینان",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c8-s6",
+              "title": "آزمون ۵۳: آزمون فصل هشتم (۱)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c8-s7",
+              "title": "آزمون ۵۴: آزمون فصل هشتم (۲)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            }
+          ]
+        },
+        {
+          "id": "geom-c9",
+          "title": "فصل ۹: آشنایی با مقاطع مخروطی",
+          "topics": [
+            {
+              "id": "geom-c9-s1",
+              "title": "آزمون ۵۵: آشنایی با مقاطع مخروطی و مکان هندسی",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c9-s2",
+              "title": "آزمون ۵۶: دایره (۱)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c9-s3",
+              "title": "آزمون ۵۷: دایره (۲)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c9-s4",
+              "title": "آزمون ۵۸: بیضی",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c9-s5",
+              "title": "آزمون ۵۹: سهمی",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c9-s6",
+              "title": "آزمون ۶۰: بیضی و سهمی",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c9-s7",
+              "title": "آزمون ۶۱: آزمون فصل نهم (۱)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c9-s8",
+              "title": "آزمون ۶۲: آزمون فصل نهم (۲)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            }
+          ]
+        },
+        {
+          "id": "geom-c10",
+          "title": "فصل ۱۰: بردارها",
+          "topics": [
+            {
+              "id": "geom-c10-s1",
+              "title": "آزمون ۶۳: معرفی فضا",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c10-s2",
+              "title": "آزمون ۶۴: بردار",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c10-s3",
+              "title": "آزمون ۶۵: معرفی فضا و بردار",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c10-s4",
+              "title": "آزمون ۶۶: ضرب داخلی بردارها",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c10-s5",
+              "title": "آزمون ۶۷: ضرب خارجی بردارها",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c10-s6",
+              "title": "آزمون ۶۸: ضرب داخلی و خارجی بردارها",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c10-s7",
+              "title": "آزمون ۶۹: آزمون فصل دهم (۱)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c10-s8",
+              "title": "آزمون ۷۰: آزمون فصل دهم (۲)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            }
+          ]
+        },
+        {
+          "id": "geom-c11",
+          "title": "فصل ۱۱: آزمون‌های جامع",
+          "topics": [
+            {
+              "id": "geom-c11-s1",
+              "title": "آزمون ۷۱: آزمون جامع هندسه ۱ (۱)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c11-s2",
+              "title": "آزمون ۷۲: آزمون جامع هندسه ۱ (۲)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c11-s3",
+              "title": "آزمون ۷۳: آزمون جامع هندسه ۱ (۳)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c11-s4",
+              "title": "آزمون ۷۴: آزمون جامع هندسه ۲ (۱)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c11-s5",
+              "title": "آزمون ۷۵: آزمون جامع هندسه ۲ (۲)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c11-s6",
+              "title": "آزمون ۷۶: آزمون جامع هندسه ۲ (۳)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c11-s7",
+              "title": "آزمون ۷۷: آزمون جامع هندسه پایه (۱)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c11-s8",
+              "title": "آزمون ۷۸: آزمون جامع هندسه پایه (۲)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c11-s9",
+              "title": "آزمون ۷۹: آزمون جامع هندسه پایه (۳)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c11-s10",
+              "title": "آزمون ۸۰: آزمون جامع هندسه پایه (۴)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c11-s11",
+              "title": "آزمون ۸۱: آزمون جامع هندسه ۳ (۱)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c11-s12",
+              "title": "آزمون ۸۲: آزمون جامع هندسه ۳ (۲)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c11-s13",
+              "title": "آزمون ۸۳: آزمون جامع هندسه ۳ (۳)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c11-s14",
+              "title": "آزمون ۸۴: آزمون جامع کلی (۱)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c11-s15",
+              "title": "آزمون ۸۵: آزمون جامع کلی (۲)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c11-s16",
+              "title": "آزمون ۸۶: آزمون جامع کلی (۳)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c11-s17",
+              "title": "آزمون ۸۷: آزمون جامع کلی (۴)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c11-s18",
+              "title": "آزمون ۸۸: آزمون جامع کلی (۵)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c11-s19",
+              "title": "آزمون ۸۹: آزمون جامع کلی (۶) (برگزیده کنکور سراسری)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c11-s20",
+              "title": "آزمون ۹۰: آزمون جامع کلی (۷) (برگزیده کنکور سراسری)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c11-s21",
+              "title": "آزمون ۹۱: آزمون جامع کلی (۸) (برگزیده کنکور سراسری)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c11-s22",
+              "title": "آزمون ۹۲: آزمون جامع کلی (۹)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c11-s23",
+              "title": "آزمون ۹۳: آزمون جامع کلی (۱۰) (کنکور رشته ریاضی سال ۹۸ - داخل کشور)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c11-s24",
+              "title": "آزمون ۹۴: آزمون جامع کلی (۱۱) (کنکور رشته ریاضی سال ۹۸ - خارج کشور)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c11-s25",
+              "title": "آزمون ۹۵: آزمون جامع کلی (۱۲) (کنکور رشته ریاضی سال ۹۹ - داخل کشور)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c11-s26",
+              "title": "آزمون ۹۶: آزمون جامع کلی (۱۳) (کنکور رشته ریاضی سال ۹۹ - خارج کشور)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c11-s27",
+              "title": "آزمون ۹۷: آزمون جامع کلی (۱۴) (کنکور رشته ریاضی سال ۱۴۰۰ - داخل کشور)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c11-s28",
+              "title": "آزمون ۹۸: آزمون جامع کلی (۱۵) (کنکور رشته ریاضی سال ۱۴۰۱ - داخل کشور)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c11-s29",
+              "title": "آزمون ۹۹: آزمون جامع کلی (۱۶) (کنکور رشته ریاضی سال ۱۴۰۲ - داخل کشور)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c11-s30",
+              "title": "آزمون ۱۰۰: آزمون جامع کلی (۱۷) (کنکور رشته ریاضی سال ۱۴۰۲ - نوبت دوم - داخل کشور)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c11-s31",
+              "title": "آزمون ۱۰۱: آزمون جامع کلی (۱۸) (کنکور رشته ریاضی سال ۱۴۰۲ - نوبت دوم - خارج کشور)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c11-s32",
+              "title": "آزمون ۱۰۲: آزمون جامع کلی (۱۹) (کنکور رشته ریاضی سال ۱۴۰۳ - داخل کشور)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c11-s33",
+              "title": "آزمون ۱۰۳: آزمون جامع کلی (۲۰) (کنکور رشته ریاضی سال ۱۴۰۳ - داخل کشور)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            },
+            {
+              "id": "geom-c11-s34",
+              "title": "آزمون ۱۰۴: آزمون جامع کلی (۲۱) (کنکور رشته ریاضی سال ۱۴۰۳ - داخل کشور)",
+              "tests_total": null,
+              "manual_solved": 0,
+              "manual_correct": 0,
+              "manual_wrong": 0,
+              "mastery": "",
+              "status": "",
+              "note": ""
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "legacy": {}
+}
