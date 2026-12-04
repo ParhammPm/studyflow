@@ -1,0 +1,2689 @@
+/* ==========================================================================
+   Konkur local site — Design System v2 (full redesign)
+   --------------------------------------------------------------------------
+   ONE unified system: tokens for colour / type / spacing / radius / shadow,
+   shared components (buttons, inputs, cards, pills, tables, modals), and a
+   proper app shell (sidebar + topbar + content). All layout uses logical
+   properties (inline-start / inline-end) so FA/RTL and EN/LTR mirror.
+   No hard-coded colours in components — everything comes from the tokens.
+   ========================================================================== */
+* { box-sizing: border-box; }
+
+/* v1.11.4 — the UA `[hidden]` rule loses to any author `display`
+   declaration (e.g. .btn { display: inline-flex }), so a `hidden`
+   button stayed visible (updInstallAutoBtn, calImportApplyBtn,
+   calImportCancelBtn). This restores `hidden` everywhere. */
+[hidden] { display: none !important; }
+
+/* v1.11.46 — bundled fonts: Vazirmatn 33.0.3 (OFL) + Inter variable
+   (OFL), served from public/fonts/ so the app works fully offline on
+   localhost. The declared stacks below are now real; the system stacks
+   stay as the fallback if a file is ever missing. */
+@font-face {
+  font-family: "Vazirmatn";
+  src: url("fonts/Vazirmatn.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("fonts/Inter.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ---------- Tokens ---------- */
+:root {
+  /* Colour — dark, v1.11.46 professional redesign.
+     ONE accent: muted teal #5fb3a3 (replaces the neon lime #c8f542).
+     Surfaces are a deep slate ramp (blue-grey, never pure black):
+     page #0f131c → chrome #131927 → card #1a2030 → raised #232b40 →
+     track #2e3852; inputs sit darker than cards (#0b0f17) so controls
+     read as controls. Borders are thin hairlines (#323d5a) with a
+     stronger divider token (#4a5878) for the sidebar/topbar edges.
+     Contrast, measured with ~/workspace/.scratch/contrast1146.py
+     (WCAG 2.1, all PASS): text #eef1f6 16.4:1 on bg / 14.3:1 on card;
+     text-2 #c7cdd9 11.7:1 / 10.2:1; muted #9ea8bb 7.8:1 / 6.8:1
+     (AA 4.5 on every surface incl. surface-3, 4.86:1); accent text
+     6.5:1 on card; accent-ink #06231f 6.7:1 on the accent fill;
+     success 7.1:1, warning 7.6:1, danger 6.2:1, info 6.4:1, orange
+     5.9:1 on card; disabled-text #6f7a90 3.26:1 on --disabled-bg
+     #232b40 (deliberately disabled, AA-exempt). Surface steps are 1.06–1.21:1; the chrome regions
+     are separated by --border-strong dividers (2.5:1 vs the sidebar, 2.6:1 vs the page) and cards by
+     border + shadow, as in pro dashboards. */
+  --bg: #0f131c;
+  --surface: #1a2030;
+  --surface-2: #232b40;
+  --surface-3: #2e3852;
+  /* Chrome: sidebar + topbar share one surface, distinct from the page
+     by a --border-strong divider. Modal has its own raised surface.
+     v1.11.66 (Batch 7, S5): the single-use tokens below are
+     DELIBERATELY separate, not dead weight — each equals another
+     token in ONE theme only, so no value-identical merge exists:
+     --surface-elevated == --surface-2 in dark (#232b40) but == --surface
+     in light (#ffffff); --surface-hover differs from every surface in
+     both themes; --surface-modal == --surface in light only; --header-bg
+     / --sidebar-bg are the chrome identity (same value today, split so
+     the chrome can diverge later); --r-card (14px) has no 14px radius
+     token to merge into; --on-orange is a semantic ink token (dark ink
+     on the dark orange fill, white ink on the light one). Do not merge
+     any of them without re-checking BOTH themes. */
+  --header-bg: #131927;
+  --sidebar-bg: #131927;
+  --surface-modal: #1e2638;
+  --surface-elevated: #232b40;
+  --surface-hover: #262f47;
+  --surface-muted: #232b40;
+  --input: #0b0f17;
+  --placeholder: #7e8aa0;
+  /* Heatmap levels are SOLID fills (v1.11.46): the old opacity-based
+     levels (.30/.55/.80 over the accent) failed AA for the day number.
+     lv1/lv2 are blends of the accent over surface-2 (30%/50%) with
+     light text (7.2:1 / 5.0:1); lv3 (80% blend) and lv4 (full accent)
+     use the dark accent ink (4.9:1 / 6.7:1). */
+  --heat-lv1: #35545e;
+  --heat-lv2: #416f72;
+  --heat-lv3: #53988f;
+  --heat-lv3-text: #06231f;
+  /* v1.11.45 (U-03): fill #7d7da8 — 4.15:1 vs the #1a2030 card surface
+     (>= 3:1); the stroke (--an-bar-stroke, the page background
+     #0f131c) is 4.75:1 vs the fill. Kept from 1.11.45: it already fits
+     the new slate palette. */
+  --an-bar-planned: #7d7da8;
+  --an-bar-stroke: #0f131c;
+  --text: #eef1f6;
+  --text-2: #c7cdd9;
+  --muted: #9ea8bb;
+  --border: #323d5a;
+  --border-strong: #4a5878;
+  --accent: #5fb3a3;
+  --accent-ink: #06231f;
+  /* The accent-text token: the accent used for TEXT, borders, marks
+     and strokes. In dark it equals the accent fill (#5fb3a3, 6.5:1 on
+     card). In light the FILL stays the same teal, but text needs a
+     darker shade of the SAME hue (172 deg vs 169 deg) — see the light
+     block. Fills that carry accent-ink text (primary button, brand-mark,
+     status pills, heat lv4) keep --accent.
+     RULE (v1.11.55, U15 — verified correct in the full audit, recorded
+     here so a future edit does not break it): NEVER use var(--accent)
+     for text. Text, borders and marks always go through --accent-text;
+     a var(--accent) fill always pairs with --accent-ink text on it.
+     The raw accent on white is ~2.5:1 — it can never pass as text. */
+  --accent-text: #5fb3a3;
+  --accent-soft: rgba(95, 179, 163, .14);
+  --info: #6ea8d8;
+  --info-soft: rgba(110, 168, 216, .12);
+  --orange: #d98a4b;
+  --orange-soft: rgba(217, 138, 75, .13);
+  --success: #5cbf7a;
+  --success-soft: rgba(92, 191, 122, .13);
+  /* v1.11.48 (U1): danger text was #e06e6e — 4.32:1 on danger-soft and
+     4.44:1 on surface-2, below AA. #e88383 is 6.2:1 on card, 5.4:1 on
+     surface-2, 5.2:1 on danger-soft. Fills (--danger-soft/-bg) unchanged. */
+  --danger: #e88383;
+  --danger-soft: rgba(224, 110, 110, .13);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .35);
+  --shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 10px 28px rgba(0, 0, 0, .30);
+  --shadow-lg: 0 2px 6px rgba(0, 0, 0, .4), 0 24px 64px rgba(0, 0, 0, .45);
+  --overlay: rgba(0, 0, 0, .55); /* dim behind backdrops */
+  --overlay-strong: rgba(0, 0, 0, .6); /* dim behind modals */
+
+  /* Fonts — the bundled @font-face stacks above (v1.11.46). */
+  --font-fa: "Vazirmatn", Tahoma, "Segoe UI", sans-serif;
+  --font-en: "Inter", "Segoe UI", Tahoma, sans-serif;
+
+  /* Card padding — one standard (14px 16px) and one large (16px 20px).
+     The deliberately compact components (.part box card, .topic,
+     .day-sum-card, .conn-health, .fc-block, .an-q-item) keep their
+     tighter density paddings and are documented where they are. */
+  --card-pad: 14px 16px;
+  --card-pad-lg: 16px 20px;
+
+  /* Type scale — v1.11.2 density: headings not oversized, hierarchy comes
+     from weight (800/700) and colour, not from big sizes.
+     v1.11.46: --fs-caption 11px → 12px — small text must stay readable;
+     hierarchy between --fs-small and --fs-caption is weight, not size. */
+  --fs-display: 22px;
+  --fs-h2: 17px;
+  --fs-h3: 15px;
+  --fs-body: 14px;
+  --fs-small: 12px;
+  --fs-caption: 12px;
+  /* v1.11.66 (Batch 7, S4): the type scale, completed — the 6 13px
+     cases share --fs-compact; the display sizes are three tokens
+     because one token cannot hold 32 and 44 at once; the two loose
+     line-heights share --lh-relaxed / --lh-loose. --fs-small and
+     --fs-caption are both 12px by design — their hierarchy is weight,
+     not size (see the v1.11.46 note above), not a bug. */
+  --fs-compact: 13px;
+  --fs-display-lg: 44px;
+  --fs-display-md: 32px;
+  --fs-display-sm: 26px;
+  --lh: 1.55;
+  --lh-tight: 1.3;
+  --lh-relaxed: 1.8;
+  --lh-loose: 1.9;
+
+  /* Spacing scale — v1.11.2: these tokens were referenced ~100 times but
+     never defined, so every var(--sN) declaration silently dropped (main
+     had no padding at all, the hero had none, …). Defined once now, with
+     compact values so the restored spacing stays dense. */
+  /* Spacing scale — v1.11.52 (U6): literals that match a token are
+     written with the token (4/8/12/14/16/20/22/24px). 6px/10px have no
+     token and stay literal. v1.11.66 (Batch 7, S2/C1): --s7 (22px)
+     had zero references and is removed; --s9: 48px is the page-bottom
+     padding of main. The other 48px occurrences (stage-report print
+     paddings) stay literal — they are print-layout values, not the
+     page bottom. */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 14px; --s5: 16px; --s6: 20px; --s8: 24px; --s9: 48px;
+
+  /* Radius scale */
+  --r-sm: 8px; --r-md: 12px; --r-lg: 16px; --r-xl: 20px; --r-pill: 999px;
+  /* v1.11.15 — these two were USED but never defined, so the radius
+     silently dropped: .menu-btn / .box-menu button (r-btn) and .box-menu
+     (r-card) rendered square. --surface-muted was likewise used by three
+     hover rules (cal-add-btn, menu-btn, box-menu button) and dropped, so
+     those hovers showed nothing at all. */
+  --r-btn: 10px; --r-card: 14px;
+
+  --sidebar-w: 232px;
+  --topbar-h: 52px;
+  --content-max: 1180px;
+  /* Z-index scale — v1.11.52 (U12): one token per layer; the order is
+     focus-overlay 200 > toast 100 > box-menu 80 > palette 60 >
+     modal 50 > sidebar/float-timer 40 > backdrop 35 > topbar 30 >
+     sticky bars 5. No literal z-index anywhere else (the day-tick's
+     z-index: 2 inside the today-scroll container is a local stacking
+     order, not a global layer). */
+  --z-sticky: 5; --z-nav: 30; --z-backdrop: 35; --z-sidebar: 40;
+  --z-modal: 50; --z-palette: 60; --z-menu: 80; --z-toast: 100; --z-focus: 200;
+  /* ---- Design System v1.9.0: state, semantic, category, subject, exam ---- */
+  /* Surfaces for interaction states (same slate identity). */
+  --focus-ring: #5fb3a3;
+  /* v1.11.86 (UI-audit batch 7, L32): the input focus ring — the old
+     3px var(--accent-soft) ring was 14% alpha, barely visible. This
+     45%-alpha token is the visible ring for input:focus; the 2px
+     outline itself comes from :focus-visible (same token family). */
+  --focus-ring-soft: rgba(95, 179, 163, .45);
+  --disabled-bg: #232b40;
+  --disabled-text: #6f7a90;
+  /* Semantic colours: base + soft background + border + text (same hue). */
+  --warning: #e0a83f;
+  --warning-bg: rgba(224, 168, 63, .13);
+  /* v1.11.66 (Batch 7, D1): --warning-soft was referenced by
+     .pill-useful-pending but never defined, so its background
+     silently dropped. Defined now, same value as --warning-bg —
+     it completes the -soft family (--success-soft, --danger-soft,
+     --orange-soft, --info-soft, --accent-soft all exist). */
+  --warning-soft: rgba(224, 168, 63, .13);
+  --warning-border: rgba(224, 168, 63, .45);
+  --warning-text: #e0a83f;
+  --success-bg: rgba(92, 191, 122, .13);
+  --success-border: rgba(92, 191, 122, .45);
+  --success-text: #5cbf7a;
+  --danger-bg: rgba(224, 110, 110, .13);
+  --danger-text: #e88383;
+  --info-bg: rgba(110, 168, 216, .12);
+  --info-text: #6ea8d8;
+  /* v1.11.52 (U13): the missing semantic border tokens — same hues as
+     the text tokens, same .45 alpha as --warning/--success-border. */
+  --danger-border: rgba(224, 110, 110, .45);
+  /* v1.11.66 (Batch 7, C2): --info-border had zero references and
+     is removed (both themes). */
+  --orange-border: rgba(217, 138, 75, .45);
+  /* Text on a filled semantic background (dark ink on bright fills). */
+  --on-success: #052e16;
+  --on-orange: #1a0e00;
+  /* Konkur categories: one fixed colour per category, both themes. */
+  --cat-test: #6ea8d8;
+  --cat-desc: #a894e0;
+  --cat-class: #d98a4b;
+  --cat-overdue: #e06e6e;
+  --cat-done: #5cbf7a;
+  /* Exam groups (Maz / Zoodbist / school): fixed per group. */
+  --exam-maz: #5fb3a3;
+  --exam-maz-bg: rgba(95, 179, 163, .13);
+  --exam-zoodbist: #dd7fa6; /* v1.11.52 (U9): was #d9739e, 4.63:1 on surface-2 — barely AA; #dd7fa6 is ~5.1:1 */
+  --exam-zoodbist-bg: rgba(217, 115, 158, .13);
+  --exam-school: #d98a4b;
+  --exam-school-bg: rgba(217, 138, 75, .13);
+  /* Subjects: one fixed colour per subject, both themes. */
+  --subject-math: #5b9bd5;
+  --subject-physics: #a894e0;
+  --subject-chemistry: #d9739e;
+  --subject-geometry: #5fb3a3;
+  --subject-discrete: #d9a441;
+  --subject-literature: #9db98a;
+  --subject-arabic: #d98a4b;
+  --subject-dini: #5cbf7a;
+  --subject-english: #8fc3e8;
+  --subject-other: #9aa3b5;
+
+}
+
+html[data-theme="light"] {
+  /* Premium light dashboard — ONE cohesive palette, same design system
+     as the dark mode (v1.11.46): page = very light cool grey (blue-grey
+     tint, never pure white); cards = white; the accent is the SAME muted
+     teal as dark mode (#5fb3a3 fill) — never a different hue. Because
+     #5fb3a3 on white is only ~2.5:1, accent TEXT / borders / marks use a
+     darker shade of the same hue, --accent-text #0e6a5e (hue 172 deg vs
+     169 deg; 4.86:1 worst case, accent-soft over the sidebar).
+     Contrast, measured with ~/workspace/.scratch/contrast1147.py
+     (WCAG 2.1, all PASS): text #17202b 16.4:1 on white / 14.5:1 on bg;
+     text-2 #3d4854 9.3:1 / 8.2:1; muted #5b6776 5.8:1 / 4.8:1 on sidebar;
+     accent-text 6.5:1 on white / 4.9:1 on accent-soft over sidebar;
+     accent-ink #06231f 6.7:1 on the accent fill; placeholder #5f6f80
+     5.2:1 on white / 4.9:1 on the input; disabled-text #75828f 3.44:1
+     on --disabled-bg #eef0f3 (3.9:1 on white; recognisable, clearly disabled); success 7.1:1, warning
+     7.1:1, danger 6.6:1, info 5.9:1, orange 7.3:1 on white; heat lv1
+     10.1:1 / lv2 7.4:1 / lv3 4.8:1 with dark text; planned bar 5.0:1
+     vs white, stroke 3.3:1 vs fill. */
+  --bg: #eef1f4;
+  --surface: #ffffff;
+  --surface-2: #f7f8fa;
+  --surface-3: #eef0f3;
+  /* v1.11.45 (U-03): fill #67707e — 5.01:1 vs the white surface
+     (>= 3:1); the stroke (--an-bar-stroke, the text colour #17202b)
+     is 3.28:1 vs the fill. The old #9aa3b2 was 2.54:1 vs white and
+     1.57:1 vs its stroke. */
+  --an-bar-planned: #67707e;
+  --an-bar-stroke: #17202b;
+  --text: #17202b;
+  --text-2: #3d4854;
+  --muted: #5b6776;
+  --border: #dde2e8;
+  /* v1.11.66 (Batch 7, M-UI5): light chrome separation — the sidebar
+     vs page was 1.07:1 and --border-strong #c4ccd6 was 1.43:1 vs the
+     page. Darkening the SIDEBAR was measured and REJECTED: #dde3e8
+     drops the borderline muted pair to 4.45:1 (fails AA 4.5).
+     v1.11.74 (audit #3, C5): the old comment overstated the break —
+     accent-text on accent-soft at 4.57:1 PASSES AA (>= 4.5); only the
+     muted pair breaks. v1.11.86 (UI-audit batch 7, C13): 4.57:1 is the
+     value on the REJECTED #dde3e8 sidebar (accent-soft over #dde3e8
+     blends to #cbdcde); on the SHIPPED #e6eaee sidebar the same pair
+     is 4.86:1 (header comment :266-268) — the two numbers belong to
+     two different bases, they do not contradict. Darkening
+     --border-strong instead (#aab4c0,
+     1.85:1 vs the page) is safe: after D2 it is no longer used as a
+     text colour anywhere — every other use is a border/scrollbar, so
+     no text pair can break.
+     v1.11.72 (Batch 5, L29): darkened further to #93a1b1 (2.32:1 vs
+     the page, measured with the same WCAG 2.1 helper as the Batch 7
+     test) — the sidebar stays #e6eaee (1.07:1 by design) and the
+     muted-on-sidebar pair stays 4.76:1; the token is still never
+     used as a text colour. */
+  --border-strong: #93a1b1;
+  --accent: #5fb3a3;
+  --accent-ink: #06231f;
+  --accent-soft: rgba(95, 179, 163, .14);
+  --accent-text: #0e6a5e;
+  --info: #0369a1;
+  --info-soft: rgba(3, 105, 161, .10);
+  --orange: #9a3412;
+  --orange-soft: rgba(154, 52, 18, .10);
+  --success: #166534;
+  --success-soft: rgba(22, 101, 52, .10);
+  --danger: #b42318;
+  --danger-soft: rgba(180, 35, 24, .09);
+  --input: #f7f8fa;
+  --shadow-sm: 0 1px 2px rgba(23, 42, 61, .06);
+  --shadow: 0 1px 3px rgba(23, 42, 61, .08), 0 6px 18px rgba(23, 42, 61, .06);
+  --shadow-lg: 0 2px 6px rgba(23, 42, 61, .10), 0 18px 44px rgba(23, 42, 61, .12);
+  --overlay: rgba(0, 0, 0, .55); /* dim behind backdrops */
+  --overlay-strong: rgba(0, 0, 0, .6); /* dim behind modals */
+  /* ---- Design System v1.9.0: same token names, light values (not inverted:
+     each theme was contrast-checked separately, WCAG AA >= 4.5). ---- */
+  --surface-elevated: #ffffff;
+  --surface-hover: #f2f5f7;
+  --sidebar-bg: #e6eaee;
+  /* v1.11.46 — the new shared tokens, light values (chrome matches the
+     sidebar; modal is plain white; heat levels are blends of the teal
+     accent over surface-2 #f7f8fa, lv3 with dark text). */
+  --header-bg: #e6eaee;
+  --surface-modal: #ffffff;
+  --placeholder: #5f6f80;
+  --heat-lv1: #b1d0da;
+  --heat-lv2: #82b6c5;
+  --heat-lv3: #3f96ad;
+  --heat-lv3-text: #17202b;
+  /* v1.11.15 — light value for the muted hover surface (see :root). */
+  --surface-muted: #eef0f3;
+  --focus-ring: #0e6a5e;
+  /* v1.11.86 (UI-audit batch 7, L32): light twin of --focus-ring-soft
+     (45% alpha, same hue as the light focus ring). */
+  --focus-ring-soft: rgba(14, 106, 94, .45);
+  --disabled-bg: #eef0f3;
+  --disabled-text: #75828f;
+  --warning: #92400e;
+  --warning-bg: rgba(146, 64, 14, .08);
+  /* v1.11.66 (Batch 7, D1): --warning-soft, light value — see the
+     dark-theme note above. */
+  --warning-soft: rgba(146, 64, 14, .08);
+  --warning-border: rgba(146, 64, 14, .35);
+  --warning-text: #92400e;
+  --success-bg: rgba(22, 101, 52, .08);
+  --success-border: rgba(22, 101, 52, .35);
+  --success-text: #166534;
+  --danger-bg: rgba(180, 35, 24, .08);
+  --danger-text: #b42318;
+  --info-bg: rgba(3, 105, 161, .08);
+  --info-text: #0369a1;
+  /* v1.11.52 (U13): the missing semantic border tokens — same hues as
+     the text tokens, same .35 alpha as --warning/--success-border. */
+  --danger-border: rgba(180, 35, 24, .35);
+  /* v1.11.66 (Batch 7, C2): --info-border removed (both themes) —
+     zero references. */
+  --orange-border: rgba(154, 52, 18, .35);
+  --on-success: #ffffff;
+  --on-orange: #ffffff; /* light theme: the orange fill is dark (#9a3412),
+     so the ink on it must be white, unlike dark theme (#1a0e00 on #d98a4b) */
+  --cat-test: #0369a1;
+  --cat-desc: #6d28d9;
+  --cat-class: #9a3412;
+  --cat-overdue: #b42318;
+  --cat-done: #166534;
+  --exam-maz: #0e6a5e;
+  --exam-maz-bg: rgba(14, 106, 94, .10);
+  --exam-zoodbist: #be185d;
+  --exam-zoodbist-bg: rgba(190, 24, 93, .08);
+  --exam-school: #9a3412;
+  --exam-school-bg: rgba(154, 52, 18, .08);
+  --subject-math: #075985;
+  --subject-physics: #6d28d9;
+  --subject-chemistry: #be185d;
+  --subject-geometry: #0e6a5e;
+  --subject-discrete: #b45309;
+  --subject-literature: #0f766e;
+  --subject-arabic: #9a3412;
+  --subject-dini: #166534;
+  --subject-english: #0369a1;
+  --subject-other: #5b6776;
+
+}
+/* Light-only fix: the base rule pairs a hard-coded near-black text
+   (#1a0e00) with the orange fill — unreadable once --orange is a dark
+   amber. In Light the "today" badge uses the pill treatment instead. */
+html[data-theme="light"] .exam-status.today {
+  background: var(--orange-soft);
+  color: var(--orange);
+  border-color: var(--orange);
+}
+
+/* ---------- Base ---------- */
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-fa);
+  font-size: var(--fs-body);
+  line-height: var(--lh);
+  -webkit-font-smoothing: antialiased;
+}
+html[dir="ltr"] body { font-family: var(--font-en); }
+h1, h2, h3 { line-height: var(--lh-tight); margin: 0; }
+p { margin: 0; }
+button { font-family: inherit; }
+input, select, textarea { font-family: inherit; }
+:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+/* v1.11.86 (UI-audit batch 7, L35): skip-to-content link — visually
+   hidden until focused, then a visible bar at the top of the page,
+   so keyboard users jump straight to <main> instead of Tabbing
+   through the whole sidebar on every load. */
+.skip-link { position: absolute; top: -48px; inset-inline-start: var(--s3); z-index: var(--z-focus); background: var(--accent); color: var(--accent-ink); font-weight: 700; padding: var(--s2) var(--s4); border-radius: var(--r-btn); text-decoration: none; transition: top .15s ease; }
+.skip-link:focus { top: 8px; }
+::selection { background: var(--accent-soft); }
+.muted { color: var(--muted); font-size: var(--fs-small); }
+
+/* ---------- App shell ---------- */
+.app { min-height: 100vh; }
+.sidebar {
+  position: fixed;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: var(--sidebar-w);
+  background: var(--sidebar-bg);
+  border-inline-end: 1px solid var(--border-strong);
+  display: flex;
+  flex-direction: column;
+  z-index: var(--z-sidebar);
+  transition: transform .25s ease;
+}
+.shell {
+  margin-inline-start: var(--sidebar-w);
+  min-width: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+main {
+  padding: var(--s5) var(--s6) var(--s9);
+  max-width: var(--content-max);
+  width: 100%;
+  margin: 0 auto;
+  flex: 1;
+}
+.backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: var(--overlay);
+  z-index: var(--z-backdrop);
+}
+
+/* ---------- Sidebar ---------- */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s5) var(--s4) var(--s4);
+}
+.brand-mark {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-md);
+  background: var(--accent);
+  color: var(--accent-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.brand-mark svg { width: 22px; height: 22px; }
+.brand-text { display: flex; flex-direction: column; min-width: 0; }
+.brand-title { font-size: 15px; font-weight: 800; line-height: 1.3; }
+.brand-sub { font-size: var(--fs-caption); color: var(--muted); }
+.nav { flex: 1; overflow-y: auto; padding: var(--s2) var(--s3); display: flex; flex-direction: column; gap: 2px; }
+.nav-label {
+  font-size: var(--fs-caption);
+  font-weight: 700;
+  /* v1.11.15 — letter-spacing + uppercase are Latin-script devices: in FA
+     the labels are Persian ("منو", "تحلیل"), where tracking is a no-op at
+     best. Both now live only under html[dir="ltr"] below. */
+  color: var(--muted);
+  padding: var(--s4) var(--s3) var(--s2);
+}
+html[dir="ltr"] .nav-label { letter-spacing: .1em; text-transform: uppercase; }
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: start;
+  background: none;
+  border: 1px solid transparent;
+  border-inline-start: 3px solid transparent;
+  color: var(--muted);
+  border-radius: var(--r-md);
+  padding: var(--s2) 10px;
+  padding-inline-start: 9px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+.nav-item:hover { background: var(--surface-2); color: var(--text); }
+/* v1.11.42 (UI-audit batch 2, item 18): a stronger active-tab
+   indicator — a 4px accent bar + bold text, so the current tab reads
+   at a glance. The 4px border + 8px padding keep the label exactly
+   where the 3px + 9px put it. aria-current is set by switchTab() in
+   app.js.
+   v1.11.46: the active label itself is the accent colour (6.5:1 on
+   the soft background) — the accent is the only colour on the item,
+   so "where am I" reads instantly. */
+.nav-item.active {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  border-inline-start-width: 4px;
+  border-inline-start-color: var(--accent-text);
+  padding-inline-start: var(--s2);
+  font-weight: 800;
+}
+.nav-ico { width: 18px; height: 18px; flex: none; }
+.sidebar-foot {
+  padding: var(--s4);
+  border-top: 1px solid var(--border-strong);
+  font-size: var(--fs-caption);
+  color: var(--muted);
+}
+
+/* ---------- Topbar ---------- */
+/* v1.11.44 (audit bug 4): the fixed height + overflow:hidden clipped
+   the topbar at every width below the full desktop row — the ≤700px
+   "compact second row" for .summary (QA BUG-050's promise) could never
+   render, and at 1366/768 widths the summary ellipsised and the FA|EN
+   button went half-visible. min-height keeps the 52px floor at 1920px
+   (the bar still measures 52px there); the bar now grows instead of
+   clipping when its content wraps. */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-nav);
+  min-height: var(--topbar-h);
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s1) var(--s5);
+  background: var(--header-bg);
+  border-bottom: 1px solid var(--border-strong);
+}
+.nav-toggle { display: none; }
+.summary { color: var(--muted); font-size: var(--fs-body); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.summary b { color: var(--text); }
+.topbar-actions { display: flex; align-items: center; gap: var(--s2); margin-inline-start: auto; }
+.pill-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--success-soft);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  /* v1.11.66 (Batch 7, D2): the padding used to be overridden by a
+     second definition in the density block below (6px 10px) — the
+     winning value is folded in here and the duplicate is gone. */
+  padding: 6px 10px;
+  font-weight: 700;
+  font-size: var(--fs-small);
+  white-space: nowrap;
+}
+.pill-saved::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--success);
+  flex: none;
+}
+/* v1.11.41 (UI-audit batch 1): the saved pill has a distinct error
+   state — a failed save must not look like a successful one. */
+.pill-saved.pill-err { color: var(--danger); border-color: var(--danger); }
+.pill-saved.pill-err::before { background: var(--danger); }
+
+/* ---------- Toast feedback (v1.11.41, UI-audit batch 1) ---------- */
+.toast-wrap {
+  position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+  z-index: var(--z-toast); display: flex; flex-direction: column; gap: var(--s2); align-items: center;
+  pointer-events: none;
+}
+.toast {
+  display: flex; align-items: center; gap: var(--s3);
+  background: var(--surface-elevated); color: var(--text);
+  border: 1px solid var(--border); border-radius: var(--r-lg);
+  padding: 10px var(--s5); box-shadow: var(--shadow-lg);
+  font-weight: 700; font-size: var(--fs-body);
+  pointer-events: auto; animation: fadeSlide .2s ease; white-space: nowrap;
+}
+.toast.err { color: var(--danger); border-color: var(--danger); }
+.toast .toast-undo {
+  background: var(--accent); color: var(--accent-ink);
+  border: none; border-radius: var(--r-md); padding: 6px var(--s3);
+  font-family: inherit; font-weight: 800; font-size: var(--fs-small); cursor: pointer;
+}
+
+/* Backup status pill (topbar): same shape as .pill-saved, clickable. */
+.pill-backup {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--info-soft);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  /* v1.11.66 (Batch 7, D2): same fold-in as .pill-saved above — the
+     density block's winning 6px 10px lives here now. */
+  padding: 6px 10px;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: var(--fs-small);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.pill-backup::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--info);
+  flex: none;
+}
+.pill-backup.ok { background: var(--success-soft); }
+.pill-backup.ok::before { background: var(--success); }
+.pill-backup.err { background: var(--danger-soft); }
+.pill-backup.err::before { background: var(--danger); }
+
+/* Topbar calendar sync pill (v1.11.9): same shape as .pill-backup; the
+   short result next to it shows the last manual sync at a glance. */
+.pill-sync {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--accent-soft);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  padding: var(--s2) var(--s4);
+  font-family: inherit;
+  font-weight: 700;
+  font-size: var(--fs-small);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.pill-sync::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent-text);
+  flex: none;
+}
+/* v1.11.65 (Batch 6, ب-۷): the sync pill spins while a sync runs —
+   the «در حال همگام‌سازی» text alone gave no motion cue. The dot
+   becomes a 12 px border spinner (the first spinner in the app). */
+.pill-sync.syncing::before {
+  width: 12px;
+  height: 12px;
+  background: transparent;
+  border: 2px solid var(--accent-soft);
+  border-top-color: var(--accent-text);
+  animation: spin 0.8s linear infinite;
+}
+/* v1.11.82 (UI-audit batch 3, M11): the calendar tab's sync button
+   shares the topbar pill's three-state contract — the same 12 px
+   border spinner as .pill-sync.syncing. .btn is inline-flex, so the
+   ::before lands as a flex item next to the label. */
+.btn.syncing { cursor: wait; }
+.btn.syncing::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  background: transparent;
+  border: 2px solid var(--accent-soft);
+  border-top-color: var(--accent-text);
+  border-radius: 50%;
+  flex: none;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+/* v1.11.66 (Batch 7, S3): the disabled state uses the U11
+   --disabled-text pattern, not opacity — opacity also faded the
+   spinner/border and made the state look like a loading glitch. */
+.pill-sync:disabled { color: var(--disabled-text); background: var(--disabled-bg); cursor: wait; }
+.pill-sync-result {
+  font-size: var(--fs-caption);
+  color: var(--muted);
+  white-space: nowrap;
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pill-sync-result.err { color: var(--danger); }
+
+/* Calendar status corner box + three-dot menu (v1.11.10). One shared
+   component for every task card: a small pill in the title row, next
+   to the % / readiness pill — CSS never inline-start, so RTL and LTR
+   look the same. In tables it renders in flow inside its own «تقویم»
+   column (first column = the right end in RTL). (v1.11.37, P3-4: no
+   absolute corner above the card any more, and no reserved top strip
+   — the pill is in flow, so the card's top padding is back to 10px.) */
+.conn-corner {
+  display: inline-flex;
+  align-items: center;
+  font-size: var(--fs-caption);
+  font-weight: 700;
+  white-space: nowrap;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  padding: 1px 7px;
+}
+.conn-corner.on { color: var(--success); background: var(--success-soft); }
+.conn-corner.off { color: var(--muted); background: transparent; }
+.part-top .conn-corner { flex-shrink: 0; margin-top: 1px; }
+/* Per-box «افزودن به تقویم» (v1.11.11): on a card it sits next to the
+   status pill in the title row (in flow); in a table cell it stacks
+   under the corner box. (v1.11.37, P3-4: no absolute position, no
+   reserved top strip.) */
+.part-top .cal-add-btn { flex-shrink: 0; }
+.cal-add-btn {
+  font-size: var(--fs-caption);
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--info);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  padding: 1px 7px;
+  cursor: pointer;
+}
+.cal-add-btn:hover { border-color: var(--info); background: var(--surface-muted); }
+/* v1.11.66 (Batch 7, S3): same U11 pattern as .pill-sync:disabled
+   above — the disabled-text token, not opacity .55. */
+.cal-add-btn:disabled { color: var(--disabled-text); border-color: var(--border); cursor: default; }
+td .cal-add-btn { display: block; margin-top: var(--s1); }
+.cal-add-err { font-size: var(--fs-caption); color: var(--danger); }
+/* v1.11.37 (P3-4): the error drops to its own line inside the title row. */
+.part-top .cal-add-err { flex-basis: 100%; text-align: end; }
+td .cal-add-err { display: block; margin-top: 2px; }
+.menu-btn {
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid transparent;
+  border-radius: var(--r-btn);
+  padding: 2px var(--s2);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+.menu-btn:hover { color: var(--text); border-color: var(--border); background: var(--surface-muted); }
+/* v1.11.15 — inside .part-actions the generic `.part-actions button`
+   rule (0,1,1) outranks .menu-btn (0,1,0), so the menu button there
+   resolved to --r-sm (8px) while everywhere else it gets --r-btn (10px):
+   one component, two radii. This keeps it at --r-btn everywhere. */
+.part-actions .menu-btn { border-radius: var(--r-btn); }
+/* v1.11.86 (UI-audit batch 7, L39): inside .part-actions the generic
+   `.part-actions button` rule (0,1,1) outranks .menu-btn (0,1,0), so
+   the ⋮ button resolved to 4px 10px padding at 12px font — about
+   22px tall, under the 24px target. This (0,2,0) override restores
+   6px vertical padding: 12px line + 12px padding + 2px border =
+   26px, at least 24px. No pixel height is claimed (jsdom has no
+   layout engine); the rule itself is the structural guarantee. */
+.part-actions .menu-btn { padding: 6px 10px; }
+.box-menu {
+  position: absolute;
+  z-index: var(--z-menu);
+  min-width: 200px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow);
+  padding: var(--s1);
+  display: flex;
+  flex-direction: column;
+}
+.box-menu button {
+  text-align: right;
+  background: transparent;
+  color: var(--text);
+  border: 0;
+  border-radius: var(--r-btn);
+  padding: var(--s2) 10px;
+  font-family: inherit;
+  font-size: var(--fs-small);
+  cursor: pointer;
+}
+.box-menu button:hover:not(:disabled) { background: var(--surface-muted); }
+/* v1.11.52 (U11): disabled ghost buttons use the disabled-text token
+   (like .btn:disabled), not opacity .45 — the label was 3.99:1 dark /
+   2.80:1 light through the opacity. */
+.box-menu button:disabled { color: var(--disabled-text); border-color: var(--border); cursor: not-allowed; }
+.ef-conn { margin-top: 2px; }
+.reconnect-list { display: flex; flex-direction: column; gap: var(--s2); margin-top: var(--s2); }
+.reconnect-item { text-align: right; white-space: normal; }
+
+/* ---------- Backup tab ---------- */
+.bk-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4); margin: var(--s3) 0; }
+.bk-card { padding: var(--card-pad-lg); }
+.bk-card h3 { margin-bottom: var(--s2); }
+.bk-info { margin-top: var(--s3); font-weight: 700; }
+.bk-conflict {
+  margin-top: var(--s3);
+  padding: var(--s3);
+  border: 1px solid var(--warning-border);
+  border-radius: var(--r-md);
+  background: var(--warning-bg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  align-items: flex-start;
+}
+.bk-versions { display: flex; flex-direction: column; gap: var(--s2); margin: var(--s2) 0 var(--s4); }
+.bk-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: var(--s2) var(--s3);
+  flex-wrap: wrap;
+}
+.bk-file { font-weight: 700; overflow-wrap: anywhere; flex: 1; min-width: 180px; }
+.bk-meta { color: var(--muted); font-size: var(--fs-small); }
+.bk-restore-btn { min-height: 34px; padding: 0 var(--s3); }
+
+/* ---------- Buttons / inputs / forms ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 var(--s5);
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--r-btn);
+  font-size: var(--fs-body);
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color .15s ease, background .15s ease, transform .1s ease;
+  white-space: nowrap;
+}
+.btn:hover { background: var(--surface-hover); border-color: var(--accent-text); }
+.btn:disabled { background: var(--disabled-bg); color: var(--disabled-text); border-color: var(--border); cursor: not-allowed; }
+input:disabled, select:disabled, textarea:disabled { background: var(--disabled-bg); color: var(--disabled-text); cursor: not-allowed; }
+.btn:active { transform: translateY(1px); }
+/* Primary button — the accent fill (the same teal in both themes;
+   light text on it uses the dark accent-ink, never white).
+   v1.11.55 (U14): renamed from the historic .btn-lime — the class
+   was lime in 1.11.45 and teal since 1.11.46; the old name lied. */
+.btn-primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; font-weight: 700; }
+.btn-primary:hover { border-color: transparent; filter: brightness(1.06); }
+.btn-primary:disabled { background: var(--disabled-bg); color: var(--disabled-text); filter: none; }
+/* Ghost button — transparent, no border; for low-emphasis actions.
+   The small in-card buttons (.part-actions button, .menu-btn,
+   .jump-btn, .edit-btn, .cal-add-btn) are the ghost family with the
+   same tokens (transparent + border, accent on hover). */
+.btn-danger { background: var(--danger-soft); color: var(--danger); border-color: var(--danger-border); }
+.btn-danger:hover { border-color: var(--danger-border); filter: brightness(1.12); }
+.btn-danger:disabled { background: var(--disabled-bg); color: var(--disabled-text); border-color: var(--border); filter: none; }
+.btn-icon { min-width: 40px; width: 40px; padding: 0; }
+.btn-icon svg { width: 18px; height: 18px; }
+.btn svg { width: 16px; height: 16px; }
+html[data-theme="dark"] .theme-moon { display: none; }
+html[data-theme="light"] .theme-sun { display: none; }
+.lang-switch { font-weight: 800; letter-spacing: 1px; }
+.lang-switch .on { color: var(--accent-ink); background: var(--accent); border-radius: 6px; padding: 1px 6px; }
+.lang-switch .off { color: var(--muted); padding: 1px 6px; }
+
+input[type="text"], input[type="number"], input[type="date"], input[type="time"],
+input[type="password"], select, textarea {
+  background: var(--input);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: 10px var(--s3);
+  font-size: 15px;
+  min-height: 42px;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+/* v1.11.86 (UI-audit batch 7, L32): the old rule killed the outline
+   (outline: none) and drew only a 14%-alpha ring — keyboard focus on
+   an input was nearly invisible, while the generic :focus-visible
+   rule (0,1,0) lost to this rule's (0,1,1). The ring now uses the
+   45%-alpha --focus-ring-soft token, and a :focus-visible rule AFTER
+   it (same specificity, so it wins on keyboard focus) restores the
+   2px outline. Mouse-click focus still gets no outline (only the
+   border + ring), matching :focus-visible semantics; the
+   .ef-error border rule (0,2,1) still beats both on border colour. */
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--accent-text);
+  box-shadow: 0 0 0 3px var(--focus-ring-soft);
+}
+input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+/* v1.11.82 (UI-audit batch 3, M15): the edit modal's inline
+   empty-field error — the message line (danger text, both themes
+   pass AA on the surface) + the offending field's red border. The
+   border rule beats the :focus rule above on purpose (0,2,1 vs
+   0,1,1), so the error stays visible while the field is focused. */
+.ef-error { color: var(--danger); font-weight: 700; margin-bottom: var(--s3); }
+input.input-err, input.input-err:focus { border-color: var(--danger); box-shadow: 0 0 0 3px var(--danger-soft); }
+/* v1.11.46: placeholders are dimmer than input text but stay readable
+   (5.3:1 dark / 4.85:1 light on the input background; v1.11.47:
+   placeholder #5f6f80, input #f7f8fa in light). Error / success
+   states are border + ring, so they read without colour alone. */
+::placeholder { color: var(--placeholder); opacity: 1; }
+/* v1.11.66 (Batch 7, C3): the .field-error selectors are removed —
+   the live error path is input[aria-invalid="true"] (see above); no
+   element ever carries .field-error. */
+input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"] {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 3px var(--danger-soft);
+}
+.form-row { display: flex; gap: var(--s2); flex-wrap: wrap; margin: var(--s2) 0; }
+.form-row input, .form-row select { flex: 1; min-width: 110px; }
+.form-row label { flex: 1; min-width: 110px; display: grid; gap: var(--s1); font-size: var(--fs-small); color: var(--muted); }
+.form-row label input, .form-row label select { width: 100%; }
+.add-box-row { margin-top: var(--s4); }
+
+/* ---------- Page structure ---------- */
+.page-head { margin-bottom: 10px; }
+.page-title { font-size: 20px; font-weight: 800; letter-spacing: -.01em; }
+.page-sub { color: var(--muted); font-size: var(--fs-compact); margin-top: 2px; max-width: 680px; }
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  font-size: 16px;
+  font-weight: 800;
+  margin: var(--s3) 0 6px;
+}
+.section-title::before {
+  content: "";
+  width: 4px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--accent-text);
+  flex: none;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-sm);
+}
+section > * { animation: fadeSlide .22s ease; }
+@keyframes fadeSlide {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------- Dashboard ---------- */
+.dash-hero { padding: var(--s2) var(--s4); }
+.dash-hero-top { display: flex; justify-content: space-between; align-items: center; gap: var(--s4); flex-wrap: wrap; }
+.dash-date { font-size: 17px; font-weight: 800; }
+.dash-mini { color: var(--muted); font-size: var(--fs-caption); margin-top: 2px; }
+/* v1.11.41 (UI-audit batch 1): the dashboard summary — 4 KPI cards,
+   a one-line today, and the next 3 days as one row each. */
+.dash-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s3); margin: var(--s2) 0 var(--s3); }
+.dash-kpi {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg);
+  padding: var(--card-pad); text-align: start; color: var(--text); box-shadow: var(--shadow-sm);
+  display: flex; flex-direction: column; gap: var(--s1); font-family: inherit; cursor: pointer; min-width: 0;
+}
+.dash-kpi:hover { border-color: var(--accent-text); }
+.dash-kpi .dk-label { font-size: var(--fs-small); color: var(--muted); font-weight: 700; }
+.dash-kpi .dk-value { font-size: 22px; font-weight: 800; line-height: 1.2; }
+.dash-kpi .dk-sub { font-size: var(--fs-small); color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* v1.11.63 (Batch 4, ب-۳): the «می‌رسم / نمی‌رسم» verdict + required
+   pace under the next-exam KPI — the user's most-asked question, on
+   the most-visited spot of the dashboard. */
+.dash-kpi .dk-verdict { font-size: var(--fs-small); font-weight: 700; color: var(--accent-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dash-today-line { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
+.dash-today-line .dtl-text { flex: 1; min-width: 200px; font-weight: 700; }
+.dash-next3 .trow { cursor: pointer; }
+.dash-next3 .trow:hover { border-color: var(--accent-text); }
+.quick-nav { display: flex; gap: var(--s2); flex-wrap: wrap; margin: 6px 0; }
+.quick-nav .btn { min-height: 32px; }
+
+/* ---------- Stat cards / progress ---------- */
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--s2); margin: var(--s2) 0; }
+/* v1.11.42 (UI-audit batch 2, item 15): the 9 Analytics KPI cards
+   sit 6 in a row (6+3, never a lone orphan card) and every subtitle
+   is one line, truncated — the planned-hours note is shortened in
+   i18n too. Scoped to #anKpis: .stat-grid is shared with the book
+   stats and the Analytics inner grids. */
+#anKpis.stat-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+#anKpis .sc-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 1100px) {
+  #anKpis.stat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: var(--card-pad); box-shadow: var(--shadow-sm); }
+.stat-card .sc-label { color: var(--muted); font-size: var(--fs-small); }
+.stat-card .sc-value { font-size: 24px; font-weight: 800; color: var(--accent-text); margin: var(--s1) 0; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.stat-card .sc-sub { color: var(--muted); font-size: var(--fs-caption); }
+.progress { height: 6px; background: var(--surface-3); border-radius: var(--r-pill); overflow: hidden; margin-top: 6px; }
+.progress > div { height: 100%; background: linear-gradient(90deg, var(--info), var(--accent)); }
+
+/* ---------- Part / box card ---------- */
+/* Compact box card: three rows only. (v1.11.37, P3-4: the calendar
+   status is a pill in the title row now, so the top padding is back
+   to 10px — no reserved strip for an absolute corner box.) */
+.part {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-inline-start: 4px solid var(--info);
+  border-radius: var(--r-lg);
+  padding: 10px var(--s3) var(--s2);
+  margin-bottom: var(--s2);
+  box-shadow: var(--shadow-sm);
+  transition: border-color .15s ease;
+}
+/* v1.11.41 (UI-audit batch 1): the undone-past list is grouped by day
+   (collapsible <details>) with a subject filter + search, instead of
+   one flat list of ~157 cards. */
+.past-controls { display: flex; gap: var(--s2); flex-wrap: wrap; margin: var(--s2) 0 var(--s3); }
+.past-controls select, .past-controls input[type="search"] { min-width: 180px; }
+.past-day { margin-bottom: 10px; }
+.past-day > summary {
+  cursor: pointer; font-weight: 800; padding: var(--s2) 10px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);
+}
+.past-day > summary:hover { border-color: var(--accent-text); }
+.past-day .past-day-rows { padding-top: var(--s2); }
+/* v1.11.15 — the transition above was declared but nothing ever changed
+   the border colour, so it never fired; the hover now wires it, matching
+   the .cal-cell:hover pattern. */
+.part:hover { border-color: var(--border-strong); }
+/* v1.11.46 (UI/UX audit appendix): a done box must NOT fade via
+   opacity — the old .72 dropped muted text to 4.01:1 dark / 3.06:1
+   light, below AA. Done now reads through the strikethrough + the
+   slightly dimmer (but fully AA, 10.2:1) title colour; every other
+   line keeps its normal contrast. */
+.part.done .part-title { text-decoration: line-through; color: var(--text-2); }
+.part-top { display: flex; gap: var(--s2); align-items: flex-start; flex-wrap: wrap; }
+/* v1.11.37 (P3-7): prerequisite-readiness pill on test boxes. */
+.prereq-pill { font-size: var(--fs-caption); font-weight: 700; white-space: nowrap; border: 1px solid var(--border); border-radius: var(--r-pill); padding: 1px 7px; flex-shrink: 0; }
+.prereq-pill.ready { color: var(--success); background: var(--success-soft); }
+.prereq-pill.not { color: var(--danger); background: transparent; }
+.part-top input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accent-text); cursor: pointer; margin-top: 2px; flex-shrink: 0; }
+.part-title { font-weight: 700; font-size: var(--fs-body); line-height: 1.45; }
+.part-time { color: var(--muted); font-size: var(--fs-small); margin: 1px 0 0; }
+.tests-label { color: var(--muted); font-size: var(--fs-caption); margin-bottom: var(--s1); }
+/* v1.11.15 — tracking moved to LTR only (same reason as .nav-label). */
+html[dir="ltr"] .tests-label { letter-spacing: .1em; }
+.tests-row { display: flex; gap: 10px; align-items: center; }
+.tests-row label { flex: 1; font-size: var(--fs-caption); color: var(--muted); display: block; }
+.tests-row input { width: 100%; margin-top: var(--s1); min-height: 30px; font-size: var(--fs-compact); font-variant-numeric: tabular-nums; }
+/* v1.11.85 (Audit UI Batch 6, L15): assignment cards — the three test
+   inputs are a compact cluster, not three equal columns spanning the
+   whole card. The wide-screen tier (1366px+) still inlines each label
+   beside its input; the actual card height still needs the user's
+   real-browser check at 1920×1080 (no pixel height is claimed). */
+.tests-row-compact { gap: 6px; }
+.tests-row-compact label { flex: 0 1 150px; min-width: 0; }
+/* v1.11.63 (Batch 4, خ-۳): the test counter is a stepper — +/− next
+   to «انجام‌شده» + «همه درست» / «نیمی درست» quick fills. The typing
+   field stays; the stepper is only the faster path. */
+.step-wrap { display: inline-flex; align-items: center; gap: 4px; }
+.step-wrap input { flex: 1; min-width: 0; margin-top: 0; }
+.step-btn { min-width: 28px; min-height: 28px; padding: 0 6px; font-size: 16px; font-weight: 800; line-height: 1; }
+.tests-quick { display: flex; gap: var(--s2); flex-wrap: wrap; margin-top: var(--s2); }
+.tests-quick .btn { min-height: 30px; font-size: var(--fs-small); }
+/* v1.11.63 (Batch 4, ب-۱۰): the collapsed test summary on a ticked
+   box — one line with the numbers + an «ویرایش» toggle. The
+   .hidden class has no global rule in this app (only [hidden] and
+   .part-details.hidden), so the collapsed-state hiding is scoped
+   here — no other element's display is touched. */
+.tests-summary { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); padding: 6px 0; font-weight: 700; }
+.tests-summary span { font-variant-numeric: tabular-nums; }
+.tests-row.hidden, .tests-quick.hidden, .tests-summary.hidden, .tm-manual-row.hidden { display: none; }
+/* v1.11.63 (Batch 4, خ-۲): the next box after a tick — a brief
+   highlight while the focus moves to it. */
+.part.next-focus { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.part-actions { display: flex; gap: 6px; margin-top: var(--s2); }
+.part-actions button {
+  background: none; border: 1px solid var(--border); color: var(--muted);
+  border-radius: var(--r-sm); padding: var(--s1) 10px; cursor: pointer;
+  font-size: var(--fs-caption); font-weight: 600;
+  transition: color .15s ease, border-color .15s ease;
+}
+/* v1.11.2: timer buttons inside a box stay compact — the row must not be
+   taller than the test inputs above it. */
+.part .btn, .timer-row .btn { min-height: 30px; }
+.timer-row input { min-height: 30px; }
+.part-actions button:hover { color: var(--text); border-color: var(--accent-text); }
+/* v1.11.46: the ghost family has a defined disabled state everywhere
+   (was missing on .part-actions button, .jump-btn and .edit-btn).
+   v1.11.52 (U11): the disabled-text token, not opacity .45. */
+.part-actions button:disabled, .jump-btn:disabled, .edit-btn:disabled { color: var(--disabled-text); border-color: var(--border); cursor: not-allowed; }
+/* Subject colours — ONE fixed colour per subject, on every surface
+   (box side bars, book cards/chips, subject cards, Overview bars,
+   analytics chips and chart fills). The class comes from colorClass(). */
+.subj-math { border-inline-start-color: var(--subject-math) !important; }
+.subj-physics { border-inline-start-color: var(--subject-physics) !important; }
+.subj-chemistry { border-inline-start-color: var(--subject-chemistry) !important; }
+.subj-geometry { border-inline-start-color: var(--subject-geometry) !important; }
+.subj-discrete { border-inline-start-color: var(--subject-discrete) !important; }
+.subj-literature { border-inline-start-color: var(--subject-literature) !important; }
+.subj-arabic { border-inline-start-color: var(--subject-arabic) !important; }
+.subj-dini { border-inline-start-color: var(--subject-dini) !important; }
+.subj-english { border-inline-start-color: var(--subject-english) !important; }
+.subj-other { border-inline-start-color: var(--subject-other) !important; }
+/* Small colour dot used next to subject names (Overview table, analytics chips). */
+.subj-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--subject-other); flex: none; vertical-align: -1px; margin-inline-end: 6px; }
+.subj-dot.subj-math { background: var(--subject-math); }
+.subj-dot.subj-physics { background: var(--subject-physics); }
+.subj-dot.subj-chemistry { background: var(--subject-chemistry); }
+.subj-dot.subj-geometry { background: var(--subject-geometry); }
+.subj-dot.subj-discrete { background: var(--subject-discrete); }
+.subj-dot.subj-literature { background: var(--subject-literature); }
+.subj-dot.subj-arabic { background: var(--subject-arabic); }
+.subj-dot.subj-dini { background: var(--subject-dini); }
+.subj-dot.subj-english { background: var(--subject-english); }
+.subj-dot.subj-other { background: var(--subject-other); }
+/* Per-subject progress fills (Overview subject bars, analytics chapter bars). */
+.an-hbar-fill.subj-math { background: var(--subject-math); }
+.an-hbar-fill.subj-physics { background: var(--subject-physics); }
+.an-hbar-fill.subj-chemistry { background: var(--subject-chemistry); }
+.an-hbar-fill.subj-geometry { background: var(--subject-geometry); }
+.an-hbar-fill.subj-discrete { background: var(--subject-discrete); }
+.an-hbar-fill.subj-literature { background: var(--subject-literature); }
+.an-hbar-fill.subj-arabic { background: var(--subject-arabic); }
+.an-hbar-fill.subj-dini { background: var(--subject-dini); }
+.an-hbar-fill.subj-english { background: var(--subject-english); }
+.an-hbar-fill.subj-other { background: var(--subject-other); }
+
+/* ---------- Day strip / day ticks ---------- */
+.days { display: flex; gap: var(--s4); overflow-x: auto; padding-bottom: var(--s2); align-items: flex-start; }
+.day-tick-row { display: flex; align-items: center; gap: 10px; margin-bottom: var(--s2); }
+.day-tick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--surface-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  padding: var(--s1) 10px;
+  cursor: pointer;
+  font-size: var(--fs-small);
+  color: var(--muted);
+  font-weight: 600;
+}
+.day-tick input { accent-color: var(--accent-text); width: 16px; height: 16px; cursor: pointer; }
+.day-tick.on { color: var(--accent-ink); background: var(--accent); border-color: var(--accent-text); font-weight: 700; }
+.done-badge { background: var(--success); color: var(--on-success); border-radius: var(--r-pill); padding: var(--s1) 10px; font-size: var(--fs-caption); font-weight: 700; }
+/* v1.11.5 — «class» badge on box cards: inline in the title line at
+   caption size, so it never adds a row or any card height. The create-form
+   «کلاس» checkbox stays inline in the add-box row (the generic .form-row
+   label rule would stretch it, so it is overridden here). Tokens only. */
+.class-badge {
+  display: inline-block; vertical-align: 1px; white-space: nowrap;
+  background: var(--surface-2); color: var(--accent-text);
+  border: 1px solid var(--accent-text); border-radius: var(--r-pill);
+  padding: 1px var(--s2); font-size: var(--fs-caption); font-weight: 700;
+}
+.add-box-row .add-box-class { flex: 0 0 auto; min-width: 0; display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-small); color: var(--text); }
+.add-box-row .add-box-class input { width: 18px; height: 18px; accent-color: var(--accent-text); }
+.week-strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--s2); margin: 10px 0; }
+
+/* ---------- Calendar ---------- */
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+/* Shared monthly-calendar navigation (v1.11.3): compact ‹ month › header
+   above the grid. All colours from tokens; the row is one grid row. */
+.cal-nav {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s2) 0;
+  border-bottom: 1px solid var(--border);
+}
+.cal-nav-btn {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transition: border-color .15s ease;
+}
+.cal-nav-btn:hover { border-color: var(--accent-text); }
+.cal-nav-label {
+  flex: 1;
+  text-align: center;
+  font-weight: 800;
+  font-size: var(--fs-h3);
+}
+.cal-today-btn { flex: none; min-height: 32px; padding: 0 var(--s3); font-size: var(--fs-small); }
+.cal-dow { text-align: center; color: var(--muted); font-size: var(--fs-caption); padding: 6px 0; font-weight: 700; }
+.cal-cell {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);
+  min-height: 72px; padding: 10px; cursor: pointer; text-align: start;
+  color: var(--text); transition: border-color .15s ease;
+}
+.cal-cell:hover { border-color: var(--accent-text); }
+.cal-cell.sel { border-color: var(--accent-text); outline: 2px solid var(--accent-text); }
+.cal-cell.today { background: var(--surface-2); box-shadow: inset 0 3px 0 var(--accent-text); }
+.cal-cell.day-done { border-color: var(--success); }
+.cal-cell.empty { background: transparent; border-color: transparent; cursor: default; }
+.cal-cell:disabled { cursor: default; } /* out-of-programme days (1 Aban, 28–30 Azar) — v1.11.52 (U2): no opacity dimming; the day number + count use --muted at full opacity (6.78:1 dark / 5.76:1 light), instead of 2.95:1 / 2.15:1 through opacity .35 */
+.cal-cell .n { font-weight: 800; }
+/* v1.11.84 (Audit UI Batch 5, L08): the «امروز» tag on today's cell —
+   the tint alone was 1.15:1 dark / 1.06:1 light. The inset top bar is
+   the same accent the selected cell's outline uses, so today reads in
+   both themes without fighting .sel (outline) when both apply. */
+.cal-cell .today-tag { font-size: var(--fs-caption); color: var(--accent-text); font-weight: 700; }
+.cal-cell .c { font-size: var(--fs-caption); color: var(--muted); margin-top: var(--s1); }
+.cal-cell .c b { color: var(--accent-text); }
+/* v1.11.84 (M05): the day's total planned hours under the count. */
+.cal-cell .h { font-size: var(--fs-caption); color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* ---------- Tables ---------- */
+table { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: var(--r-lg); overflow: hidden; font-size: var(--fs-body); box-shadow: var(--shadow-sm); }
+th, td { padding: var(--s3) var(--s4); text-align: start; border-bottom: 1px solid var(--border); }
+tr:last-child td { border-bottom: 0; }
+tbody tr:hover td { background: var(--surface-2); }
+/* v1.11.46: the header row sits on surface-3, one step above the card
+   surface, so it reads as a header without extra rules. */
+th { color: var(--muted); font-size: var(--fs-caption); font-weight: 700; background: var(--surface-3); }
+/* v1.11.15 — tracking moved to LTR only (same reason as .nav-label). */
+html[dir="ltr"] th { letter-spacing: .04em; }
+
+/* ---------- Subject stats / book cards ---------- */
+.subj-card { background: var(--surface); border-radius: var(--r-lg); padding: var(--card-pad-lg); margin-bottom: 10px; border: 1px solid var(--border); border-inline-start: 4px solid var(--info); box-shadow: var(--shadow-sm); }
+.subj-card .row { display: flex; justify-content: space-between; align-items: center; }
+.subj-card .name { font-weight: 700; font-size: 16px; }
+.subj-card .rm { background: none; border: 0; color: var(--muted); font-size: 18px; cursor: pointer; min-width: 24px; min-height: 24px; }
+/* v1.11.86 (UI-audit batch 7, L40): the four row ✕ controls were
+   below 24x24 (audit CSS estimates, not measured pixels — the real-
+   browser check is still open). border-box is global, so these
+   minima are the total hit area; no pixel size is claimed. */
+.stat3 { display: flex; gap: var(--s3); margin-top: 10px; }
+.stat3 div { flex: 1; }
+.stat3 .v { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.stat3 .v.info { color: var(--info); } .stat3 .v.orange { color: var(--orange); } .stat3 .v.accent { color: var(--accent-text); }
+.stat3 .l { font-size: var(--fs-caption); color: var(--muted); }
+.book-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--s3); margin: 10px 0; }
+.book-card {
+  background: var(--surface); border: 1px solid var(--border); border-inline-start: 4px solid var(--info);
+  border-radius: var(--r-lg); padding: var(--card-pad-lg); cursor: pointer; text-align: start; color: var(--text);
+  box-shadow: var(--shadow-sm); transition: border-color .15s ease, transform .15s ease;
+}
+.book-card:hover { border-color: var(--accent-text); transform: translateY(-2px); box-shadow: var(--shadow); }
+/* v1.11.15 — the shadow lift matches .exam-cat-card:hover; before, the
+   book card only translated, so its hover felt flatter than the exam card. */
+.book-card .book-name { font-size: 17px; font-weight: 800; }
+.book-card .book-pct { font-size: 24px; font-weight: 800; color: var(--accent-text); margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
+.book-card .book-sub { color: var(--muted); font-size: var(--fs-small); margin-bottom: var(--s2); }
+/* v1.11.85 (Audit UI Batch 6, M07): the overall card's «ورود تعداد»
+   jump lives in a sibling wrapper (the card itself is a <button>, so
+   nothing nests inside it); the chapter card's no-total hint line. */
+.book-card-wrap { display: flex; flex-direction: column; gap: var(--s2); }
+.book-card-wrap .book-card { flex: 1; }
+.bk-enter-counts { align-self: flex-start; }
+.book-enter-hint { color: var(--muted); font-size: var(--fs-small); }
+.book-topic { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-md); padding: 10px var(--s3); margin: 6px 0; }
+/* v1.11.34: testbook drill-down — breadcrumb, chapter cards, section rows */
+.breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1); margin: var(--s2) 0 var(--s1); }
+.crumb-btn { background: none; border: none; color: var(--accent-text); cursor: pointer; font-size: var(--fs-small); font-weight: 700; padding: 2px var(--s1); }
+.crumb-btn.current { color: var(--text); cursor: default; }
+.crumb-sep { color: var(--muted); font-size: var(--fs-small); }
+/* v1.11.42 (UI-audit batch 2, item 16): chapter cards are more
+   compact — the old card was ~110px with half of it empty space.
+   v1.11.66 (Batch 7, D2): the split .book-chapter-card rule (a second
+   definition two lines below, padding only) is merged into this one. */
+.book-chapter-card { text-align: start; width: 100%; margin: 6px 0; padding: var(--s2) var(--s3); }
+.book-chapter-card .book-pct { font-size: 20px; margin: 2px 0 0; }
+.book-chapter-card .book-sub { margin-bottom: 6px; }
+.book-section-row { display: flex; align-items: center; gap: 10px; width: 100%; text-align: start; cursor: pointer; font: inherit; color: inherit; }
+.book-section-row .bsr-title { font-weight: 700; flex: 1; }
+.book-section-row .bsr-nums { color: var(--muted); font-size: var(--fs-small); white-space: nowrap; }
+.book-section-row .bsr-pct { color: var(--info); font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.book-section-row .bsr-chev { color: var(--muted); font-weight: 800; }
+.bt-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s2); }
+.bt-title { font-weight: 700; font-size: var(--fs-body); }
+.bt-pct { color: var(--info); font-weight: 800; font-variant-numeric: tabular-nums; }
+.bt-sub { color: var(--muted); font-size: var(--fs-caption); margin: var(--s1) 0; }
+.bt-nums { display: flex; gap: var(--s5); font-size: var(--fs-small); margin: var(--s1) 0; flex-wrap: wrap; }
+/* v1.11.2: the per-section edit block is secondary info — it lives behind
+   «ویرایش و جزئیات» so a chapter reads as a compact list of sections
+   instead of a stack of tall edit forms. The inputs stay in the DOM, so
+   nothing about editing changes, only the presentation. */
+.bt-edit-details { margin-top: var(--s2); }
+.bt-edit-details > summary { cursor: pointer; font-size: var(--fs-small); font-weight: 700; color: var(--accent-text); list-style: none; }
+.bt-edit-details > summary::-webkit-details-marker { display: none; }
+.bt-edit-details > summary::before { content: "▸ "; }
+.bt-edit-details[open] > summary::before { content: "▾ "; }
+.bt-edit-details .bt-edit { margin-top: var(--s2); }
+.bt-edit { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; margin-top: var(--s2); }
+.bt-edit label { font-size: var(--fs-caption); color: var(--muted); }
+.bt-edit input { width: 90px; margin-inline-start: var(--s1); min-height: 36px; }
+.bt-edit .edit-btn {
+  background: none; border: 1px solid var(--border); color: var(--muted);
+  border-radius: var(--r-sm); padding: 6px 10px; cursor: pointer; font-size: var(--fs-caption); font-weight: 600;
+}
+.bt-edit .edit-btn:hover { color: var(--text); border-color: var(--accent-text); }
+/* v1.11.83 (UI-audit batch 4, M13): a bare .edit-btn outside
+   .part-actions / .bt-edit (e.g. the book-link buttons «اتصال به کتاب»
+   / «تغییر» / «حذف» in the edit modal's .budget-link-row) had NO
+   author rule for background/border/color — the system-default grey
+   button (rgb(204,204,204), black text) on a dark modal. The ghost
+   tokens, same values as .part-actions button / .bt-edit .edit-btn;
+   the more specific rules above still win where they apply. */
+.edit-btn {
+  background: none; border: 1px solid var(--border); color: var(--muted);
+  border-radius: var(--r-sm); padding: 6px 10px; cursor: pointer; font-size: var(--fs-caption); font-weight: 600;
+}
+.edit-btn:hover { color: var(--text); border-color: var(--accent-text); }
+
+/* ---------- Book sections: manual exam links, grades, legacy ---------- */
+.grade-head { font-size: var(--fs-h3); margin: 18px 0 var(--s2); }
+.pending-badge { color: var(--accent-text); font-size: var(--fs-caption); font-weight: 700; }
+.bt-edit select { min-height: 36px; margin-inline-start: var(--s1); }
+.bt-note-lbl { flex: 1; min-width: 180px; }
+.bt-note-lbl input { width: 100%; min-width: 180px; }
+.budget-link-row { display: flex; gap: var(--s2); align-items: center; flex-wrap: wrap; margin-top: var(--s2); }
+.book-link-chip { display: inline-flex; align-items: center; gap: 2px; background: var(--surface-2); border: 1px solid var(--accent-text); border-radius: var(--r-pill); padding: var(--s1) var(--s3); font-size: var(--fs-small); font-weight: 600; }
+/* v1.11.72 (Batch 5, L28): the dead `align-items: center` (overridden
+   by `stretch` in the same rule) is removed. */
+.link-editor { display: flex; gap: var(--s2); flex-wrap: wrap; width: 100%; flex-direction: column; align-items: stretch; }
+.link-editor select { flex: 1; min-width: 130px; min-height: 36px; }
+.bt-links { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+.bt-links-label { font-size: var(--fs-caption); color: var(--muted); }
+/* ---------- Multi-select book linking (exam budget) ---------- */
+.bl-count { font-weight: 700; color: var(--muted); font-size: var(--fs-small); }
+/* v1.11.37 (P3-5): labels inside the single box-connection row. */
+.bl-conn-kind { font-weight: 700; color: var(--muted); font-size: var(--fs-caption); white-space: nowrap; }
+/* v1.11.37 (P3-5): the source of a section's solved count. */
+.bt-src { font-size: var(--fs-caption); color: var(--muted); font-weight: 400; }
+/* v1.11.37 (P3-6): recall-grade buttons (SR) + the budget-topic SR control. */
+.sr-grade-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.sr-grade-btn { min-height: 30px; }
+.bt-sr { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.bt-sr-lbl { font-size: var(--fs-caption); color: var(--muted); font-weight: 700; }
+.bl-chip-x { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 12px; padding: 0 2px; margin-inline-start: var(--s1); min-width: 24px; min-height: 24px; }
+.bl-chip-x:hover { color: var(--danger); }
+.bl-selected { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.bl-selected-count { font-size: var(--fs-small); color: var(--muted); font-weight: 700; }
+.bl-chapters { display: flex; flex-direction: column; gap: 2px; max-height: 320px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--s2); background: var(--surface-2); }
+.bl-ch-head { display: flex; align-items: center; gap: var(--s2); }
+.bl-ch-toggle { flex: 1; display: flex; align-items: center; gap: var(--s2); background: none; border: none; color: var(--text); cursor: pointer; font-size: var(--fs-body); font-weight: 700; text-align: start; padding: 6px 2px; }
+.bl-ch-count { margin-inline-start: auto; font-size: var(--fs-caption); color: var(--muted); font-weight: 700; }
+.bl-sections { display: flex; flex-direction: column; padding-inline-start: 28px; }
+.bl-sec { display: flex; align-items: center; gap: var(--s2); padding: 3px 0; font-size: var(--fs-small); cursor: pointer; color: var(--text-2); }
+.bl-sec input, .bl-ch-all { accent-color: var(--accent-text); }
+.bl-actions { display: flex; gap: var(--s2); }
+.jump-btn { background: none; border: 1px solid var(--border); color: var(--info); border-radius: var(--r-sm); padding: 6px 10px; cursor: pointer; font-size: var(--fs-caption); font-weight: 600; }
+.jump-btn:hover { border-color: var(--info); }
+
+/* ---------- Remaining / topics ---------- */
+.topic { border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface); padding: 10px var(--s3); margin-bottom: var(--s2); box-shadow: var(--shadow-sm); }
+.topic summary { cursor: pointer; font-weight: 700; font-size: var(--fs-body); list-style: none; display: flex; justify-content: space-between; gap: var(--s2); }
+.topic summary::-webkit-details-marker { display: none; }
+.topic .trow { display: flex; justify-content: space-between; padding: var(--s2) 2px; border-top: 1px solid var(--border); font-size: 14px; }
+.topic .trow span:last-child { color: var(--muted); }
+
+/* ---------- Assignments ---------- */
+.assign-form { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: var(--card-pad); margin: var(--s2) 0 var(--s3); box-shadow: var(--shadow-sm); }
+.assign-form h3 { margin: 0 0 var(--s2); font-size: var(--fs-h3); }
+.assign-card { margin-bottom: var(--s3); }
+/* v1.11.57 (IA): the topic filter bar above the Assignments list
+   (set by the testbook «تکالیف این مبحث» link). */
+.asg-filter-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; padding: var(--s2) var(--s3); background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; }
+.asg-filter-bar > span { flex: 1; } /* v1.11.64 (Batch 5, ب-۶): direct-child only — the filter bar's labels have their own spans */
+.link-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: var(--fs-small); font-weight: 600; border-radius: var(--r-pill);
+  padding: var(--s1) 10px; margin-top: var(--s1); border: 1px solid var(--border);
+}
+.link-badge::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+.link-badge.on { background: var(--success-bg); color: var(--success-text); border-color: var(--success-border); }
+.link-badge.on::before { background: var(--success); }
+.link-badge.off { background: var(--surface-2); color: var(--muted); }
+.assign-card .jump-btn {
+  background: none; border: 1px solid var(--border); color: var(--info);
+  border-radius: var(--r-sm); padding: 5px var(--s3); cursor: pointer; font-size: var(--fs-caption); font-weight: 600;
+}
+.assign-card .jump-btn:hover { border-color: var(--info); }
+
+/* ---------- Gemini ---------- */
+.gemini-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: var(--card-pad-lg); margin-top: var(--s1); box-shadow: var(--shadow-sm); }
+.gemini-box h3 { font-size: var(--fs-h2); margin-bottom: var(--s2); }
+.gemini-box input[type="password"], .gemini-box input[type="text"] { width: 100%; margin: 6px 0; }
+.gemini-out { white-space: pre-wrap; line-height: var(--lh-loose); font-size: 14px; margin-top: var(--s3); }
+.gemini-models { margin-top: var(--s2); }
+.gm-model-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--s2); }
+.gm-model-chip { font-family: inherit; direction: ltr; }
+.error { color: var(--danger); font-weight: 700; }
+
+/* ---------- Modal ---------- */
+.modal-back { position: fixed; inset: 0; background: var(--overlay-strong); display: none; align-items: flex-start; justify-content: center; padding: 30px var(--s3); z-index: var(--z-modal); }
+.modal-back.open { display: flex; }
+.modal {
+  background: var(--surface-modal); border: 1px solid var(--border); border-radius: var(--r-xl);
+  width: 100%; max-width: 600px; padding: var(--s8);
+  box-shadow: var(--shadow-lg);
+  /* v1.11.41 (UI-audit batch 1): the modal is a flex column capped at
+     90vh — the body scrolls internally and the footer (Save/Cancel)
+     is always visible, so no action ever hides below the fold. */
+  display: flex; flex-direction: column; max-height: 90vh; overflow: hidden;
+  animation: fadeSlide .2s ease;
+}
+.modal h2 { font-size: 20px; }
+.modal-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s3); margin-bottom: var(--s5); flex: none; }
+.modal-body { flex: 1; min-height: 0; overflow-y: auto; }
+/* v1.11.48 (P-7): shortcuts guide rows — key chip + description. */
+.sc-row { display: flex; align-items: center; gap: var(--s3); padding: 7px 0; border-bottom: 1px solid var(--border); }
+.sc-row:last-child { border-bottom: 0; }
+.sc-row kbd { min-width: 64px; text-align: center; padding: 3px var(--s2); border: 1px solid var(--border); border-radius: 6px; background: var(--surface-2); color: var(--text); font: inherit; font-weight: 600; }
+.modal-foot { flex: none; padding-top: var(--s4); margin-top: var(--s4); border-top: 1px solid var(--border); }
+.modal-foot .form-row { margin: 0; }
+.close-x { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); border-radius: var(--r-md); width: 36px; height: 36px; font-size: 16px; cursor: pointer; flex: none; }
+.close-x:hover { border-color: var(--accent-text); }
+.add-row { display: flex; gap: var(--s2); margin: var(--s3) 0; }
+.add-row input { flex: 1; }
+.edit-form { display: grid; gap: var(--s3); }
+.edit-form > label { font-size: var(--fs-small); color: var(--muted); display: grid; gap: var(--s1); }
+.edit-form input, .edit-form select { width: 100%; }
+.edit-form .check-line { display: flex; align-items: center; gap: var(--s2); color: var(--text); font-size: 14px; }
+.edit-form .check-line input { width: 20px; height: 20px; accent-color: var(--accent-text); }
+.edit-form h3 { font-size: var(--fs-h3); margin-top: 6px; }
+
+/* ==========================================================================
+   Exams — two-column management layout
+   Start column (categories / exam list) · End column (exam detail, larger)
+   ========================================================================== */
+.exams-layout {
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  gap: var(--s5);
+  align-items: start;
+}
+.exams-start { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.exams-detail { min-width: 0; }
+/* v1.11.41 (UI-audit batch 1): the categories view — the exam groups
+   ARE the main content now (the dashed empty box is gone). */
+.exams-cats { display: flex; flex-direction: column; gap: 10px; }
+.exams-cats .exam-cat-card { width: 100%; }
+.exams-detail > * { animation: fadeSlide .22s ease; }
+
+/* Category cards (initial state) */
+.exam-cat-card {
+  display: flex; gap: var(--s4); align-items: flex-start; text-align: start;
+  background: var(--surface); border: 1px solid var(--border);
+  border-inline-start: 4px solid var(--cat, var(--accent-text));
+  border-radius: var(--r-lg); padding: 18px; cursor: pointer; color: var(--text);
+  box-shadow: var(--shadow-sm);
+  transition: border-color .15s ease, transform .15s ease, box-shadow .15s ease;
+}
+.exam-cat-card:hover { border-color: var(--cat, var(--accent-text)); transform: translateY(-2px); box-shadow: var(--shadow); }
+.cat-maz { --cat: var(--exam-maz); --cat-soft: var(--exam-maz-bg); }
+.cat-zoodbist { --cat: var(--exam-zoodbist); --cat-soft: var(--exam-zoodbist-bg); }
+.cat-school { --cat: var(--exam-school); --cat-soft: var(--exam-school-bg); }
+.cat-ico {
+  flex: none; width: 46px; height: 46px; border-radius: var(--r-md);
+  background: var(--cat-soft); color: var(--cat);
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.cat-ico svg { width: 24px; height: 24px; }
+.cat-body { min-width: 0; flex: 1; display: flex; flex-direction: column; }
+.cat-name { font-size: 16px; font-weight: 800; }
+.cat-desc { color: var(--muted); font-size: var(--fs-small); margin-top: 2px; line-height: 1.55; }
+.cat-meta { display: flex; gap: var(--s3); flex-wrap: wrap; margin-top: var(--s2); font-size: var(--fs-small); color: var(--text-2); }
+.cat-meta b { color: var(--cat); }
+
+/* Exam list (start column, independent scroll) */
+.exams-list {
+  display: flex; flex-direction: column; gap: var(--s2);
+  overflow-y: auto; max-height: calc(100vh - 250px); padding: 2px;
+  scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent;
+}
+.exams-list::-webkit-scrollbar { width: 6px; }
+.exams-list::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 3px; }
+.exam-list-item {
+  display: flex; flex-direction: column; gap: var(--s1); text-align: start;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--r-md); padding: var(--s3) var(--s4); cursor: pointer; color: var(--text);
+  transition: border-color .15s ease, background .15s ease;
+}
+.exam-list-item:hover { border-color: var(--accent-text); }
+.exam-list-item.selected { border-color: var(--accent-text); background: var(--accent-soft); }
+.eli-top { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s2); }
+.eli-name { font-weight: 800; font-size: 14px; }
+.eli-meta { color: var(--muted); font-size: var(--fs-caption); display: flex; gap: 10px; flex-wrap: wrap; }
+.eli-days { font-weight: 800; color: var(--info); font-size: var(--fs-caption); }
+.exams-back { align-self: flex-start; }
+
+/* Detail panel */
+.exam-detail-empty {
+  border: 1.5px dashed var(--border-strong);
+  border-radius: var(--r-xl);
+  padding: 56px var(--s8);
+  text-align: center;
+  color: var(--muted);
+}
+.exam-detail-empty .ede-ico {
+  width: 56px; height: 56px; margin: 0 auto var(--s3); border-radius: 50%;
+  background: var(--surface-2); color: var(--muted);
+  display: flex; align-items: center; justify-content: center;
+}
+.exam-detail-empty .ede-ico svg { width: 26px; height: 26px; }
+.exam-detail-empty .ede-title { font-size: 16px; font-weight: 800; color: var(--text); margin-bottom: var(--s1); }
+.exam-detail-empty p { font-size: 14px; }
+
+/* Next-exam banner */
+.exam-next {
+  background: var(--surface); border: 1px solid var(--border);
+  border-inline-start: 4px solid var(--accent-text);
+  border-radius: var(--r-lg); padding: var(--card-pad); margin: 0 0 var(--s4); box-shadow: var(--shadow-sm);
+}
+.exam-next .en-label { color: var(--muted); font-size: var(--fs-small); font-weight: 700; }
+.exam-next .en-title { font-size: 18px; font-weight: 800; margin: 2px 0; }
+.exam-next .en-meta { color: var(--muted); font-size: var(--fs-small); }
+.exam-next .en-days { font-size: 22px; font-weight: 800; color: var(--accent-text); margin-top: 6px; font-variant-numeric: tabular-nums; }
+
+/* Exam detail card (reused full card) */
+.exam-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-inline-start: 4px solid var(--info);
+  border-radius: var(--r-lg); padding: var(--card-pad-lg); box-shadow: var(--shadow-sm);
+}
+.exam-card.st-done { border-inline-start-color: var(--success); }
+.exam-card.st-next { border-color: var(--accent-text); }
+.exam-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s2); flex-wrap: wrap; }
+.exam-title { font-weight: 800; font-size: 17px; }
+.exam-status {
+  font-size: var(--fs-caption); font-weight: 700; border-radius: var(--r-pill);
+  padding: var(--s1) var(--s3); background: var(--surface-2); color: var(--muted);
+  border: 1px solid var(--border); white-space: nowrap;
+}
+.exam-status.next { background: var(--accent); color: var(--accent-ink); border-color: var(--accent-text); }
+.exam-status.today { background: var(--orange); color: var(--on-orange); border-color: var(--orange); }
+.exam-status.done { background: var(--success); color: var(--on-success); border-color: var(--success); }
+.exam-meta { color: var(--muted); font-size: var(--fs-small); margin: var(--s2) 0; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.exam-focus { font-size: 14px; margin: var(--s1) 0 var(--s2); }
+.exam-result { font-size: 14px; margin: var(--s2) 0; display: flex; flex-wrap: wrap; gap: var(--s1) var(--s5); }
+.exam-result-wrap { margin-top: var(--s3); }
+.exam-form { display: grid; gap: var(--s2); margin-top: var(--s3); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--s4); }
+.exam-form label { font-size: var(--fs-small); color: var(--muted); display: grid; gap: var(--s1); flex: 1; min-width: 110px; }
+.exam-form input { width: 100%; }
+.exam-form .form-row { margin: 0; }
+
+/* Type badges (three exam groups, distinct) */
+.type-badge {
+  font-size: var(--fs-caption); font-weight: 700; border-radius: var(--r-pill);
+  padding: 2px 9px; border: 1px solid; white-space: nowrap;
+}
+.type-badge.b-maz { color: var(--exam-maz); border-color: var(--exam-maz); }
+.type-badge.b-zoodbist { color: var(--exam-zoodbist); border-color: var(--exam-zoodbist); }
+.type-badge.b-school { color: var(--exam-school); border-color: var(--exam-school); }
+html[data-theme="light"] .type-badge.b-maz { background: var(--exam-maz-bg); }
+html[data-theme="light"] .type-badge.b-zoodbist { background: var(--exam-zoodbist-bg); }
+html[data-theme="light"] .type-badge.b-school { background: var(--exam-school-bg); }
+
+/* Budget rendering */
+.exam-budget-wrap { margin: var(--s3) 0; }
+.budget-subj { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--s3) var(--s4); margin-bottom: var(--s2); }
+.bs-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s2); }
+.bs-name { font-weight: 800; font-size: var(--fs-body); }
+.bs-q { color: var(--muted); font-size: var(--fs-small); }
+.budget-ch { margin-top: 6px; }
+.budget-ch summary { cursor: pointer; font-weight: 700; font-size: 14px; padding: var(--s1) 0; }
+.budget-topic { display: flex; gap: var(--s2); align-items: center; padding: var(--s2) 2px; border-top: 1px solid var(--border); font-size: var(--fs-small); flex-wrap: wrap; }
+.bt-name { flex: 1; min-width: 140px; }
+.bt-q { color: var(--muted); min-width: 28px; text-align: end; }
+.prog-pill { font-size: var(--fs-caption); font-weight: 700; border-radius: var(--r-pill); padding: 2px 9px; border: 1px solid; white-space: nowrap; }
+.prog-pill.p-done { color: var(--success-text); border-color: var(--success-border); background: var(--success-bg); }
+.prog-pill.p-studying { color: var(--orange); border-color: var(--orange-border); background: var(--orange-soft); }
+.prog-pill.p-not { color: var(--muted); border-color: var(--border); }
+.prog-pill.p-nolink { color: var(--muted); border-color: var(--border); background: var(--surface-3); }
+
+/* ---------- Budget subtopics (Gemini paste workflow) ---------- */
+.budget-topic-wrap { border-top: 1px solid var(--border); }
+.budget-topic-wrap:first-child { border-top: 0; }
+.budget-topic-wrap .budget-topic { border-top: 0; padding-bottom: 6px; }
+.bt-toggle {
+  background: none; border: 0; color: var(--text); cursor: pointer;
+  display: flex; gap: 6px; align-items: baseline; flex: 1; min-width: 140px;
+  text-align: start; padding: 0; font-size: var(--fs-small); font-weight: 600;
+}
+.bt-toggle:hover .bt-name { color: var(--accent-text); }
+.bt-chev { color: var(--muted); flex: none; font-size: var(--fs-caption); }
+.subtopics {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--r-md); padding: 10px var(--s3); margin: 2px 0 10px;
+  display: grid; gap: 6px; animation: fadeSlide .18s ease;
+}
+.sub-head { display: flex; justify-content: space-between; align-items: center; gap: var(--s2); font-size: var(--fs-small); font-weight: 700; }
+.sub-prompt-btn { min-height: 32px; padding: 0 10px; font-size: var(--fs-caption); }
+.sub-prompt-btn.copied { border-color: var(--success); color: var(--success); }
+.sub-row { display: flex; gap: var(--s2); align-items: center; padding: 5px 0; border-top: 1px solid var(--border); font-size: var(--fs-small); }
+.sub-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent-text); cursor: pointer; flex: none; }
+.sub-row.done .sub-name { text-decoration: line-through; color: var(--text-2); }
+.sub-name { background: none; border: 0; color: var(--text); cursor: pointer; flex: 1; min-width: 0; text-align: start; padding: 0; font-size: var(--fs-small); }
+.sub-name:hover { color: var(--accent-text); }
+.sub-q-lbl { color: var(--muted); font-size: var(--fs-caption); display: flex; align-items: center; gap: var(--s1); white-space: nowrap; }
+.sub-q { width: 72px; min-height: 32px; padding: var(--s1) var(--s2); font-size: var(--fs-compact); }
+.sub-del { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 14px; padding: 2px 6px; flex: none; min-width: 24px; min-height: 24px; }
+.sub-del:hover { color: var(--danger); }
+.sub-add-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.sub-add-row .sub-add-name { flex: 1; min-width: 140px; min-height: 36px; }
+.sub-add-row .sub-add-q { width: 90px; min-height: 36px; }
+.sub-bulk { width: 100%; min-height: 76px; resize: vertical; line-height: 1.7; }
+.sub-bulk-btn { justify-self: start; }
+
+/* Dashboard: upcoming exams + nearest exam budget (Overview only) */
+.dash-exam-row {
+  display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);
+  padding: var(--s3) var(--s4); margin-bottom: var(--s2); cursor: pointer; box-shadow: var(--shadow-sm);
+  transition: border-color .15s ease;
+}
+.dash-exam-row:hover { border-color: var(--accent-text); }
+.de-name { font-weight: 800; flex: 1; min-width: 120px; }
+.de-date { color: var(--muted); font-size: var(--fs-small); }
+.de-days { font-weight: 800; color: var(--info); font-size: var(--fs-small); }
+.de-read { font-size: var(--fs-small); color: var(--muted); display: flex; gap: 6px; align-items: center; }
+
+
+/* Budget editor (exam modal) */
+.be-subj { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--s3); margin-bottom: 10px; }
+.be-ch { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); padding: 10px; margin: var(--s2) 0; }
+.be-subj .be-subject, .be-ch .be-ch-name, .be-topic .be-topic-name { flex: 1; min-width: 120px; }
+.be-subj .be-subj-q, .be-topic .be-topic-q { width: 90px; flex: none; }
+.be-del-subj, .be-del-ch, .be-del-topic { flex: none; }
+
+/* ==========================================================================
+   v1.11.2 — Dashboard density for 17.3" laptops (1920×1080 priority).
+   Presentation only: no functionality, data or behaviour changes.
+   All colours still come from the tokens above — nothing hard-coded here.
+   ========================================================================== */
+
+/* --- Collapsible long lists (show more / show less) ---
+   Collapsed: only the first N items are shown, the rest carry
+   .coll-item-hidden. Expanded: the panel caps its height and scrolls
+   INSIDE itself, so the page never moves when a list opens. */
+.coll-item-hidden { display: none !important; }
+.coll-expanded {
+  max-height: 560px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+.coll-expanded::-webkit-scrollbar { width: 6px; }
+.coll-expanded::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 3px; }
+.coll-toggle { width: 100%; margin-top: var(--s2); }
+
+/* --- v1.11.50 (Part 1): Today's boxes — ALL of them, no «show more» ---
+   The list lives inside one card and scrolls INSIDE it: fixed height
+   cap (same 560px as .coll-expanded), themed scrollbar (same tokens),
+   the day-tick header sticks to the top while scrolling (top: -12px
+   pulls it flush to the container edge over the 12px padding), and a
+   few tasks leave the card short — the height is a cap, not a fixed
+   size, so the empty state and short days keep their layout. */
+#todayBoxes.today-scroll {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-sm);
+  padding: var(--s3);
+  max-height: 560px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+#todayBoxes.today-scroll::-webkit-scrollbar { width: 6px; }
+#todayBoxes.today-scroll::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 3px; }
+#todayBoxes.today-scroll > .day-tick {
+  position: sticky;
+  top: -12px;
+  z-index: 2;
+  display: flex;
+  margin-bottom: var(--s2);
+}
+
+/* --- Wide-screen density tier (1366px and up: laptop, not phone) ---
+   The test inputs already have their own labels, so the redundant
+   "تمرین تست" header is dropped here; test labels sit beside their
+   inputs instead of above them; the hero's date + mini-lines run on one
+   wrapping line instead of four stacked lines. */
+@media (min-width: 1366px) {
+  .tests-label { display: none; }
+  .tests-row label { display: flex; align-items: center; gap: 6px; }
+  .tests-row input { flex: 1; min-width: 0; margin-top: 0; }
+  .dash-hero-top > div:first-child {
+    display: flex; flex-wrap: wrap; align-items: baseline;
+    column-gap: var(--s5); row-gap: 2px;
+  }
+  .dash-mini { margin-top: 0; }
+}
+
+/* --- Resolution breakpoints (brief §6) ---
+   1366×768 and 1600×900 use the base density; 1920×1080 (the 17.3"
+   priority) widens the content column so grids fill the screen instead
+   of leaving empty margins; 2560×1440 widens further. Short viewports
+   (768px tall) get a slimmer topbar and tighter section spacing. */
+@media (min-width: 1600px) { :root { --content-max: 1280px; } }
+@media (min-width: 1920px) {
+  :root { --content-max: 1440px; }
+  main { padding-top: var(--s5); }
+}
+@media (min-width: 2560px) { :root { --content-max: 1680px; } }
+@media (max-height: 800px) {
+  :root { --topbar-h: 52px; }
+  .section-title { margin: var(--s3) 0 6px; }
+  .page-head { margin-bottom: 10px; }
+}
+
+/* ---------- Dashboard density (was v1.11.4) ---------- */
+/* v1.11.52 (U7): the density block used to be a second stylesheet that
+   re-defined base selectors after the fact. Its overrides are now folded
+   into the base rules (one definition per selector, keeping the winning
+   values); the rules left here had no base rule to fold into — they are
+   single definitions, kept in place. Real-measurement origin:
+   17.3" / 1920x1080, checked 2026-11-07 (topbar row: 40px; page
+   padding: 16px 20px 48px; box card: 10px 12px 8px; section title:
+   16px; dash date: 17px; dash hero: 8px 14px). */
+.topbar-actions .btn { min-height: 32px; padding: 0 var(--s3); }
+.topbar-actions .btn-icon { min-width: 32px; width: 32px; }
+/* v1.11.66 (Batch 7, D2): the .pill-saved/.pill-backup density rule
+   used to live here and override both base paddings — its winning
+   values are folded into the base rules now, so this line is gone. */
+.sidebar .brand { padding: var(--s3) var(--s3) 10px; }
+/* Dashboard upcoming-exams strip: same .dash-exam-row as Overview, one
+   tight row per exam. */
+.dash-exams-strip .dash-exam-row { padding: 6px 10px; margin-bottom: 6px; }
+.dash-exams-strip .de-read { font-size: 12px; }
+.part-top .pct { color: var(--info); font-weight: 800; font-size: var(--fs-compact); font-variant-numeric: tabular-nums; white-space: nowrap; padding-top: 1px; }
+.tests-row .progress { flex: 1.5; min-width: 70px; margin-top: 0; align-self: center; }
+.timer-row .part-actions { margin: 0; margin-inline-start: auto; }
+.timer-row .budget-link-row { margin: 0; min-width: 0; }
+
+/* Day summary cards (v1.11.10): «جزئیات امروز» + «روز بعد» above the
+   daily programme. Two cards side by side on desktop, stacked on mobile. */
+.day-summary { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); margin-bottom: 10px; }
+.day-sum-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: var(--s3) var(--s4); box-shadow: var(--shadow-sm); }
+.day-sum-title { font-weight: 800; margin-bottom: 6px; }
+/* v1.11.63 (Batch 4, dashboard declutter): the Pvu triple bar is
+   gone — the hero keeps the live day numbers and the Today summary
+   card is per-subject details now (see .day-subj-rows below). */
+.day-sum-row { display: flex; justify-content: space-between; gap: var(--s2); padding: 2px 0; font-size: var(--fs-body); }
+.day-sum-row span { color: var(--muted); }
+.day-sum-row b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.day-subj-rows { margin-top: var(--s2); padding-top: var(--s2); border-top: 1px dashed var(--border); }
+.day-subj-head span { font-weight: 800; color: var(--text); }
+.day-subj-row b { font-weight: 600; }
+.day-sum-empty { margin: var(--s1) 0; }
+.day-sum-cal { margin-top: var(--s2); }
+@media (max-width: 640px) { .day-summary { grid-template-columns: 1fr; } }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1024px) {
+  .exams-layout { grid-template-columns: 300px minmax(0, 1fr); }
+  main { padding: var(--s6) var(--s5) 56px; }
+}
+@media (max-width: 900px) {
+  .sidebar {
+    transform: translateX(102%);
+    width: 280px;
+    box-shadow: var(--shadow-lg);
+  }
+  html[dir="ltr"] .sidebar { transform: translateX(-102%); }
+  body.nav-open .sidebar { transform: none; }
+  body.nav-open .backdrop { display: block; }
+  .shell { margin-inline-start: 0; }
+  .nav-toggle { display: inline-flex; }
+  /* v1.11.44 (audit bug 4): wrap the topbar at tablet widths too, so
+     the actions (pills + FA|EN) wrap onto a second row instead of
+     overflowing off the right edge (seen half-visible at 768px). */
+  .topbar { flex-wrap: wrap; padding: var(--s2) var(--s4); }
+}
+@media (max-width: 860px) {
+  .exams-layout { grid-template-columns: 1fr; }
+  .exams-list { max-height: 340px; }
+}
+@media (max-width: 700px) {
+  .week-strip { grid-template-columns: repeat(4, 1fr); }
+  main { padding: var(--s5) var(--s4) var(--s9); }
+  /* v1.11.15 — the old .page-title 22px rule here is REMOVED: the desktop
+     title is 20px (v1.11.4), so on phones the title rendered LARGER than
+     on desktop. 20px everywhere now. */
+  /* v1.11.29 (QA BUG-050): the overall-progress summary and the Reset
+     button used to vanish below 700px. The summary now drops to its own
+     compact second row in the topbar (still 1-line ellipsis), and Reset
+     stays visible in Settings instead of being hidden. */
+  .topbar { flex-wrap: wrap; }
+  .summary { display: block; flex: 1 1 100%; order: 5; font-size: var(--fs-small); }
+}
+@media (max-width: 1024px) {
+  .bk-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .stat3 .v { font-size: 19px; }
+  .cal-cell { min-height: 56px; padding: 6px; }
+  .topbar-actions .btn { min-height: 36px; padding: 0 10px; }
+  .topbar-actions .btn-icon { min-width: 36px; width: 36px; }
+  .pill-saved { padding: 6px 10px; font-size: var(--fs-caption); }
+  .pill-backup { padding: 6px 10px; font-size: var(--fs-caption); }
+}
+
+/* ---------- Print ---------- */
+/* v1.11.52 (U7): the two near-duplicate print blocks (Overview +
+   Analytics) merged into one shared block — same rules, one place.
+   Cards/tables keep their dark-theme surface otherwise: black-on-black
+   when background graphics are on. Chart internals (heat cells, bars,
+   donut segments) are NOT forced — they need their colours to print. */
+@media print {
+  .sidebar, .topbar, .nav-toggle, .backdrop, .an-pager, #anArchPrev, #anArchNext { display: none !important; }
+  .shell { margin: 0; }
+  body { background: #fff; color: #000; }
+  section[hidden] { display: none !important; }
+  .card, .stat-card, .an-card, .an-insight, table, th, td { background: #fff !important; color: #000 !important; }
+  .an-filters, #anCsvBtn, #anPrintBtn, #anClearBtn, #anHeatYears, #anHeatModes, #anArchSearch { display: none !important; }
+  /* v1.11.52 (P-5): printing a stage report hides the app and shows
+     only the report overlay, in black on white. */
+  body.printing-stage-report .app { display: none !important; }
+  /* v1.11.66 (Batch 7, C6): the .stage-report-overlay print rule is
+     removed — no element has that class (the overlay is
+     id="stageReportOverlay" class="focus-overlay"), so it never
+     matched anything. */
+  body.printing-stage-report .stage-report-inner,
+  body.printing-stage-report .stage-report-inner * { color: #000 !important; background: transparent !important; border-color: #bbb !important; }
+  body.printing-stage-report .sr-actions { display: none !important; }
+}
+
+/* ---- Gemini model test panel (v1.6.0) ---- */
+.gm-test-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--s3); margin-top: var(--s3); }
+.gm-test-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-lg); padding: var(--card-pad); }
+.gm-test-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s2); }
+.gm-test-name { font-weight: 700; font-size: var(--fs-body); }
+.gm-test-id { direction: ltr; text-align: right; font-size: var(--fs-caption); color: var(--muted); word-break: break-all; }
+html[dir="ltr"] .gm-test-id { text-align: left; }
+.gm-status { flex-shrink: 0; border-radius: var(--r-pill); padding: 3px 10px; font-size: var(--fs-caption); font-weight: 700; white-space: nowrap; }
+.gm-status.ok { background: var(--success-bg); color: var(--success-text); }
+.gm-status.fail { background: var(--danger-bg); color: var(--danger-text); }
+.gm-status.testing { background: var(--info-bg); color: var(--info-text); }
+.gm-status.idle { background: var(--surface-3); color: var(--muted); }
+.gm-status.na { background: var(--warning-bg); color: var(--warning-text); }
+.gm-test-meta { font-size: var(--fs-small); color: var(--text-2); line-height: var(--lh-loose); margin-top: 6px; }
+.gm-test-err { font-size: var(--fs-small); color: var(--danger); background: var(--danger-soft); border-radius: var(--r-sm); padding: 6px var(--s2); margin-top: 6px; word-break: break-word; direction: ltr; text-align: left; }
+.gm-test-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--s2); }
+.gm-tag { background: var(--accent-soft); color: var(--accent-text); border-radius: var(--r-pill); padding: 2px 9px; font-size: var(--fs-caption); font-weight: 700; }
+.gm-test-card details { margin-top: var(--s2); font-size: var(--fs-small); }
+.gm-test-card summary { cursor: pointer; font-weight: 700; color: var(--accent-text); }
+.gm-cap-table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+.gm-cap-table td { padding: 3px var(--s1); border-bottom: 1px solid var(--border); vertical-align: top; }
+.gm-cap-table td:first-child { color: var(--muted); white-space: nowrap; padding-inline-end: var(--s2); }
+.gm-compare-wrap { overflow-x: auto; margin-top: var(--s5); }
+.gm-compare-wrap table { border-collapse: collapse; min-width: 560px; }
+.gm-compare-wrap th, .gm-compare-wrap td { border: 1px solid var(--border); padding: 6px var(--s2); font-size: var(--fs-small); text-align: start; vertical-align: top; }
+.gm-compare-wrap th { background: var(--surface-2); }
+.gm-rec-list { margin-top: var(--s2); line-height: 2; font-size: var(--fs-body); }
+.gm-rec-list b { color: var(--accent-text); }
+
+/* ---------- Analytics (History & Performance) ---------- */
+/* All colours come from the theme tokens — nothing hard-coded, so Light and
+   Dark both work and the Dark theme is untouched. */
+.an-filters { padding: var(--card-pad-lg); margin-bottom: var(--s4); }
+.an-filters h3 { margin: 0 0 var(--s3); font-size: var(--fs-h3); }
+.an-filters .form-row { margin-bottom: 10px; }
+/* v1.11.42 (UI-audit batch 2, item 14): the filters collapse behind a
+   toggle; the active filters show as removable chips above the KPIs. */
+.an-filters-head { display: flex; gap: var(--s2); align-items: center; flex-wrap: wrap; }
+.an-filters-toggle { font-weight: 800; }
+.an-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: var(--s2) 0; }
+.an-chips-label { color: var(--muted); font-size: var(--fs-small); }
+.an-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-pill); padding: 2px 6px 2px 10px; font-size: var(--fs-small); }
+.an-chip-x { background: none; border: none; color: var(--muted); cursor: pointer; font-weight: 800; padding: 0 2px; font-size: var(--fs-compact); line-height: 1; }
+.an-chip-x:hover { color: var(--text); }
+.an-filters label { flex: 1; min-width: 140px; }
+.an-filters label span { display: block; font-size: var(--fs-caption); color: var(--muted); margin-bottom: var(--s1); }
+.an-card { padding: var(--card-pad-lg); margin-bottom: var(--s4); }
+.an-card h3 { margin: 0 0 var(--s3); font-size: var(--fs-h3); }
+.an-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); }
+@media (max-width: 860px) { .an-grid2 { grid-template-columns: 1fr; } }
+.an-wide { grid-column: 1 / -1; }
+#anCharts { display: grid; grid-template-columns: 1fr; gap: 0; }
+.an-chart { width: 100%; height: auto; display: block; }
+.an-grid { stroke: var(--border); stroke-width: 1; }
+.an-axis { fill: var(--muted); font-size: var(--fs-caption); font-family: inherit; }
+.an-bar-p { fill: var(--an-bar-planned); stroke: var(--an-bar-stroke, var(--border-strong)); stroke-width: 1; } /* v1.11.45 (U-03): dedicated stroke token, >= 3:1 vs the fill in both themes */
+.an-bar-d { fill: var(--accent-text); }
+.an-bar-h { fill: var(--info); }
+.an-line { fill: none; stroke-width: 2.5; }
+.an-ln-planned { stroke: var(--muted); }
+.an-ln-done { stroke: var(--accent-text); }
+.an-ln-taraz { stroke: var(--accent-text); }
+.an-ln-acc { stroke: var(--info); }
+.an-dot { stroke-width: 0; }
+.an-dot.an-ln-planned { fill: var(--muted); }
+.an-dot.an-ln-done { fill: var(--accent-text); }
+.an-dot.an-ln-taraz { fill: var(--accent-text); }
+.an-dot.an-ln-acc { fill: var(--info); }
+.an-donut { width: 180px; height: 180px; }
+.an-donut-seg { fill: none; stroke-width: 26; }
+.an-donut-total { fill: var(--text); font-size: var(--fs-display-sm); font-weight: 800; }
+.an-donut-cap { fill: var(--muted); font-size: 12px; }
+.an-donut-wrap { display: flex; align-items: center; gap: var(--s5); flex-wrap: wrap; }
+.an-legend { display: flex; flex-direction: column; gap: 6px; font-size: var(--fs-small); }
+.an-leg { display: flex; align-items: center; gap: 6px; }
+.an-swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; flex: none; }
+.an-c-done { stroke: var(--cat-done); background: var(--cat-done); }
+.an-c-partial { stroke: var(--warning); background: var(--warning); }
+.an-c-undone { stroke: var(--cat-overdue); background: var(--cat-overdue); }
+.an-c-test { stroke: var(--cat-test); background: var(--cat-test); }
+.an-c-desc { stroke: var(--cat-desc); background: var(--cat-desc); }
+.an-hbar { display: flex; align-items: center; gap: 10px; margin: var(--s2) 0; }
+.an-hbar-name { flex: 0 0 150px; font-size: var(--fs-small); font-weight: 700; }
+@media (max-width: 640px) { .an-hbar-name { flex-basis: 90px; } .an-hbar-val { flex-basis: 84px; } }
+.an-hbar-track { flex: 1; height: 10px; background: var(--surface-3); border-radius: var(--r-pill); overflow: hidden; }
+.an-hbar-fill { height: 100%; background: linear-gradient(90deg, var(--info), var(--accent)); border-radius: var(--r-pill); }
+.an-hbar-val { flex: 0 0 130px; font-size: var(--fs-small); color: var(--muted); text-align: end; }
+.an-stack-row { display: flex; align-items: center; gap: 10px; margin: var(--s2) 0; }
+.an-stack-track { flex: 1; height: 16px; background: var(--surface-3); border-radius: var(--r-sm); overflow: hidden; display: flex; }
+.an-stack-seg { height: 100%; }
+/* Heatmap: one cell per day; intensity = done boxes that day. */
+.an-heat { display: flex; flex-direction: column; gap: var(--s1); overflow-x: auto; padding-bottom: var(--s1); }
+.an-heat-row { display: flex; gap: var(--s1); }
+.an-heat-cell {
+  width: 34px; height: 34px; flex: none; border-radius: var(--r-sm);
+  border: 1px solid var(--border); background: var(--surface-2);
+  color: var(--muted); font-size: var(--fs-caption); font-weight: 700; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; padding: 0;
+}
+.an-heat-cell:hover { border-color: var(--accent-text); }
+.an-heat-cell.an-heat-out { visibility: hidden; }
+.an-heat-lv0 { background: var(--surface-2); border-style: dashed; color: var(--muted); }
+/* v1.11.46: solid fills from the --heat-lv* tokens (see :root) — the
+   old opacity levels failed AA for the day number. lv1/lv2 use the
+   light text colour, lv3/lv4 the dark accent ink. */
+.an-heat-lv1 { background: var(--heat-lv1); color: var(--text); border-color: transparent; }
+.an-heat-lv2 { background: var(--heat-lv2); color: var(--text); border-color: transparent; }
+.an-heat-lv3 { background: var(--heat-lv3); color: var(--heat-lv3-text); border-color: transparent; }
+.an-heat-lv4 { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+.an-heat-sel { outline: 2px solid var(--info); outline-offset: 1px; }
+/* v1.11.81 (Audit UI Batch 2, L22): numeric legend for the 4 heat
+   levels — swatches reuse the lv token fills; layout only, no colours
+   of its own, so Light/Dark stay correct. */
+.an-heat-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; margin: 6px 0; }
+.an-heat-leg { display: inline-flex; align-items: center; gap: 5px; }
+.an-heat-leg .an-heat-cell { width: 14px; height: 14px; flex: none; cursor: default; font-size: 0; }
+.an-insights { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--s3); }
+.an-insight { padding: var(--s4) var(--s5); }
+.an-insight b { color: var(--accent-text); font-size: var(--fs-body); }
+.an-insight p { margin-top: 6px; font-size: var(--fs-small); color: var(--text-2); line-height: var(--lh-relaxed); }
+.an-detail { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: var(--fs-small); color: var(--text-2); padding: var(--s2) 0; }
+.an-arch-detail-row td { background: var(--surface-2); }
+.an-pager { align-items: center; gap: var(--s3); margin-top: 10px; }
+#anArchTable { overflow-x: auto; }
+#anArchTable table { min-width: 720px; }
+#anArchSearch { flex: 1; min-width: 200px; }
+.an-nodata { color: var(--muted); }
+
+/* ---------- Print (analytics report -> PDF via browser print) ---------- */
+/* ---------- v1.8.0: timer chip + calendar sync + analytics actual/class ---------- */
+.timer-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--accent-soft); border: 1px solid var(--accent-text); color: var(--text); border-radius: var(--r-pill); padding: var(--s1) var(--s2); font-size: var(--fs-small); font-weight: 700; max-width: 46vw; overflow: hidden; white-space: nowrap; }
+.timer-chip[hidden] { display: none; }
+.timer-chip-stop { padding: 0 6px; min-height: 24px; }
+.timer-row { margin-top: 6px; padding-top: 6px; gap: var(--s2); display: flex; flex-wrap: wrap; align-items: center; border-top: 1px dashed var(--border); font-size: var(--fs-small); }
+.tm-actual { color: var(--text-2); }
+.tm-live { color: var(--accent-text); font-weight: 700; font-variant-numeric: tabular-nums; }
+.tm-manual { display: inline-flex; align-items: center; gap: var(--s1); color: var(--muted); }
+.tm-manual input { width: 64px; }
+.cal-log-row { padding: 6px 0; border-bottom: 1px solid var(--border); font-size: var(--fs-small); }
+/* v1.11.42 (UI-audit batch 2, item 17): the Google Calendar connect
+   panel is three numbered steps with a per-step status pill; the
+   secondary buttons live in a native <details> «بیشتر» menu. */
+.cal-step + .cal-step { border-top: 1px solid var(--border); margin-top: var(--s4); padding-top: var(--s3); }
+.cal-step-status { font-size: var(--fs-small); font-weight: 700; padding: 2px 9px; border-radius: var(--r-pill); background: var(--surface-3); color: var(--muted); white-space: nowrap; }
+.cal-step-status.ok { color: var(--accent-text); border: 1px solid var(--accent-text); background: var(--accent-soft); }
+.cal-more { display: inline-block; }
+.cal-more summary { list-style: none; }
+.cal-more summary::-webkit-details-marker { display: none; }
+.cal-more-body { margin-top: var(--s2); }
+/* v1.11.42 (UI-audit batch 2, item 20): styled Persian file picker —
+   the native input is visually hidden but stays focusable (Tab reaches
+   it and the button shows the focus ring); the button + file-name
+   spans are what the user sees (no «Choose File / No file chosen»). */
+.file-pick { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
+.file-pick input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.file-pick input[type="file"]:focus-visible + .file-pick-btn { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.file-pick-name { color: var(--muted); font-size: var(--fs-small); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
+.an-c-class { stroke: var(--cat-class); background: var(--cat-class); }
+.an-swatch.an-bar-h { background: var(--info); }
+.an-swatch.an-bar-d { background: var(--accent-text); }
+#anHeatModes { margin-top: var(--s2); }
+
+/* ---------- v1.9.0: Design System — actual-vs-planned display + edit-modal links ---------- */
+/* "واقعی X / برنامه Y" on every box: semantic colour, subtle by design.
+   --ok = recorded time meets/exceeds the schedule, --low = recorded but
+   below schedule, --none = nothing recorded yet (honest empty state). */
+.tm-vs { font-size: var(--fs-small); font-weight: 700; }
+.tm-clock { color: var(--muted); font-variant-numeric: tabular-nums; }
+.tm-vs--ok { color: var(--success-text); }
+.tm-vs--low { color: var(--warning-text); }
+.tm-vs--none { color: var(--muted); font-weight: 600; }
+/* Book-link block inside the box edit modal (same picker as exam topics). */
+.ef-links-block { display: grid; gap: 6px; font-size: var(--fs-small); color: var(--muted); }
+.ef-links-label { font-weight: 700; }
+
+/* ---------- v1.11.17: post-programme banner + bulk test-count grid ---------- */
+/* Post-programme banner (audit §5 item 1.7): shown on the dashboard
+   after the programme range ends — same shape as .exam-next, warning tone. */
+.post-prog-banner {
+  background: var(--warning-bg); border: 1px solid var(--warning-border);
+  border-inline-start: 4px solid var(--warning);
+  border-radius: var(--r-lg); padding: var(--s4) var(--s5); margin: 0 0 var(--s4);
+  color: var(--warning-text); font-weight: 800; font-size: 16px;
+}
+/* Bulk test-count grid (audit §5 item 2.1b): one number input per
+   section of a chapter, on one page. */
+.bulk-grid-wrap { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+.bulk-grid-wrap h4 { margin: 0 0 var(--s2); font-size: var(--fs-h3); }
+.bulk-grid { display: grid; gap: 6px; }
+.bulk-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: var(--fs-small); }
+.bulk-row span { flex: 1; }
+.bulk-input { width: 90px; text-align: center; }
+
+/* ---------- v1.11.18: hero progress, forecast, lagging, suggestions ---------- */
+.hero-progress { margin-top: var(--s3); padding-top: var(--s3); border-top: 1px solid var(--border); }
+.hp-head { display: flex; justify-content: space-between; align-items: baseline; font-size: var(--fs-body); }
+.hp-head b { font-size: 18px; }
+.hero-bar { height: 12px; margin-top: var(--s2); }
+#heroTimeFill { background: var(--accent); }
+.hp-values { display: flex; gap: var(--s5); margin-top: var(--s2); flex-wrap: wrap; }
+.hp-val { display: flex; flex-direction: column; gap: 2px; }
+.hp-lbl { font-size: var(--fs-small); color: var(--muted); }
+
+/* ---------- "Now and next" sticky bar (v1.11.30, P1-5) ---------- */
+.now-next { position: sticky; top: var(--topbar-h); z-index: var(--z-sticky); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: var(--s2) var(--s3); margin-bottom: var(--s3); box-shadow: var(--shadow-sm); }
+/* v1.11.79 (UI audit, H03): stick BELOW the topbar, like .mini-hero /
+   .an-sticky-bar — top: 0 slid under it (z 5 vs 30) and the bar was
+   fully covered on scroll. Pixel confirmation in a real browser at
+   1920x1080 is still needed (environment-blocked here). */
+.nn-row { display: flex; align-items: center; gap: var(--s5); flex-wrap: wrap; }
+.nn-now, .nn-next { display: flex; align-items: center; gap: 6px; }
+.nn-min { color: var(--accent-text); font-weight: 600; }
+.nn-timer { margin-inline-start: auto; }
+
+/* ---------- Connection-health card (v1.11.30, P1-3) ---------- */
+.conn-health { padding: var(--s3) var(--s4); margin-bottom: var(--s3); }
+.conn-health-title { font-weight: 700; margin-bottom: 6px; }
+.conn-row { display: flex; justify-content: space-between; gap: var(--s3); padding: 3px 0; }
+.conn-row span { color: var(--muted); }
+.conn-row b { font-weight: 600; text-align: end; }
+
+/* ---------- Dey builder preview (v1.11.30, P1-2) ---------- */
+.dey-open-btn { margin-bottom: var(--s3); }
+.dey-exams { display: flex; flex-direction: column; gap: 6px; margin: var(--s2) 0; }
+.dey-preview { max-height: 50vh; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--r-lg); padding: var(--s2) var(--s3); }
+.dey-day { padding: var(--s2) 0; border-bottom: 1px solid var(--border); }
+.dey-day:last-child { border-bottom: none; }
+.dey-day-title { font-weight: 700; margin-bottom: var(--s1); }
+.dey-box { display: flex; gap: var(--s2); align-items: baseline; padding: 2px 0; font-size: 0.95em; }
+.fc-block { margin-top: var(--s3); padding: 10px var(--s4); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); }
+.fc-title { font-weight: 700; margin-bottom: var(--s2); }
+.fc-rows { display: flex; flex-direction: column; gap: var(--s1); }
+.fc-row { display: flex; justify-content: space-between; gap: var(--s3); font-size: var(--fs-body); }
+.fc-row span { color: var(--muted); }
+.fc-verdict { margin-top: 10px; display: inline-block; padding: var(--s1) var(--s3); border-radius: var(--r-pill); font-weight: 700; }
+.fc-verdict.v-onTrack { background: var(--success-bg); color: var(--success-text, var(--success)); }
+.fc-verdict.v-behind { background: var(--warning-bg); color: var(--warning-text, var(--warning)); }
+.fc-verdict.v-impossible { background: var(--danger-bg); color: var(--danger-text, var(--danger)); }
+.lag-row, .weak-row, .sug-row { align-items: center; }
+.sug-block { margin-bottom: var(--s5); }
+.sug-block h3 { margin: 0 0 var(--s2); font-size: var(--fs-h3); }
+.sug-row .sug-gap { color: var(--muted); font-size: var(--fs-small); }
+/* v1.11.84 (Audit UI Batch 5, M06): the whole suggestion row is
+   clickable — it jumps to the referenced card in the undone list. */
+.sug-row { cursor: pointer; }
+.sug-move { margin-inline-start: auto; }
+
+/* ---- v1.11.19 (audit §5 batch 4) ---- */
+/* 2.8 programme warnings (calendar day view + box edit form + add-box row) */
+.iss-warn { margin-top: 10px; padding: 10px var(--s4); background: var(--warning-bg); border: 1px solid var(--warning); border-radius: var(--r-md); }
+.iss-warn b { display: block; margin-bottom: var(--s1); }
+.iss-warn ul { margin: 0; padding-inline-start: 18px; }
+.iss-warn li { margin: 2px 0; }
+/* 2.10 chart legends + value labels (readable without hover) */
+.an-chart-legend { flex-direction: row; flex-wrap: wrap; gap: var(--s1) var(--s5); margin-bottom: 6px; }
+.an-val { fill: var(--text); font-size: var(--fs-caption); font-family: inherit; }
+/* v1.11.41 (UI-audit batch 1): a value label drawn INSIDE the top of a
+   tall bar (instead of above it, where it was clipped) — the surface-
+   coloured stroke keeps it readable over any bar colour. */
+.an-val-in { paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+.an-swatch.an-bar-p { background: var(--an-bar-planned); border: 1px solid var(--border-strong); }
+.an-swatch.an-ln-planned { background: var(--muted); }
+.an-swatch.an-ln-done { background: var(--accent-text); }
+.an-swatch.an-ln-taraz { background: var(--accent-text); }
+.an-swatch.an-ln-acc { background: var(--info); }
+/* 3.1 per-subject exam result form + table */
+.ex-subj-form h4 { margin: var(--s2) 0 var(--s1); font-size: var(--fs-h3); }
+.ex-subj-row label:first-child { flex: 0 0 90px; min-width: 90px; font-weight: 700; color: var(--text); align-self: center; }
+table.ex-subj { margin-top: var(--s2); }
+/* 2.7 weekly report: the forecast block inside the report card */
+.wr-exam { margin-top: 10px; }
+
+/* ---- v1.11.20 (audit §5 batch 5) ---- */
+/* 3.2 test-accuracy trend line inside a book section row */
+.bt-trend { margin-top: var(--s1); font-size: var(--fs-small); color: var(--text); }
+/* 3.3 error notebook (testbook tab) + 3.4 spaced repetition */
+.errnb-block { margin-top: var(--s6); }
+/* v1.11.85 (Audit UI Batch 6, L14): the Past-tab jump highlights the
+   block briefly, same .next-focus outline as jumpToBox. L17: the
+   read-only «موعد» badge on a due entry's log row. */
+.errnb-block.next-focus { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.err-due-badge { color: var(--accent-text); font-size: var(--fs-caption); font-weight: 700; margin-inline-start: 6px; }
+.errnb-toggles { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); margin: 6px 0 10px; align-items: center; }
+.errnb-toggle { display: inline-flex; align-items: center; gap: var(--s1); }
+.errnb-form { display: flex; flex-wrap: wrap; gap: var(--s2); margin: var(--s2) 0; align-items: center; }
+.errnb-form input[type="text"] { min-width: 120px; }
+.err-type { display: inline-block; padding: 0 var(--s2); border: 1px solid var(--border-strong); border-radius: var(--r-sm); font-size: var(--fs-small); }
+.err-row .btn { margin-inline-start: 6px; }
+/* 3.4 chapter SR line in the book view + dashboard due block */
+.ch-sr-line { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; justify-content: space-between; margin: 6px 0; }
+.sr-block { margin-bottom: var(--s5); }
+.sr-block h3 { margin: 0 0 var(--s2); font-size: var(--fs-h3); }
+.sr-row .btn { margin-inline-start: 6px; }
+/* v1.11.63 (Batch 4, م-۵): the adjustable stage target in the stage
+   report — a small number input + the gap to target. */
+.sr-target { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: var(--fs-small); }
+.sr-target-input { width: 56px; min-height: 28px; text-align: center; }
+.sr-target-gap { color: var(--warning-text); font-weight: 700; font-size: var(--fs-small); }
+.sr-err-line { margin-top: var(--s2); }
+/* 3.6b Gemini saved analyses */
+.gm-history { margin-top: var(--s5); }
+.gm-history-item { margin: var(--s2) 0; }
+.gm-history-text { white-space: pre-wrap; }
+/* 3.6c apply-all header on the suggestions block */
+.sug-head { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; justify-content: space-between; margin-bottom: var(--s2); }
+.sug-head h3 { margin: 0; }
+
+/* ---- v1.11.22 (UI polish + professional Analytics upgrade) ---- */
+/* Unified status pills (Success / Warning / Error / Info / Pending) —
+   one system for every verdict line in the new Analytics sections:
+   same shape, token colours, both themes. */
+.st-pill { display: inline-block; padding: 2px 10px; border-radius: var(--r-pill); font-size: var(--fs-small); font-weight: 700; border: 1px solid transparent; }
+.st-ok { background: var(--success-bg); color: var(--success-text); border-color: var(--success-text); }
+.st-warn { background: var(--warning-bg); color: var(--warning-text); border-color: var(--warning-text); }
+.st-err { background: var(--danger-bg); color: var(--danger-text); border-color: var(--danger-border); }
+.st-info { background: var(--info-bg); color: var(--info-text); border-color: var(--info-text); }
+.st-pend { background: var(--surface-3); color: var(--muted); border-color: var(--border); }
+/* Quality-indicator grid (§2.6): label + big value + note. The value
+   takes the indicator's verdict colour via the same st-* classes. */
+.an-q-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--s3); }
+.an-q-item { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--s3) var(--s4); }
+.an-q-label { font-size: var(--fs-small); color: var(--muted); font-weight: 700; }
+.an-q-val { font-size: 20px; font-weight: 800; margin: var(--s1) 0; font-variant-numeric: tabular-nums; }
+.an-q-val.st-ok { color: var(--success-text); }
+.an-q-val.st-warn { color: var(--warning-text); }
+.an-q-val.st-err { color: var(--danger-text); }
+.an-q-val.st-info { color: var(--info-text); }
+.an-q-note { font-size: var(--fs-small); color: var(--text-2); }
+/* v1.11.63 (Batch 4, dashboard declutter): the Dashboard triple bar
+   (§2.5) is gone — the hero keeps the live day numbers and the Today
+   summary card is per-subject details now. (The Analytics triple
+   chart is untouched.) */
+/* Subject-comparison table (§2.4): wide table, horizontal scroll on
+   small screens instead of squeezing the columns. */
+.an-table-wrap { overflow-x: auto; }
+.an-table-wrap table { min-width: 760px; }
+
+/* v1.11.31 (P1-6): the "how useful was this session?" row on a box card
+   after its timer stops — chips for the quick shares, a minutes field,
+   a save button and a skip. Token colours only. */
+.useful-prompt { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; padding: 6px var(--s2); background: var(--surface-3); border: 1px solid var(--border); border-radius: var(--r-sm); font-size: var(--fs-small); }
+.useful-prompt .up-q { flex: 1 1 100%; color: var(--text); }
+.useful-prompt .up-chip { font-weight: 700; }
+.useful-prompt .up-chip-default { border-color: var(--accent-text); background: var(--accent-soft); }
+.useful-prompt .up-mins-wrap { display: inline-flex; align-items: center; gap: var(--s1); color: var(--muted); }
+.useful-prompt .up-mins { width: 64px; min-height: 30px; }
+.useful-prompt .up-skip { color: var(--muted); }
+
+/* v1.11.32 (P2-1/P2-3/P2-4/P2-5): close-day rows + button, the
+   two-mode card's compact row + hidden details row, the chapter
+   bulk-entry row, the weighted-readiness line and the «بدون کتاب»
+   note. Token colours only. */
+.close-day-wrap { margin-top: 10px; }
+.cd-row { padding: var(--s2) 0; border-top: 1px dashed var(--border); }
+.cd-row:first-of-type { border-top: none; }
+.cd-choices { display: flex; flex-wrap: wrap; gap: var(--s3); margin-top: 6px; font-size: var(--fs-small); }
+.cd-choices label { display: inline-flex; align-items: center; gap: var(--s1); cursor: pointer; }
+.cd-choices label:has(input:disabled) { color: var(--muted); }
+.part-compact { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--border); font-size: var(--fs-small); }
+.part-compact .btn { min-height: 30px; }
+.part-compact .details-btn { margin-inline-start: auto; }
+.part-details.hidden { display: none; }
+.part-details { border-top: none; margin-top: 0; padding-top: 0; }
+.part-details .tests-label { margin-top: 6px; }
+.part-details .tm-manual-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin-top: 6px; }
+.part-details .tm-manual-row input { min-height: 30px; }
+.part-details .t-save { align-self: flex-end; }
+.bulk-chapter { margin-top: 10px; padding: var(--s2); border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface-3); }
+.bulk-chapter h4 { margin: 0 0 var(--s1); font-size: var(--fs-small); }
+.bulk-chapter-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin-top: 6px; }
+.bulk-chapter-row label { font-size: var(--fs-caption); color: var(--muted); }
+.bulk-chapter-row input { width: 76px; min-height: 32px; margin-top: var(--s1); }
+.budget-readiness { display: flex; flex-wrap: wrap; gap: 6px var(--s4); align-items: baseline; padding: 6px var(--s2); margin-bottom: var(--s2); border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface-3); font-size: var(--fs-small); }
+.de-nobook { color: var(--muted); }
+
+/* ==========================================================================
+   v1.11.33 — product batch 4 (P2-6..P2-10).
+   ========================================================================== */
+
+/* P2-9: global search in the topbar. The results panel is appended to
+   document.body (position: fixed), so no topbar overflow rule clips it. */
+.topbar-search { flex: 0 1 320px; min-width: 180px; }
+.topbar-search input {
+  width: 100%; min-height: 34px; padding: 6px 10px;
+  /* v1.11.52 (U10): the input surface, not the card surface — the
+     placeholder was 4.66:1 on --surface, 5.51:1 on --input. */
+  background: var(--input); color: var(--text);
+  border: 1px solid var(--border); border-radius: var(--r-lg);
+  font: inherit; font-size: var(--fs-body);
+}
+.topbar-search input:focus { outline: none; border-color: var(--accent-text); box-shadow: 0 0 0 2px var(--accent-soft); }
+.gs-results {
+  position: fixed; z-index: var(--z-toast);
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--r-lg); box-shadow: var(--shadow-lg);
+  max-height: 320px; overflow-y: auto; padding: var(--s1);
+}
+.gs-row {
+  display: flex; align-items: center; gap: var(--s2); width: 100%;
+  padding: var(--s2) 10px; background: none; border: 0; border-radius: var(--r-sm);
+  color: var(--text); font: inherit; font-size: var(--fs-body);
+  text-align: start; cursor: pointer;
+}
+.gs-row:hover { background: var(--surface-2); }
+.gs-kind {
+  flex-shrink: 0; font-size: var(--fs-caption); font-weight: 700;
+  color: var(--accent-text); background: var(--accent-soft);
+  border-radius: var(--r-pill); padding: 2px var(--s2);
+}
+.gs-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gs-sub { flex-shrink: 0; font-size: var(--fs-caption); color: var(--muted); max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gs-empty { padding: 10px var(--s3); color: var(--muted); font-size: var(--fs-body); }
+/* v1.11.83 (UI-audit batch 4, L25): the capped-results footer —
+   a muted count line, not a button (there is no full results page
+   to jump to). Same tokens as .gs-empty. */
+.gs-more { padding: var(--s2) var(--s3); color: var(--muted); font-size: var(--fs-caption); border-top: 1px solid var(--border); }
+
+/* P2-6: speed next to accuracy in the box card header. */
+.part-top .spd { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; padding-top: 2px; }
+
+/* P2-7: rules card on the dashboard. */
+.rules-card h3 { margin: 0 0 var(--s2); font-size: var(--fs-body); }
+.rl-rows { display: grid; gap: 6px; }
+.rl-row { display: flex; justify-content: space-between; gap: var(--s3); font-size: var(--fs-body); }
+.rl-row span { color: var(--muted); }
+.rl-sub { margin: var(--s3) 0 6px; font-size: var(--fs-body); }
+.rl-viol { display: grid; gap: var(--s2); }
+.rl-day { border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--s2) 10px; }
+.rl-day-head { display: flex; justify-content: space-between; align-items: center; gap: var(--s2); }
+.rl-goto { flex-shrink: 0; }
+.rl-issues { margin: 6px 0 0; padding-inline-start: 18px; font-size: var(--fs-small); color: var(--text-2); line-height: var(--lh-relaxed); }
+
+/* P2-10: collapsible Analytics sections + sticky index. */
+.an-index {
+  position: sticky; top: calc(var(--topbar-h) + 46px); z-index: var(--z-sticky); /* v1.11.64 (Batch 5, خ-۶): sticks below the new sticky bar */
+  display: flex; flex-wrap: wrap; gap: 6px;
+  padding: var(--s2) 10px; margin-bottom: var(--s3);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg);
+}
+.an-idx-link {
+  background: var(--surface-2); color: var(--text);
+  border: 1px solid var(--border); border-radius: var(--r-pill);
+  padding: 3px 10px; font: inherit; font-size: var(--fs-small); cursor: pointer;
+}
+.an-idx-link:hover { border-color: var(--accent-text); color: var(--accent-text); }
+.an-sec { margin-bottom: var(--s3); }
+
+/* v1.11.64 (Batch 5, ب-۶): the filter bar's labels (subject/status/
+   search) — the topic-filter span rule below is direct-child only so
+   it does not stretch the labels' own spans. */
+.asg-filter-bar[hidden] { display: none; }
+.asg-filter-bar label { display: flex; align-items: center; gap: 6px; font-size: var(--fs-small); color: var(--muted); }
+.asg-filter-bar label select, .asg-filter-bar label input { min-width: 120px; }
+.asg-filter-bar .asg-filter-search { flex: 1; }
+.asg-filter-bar .asg-filter-search input { flex: 1; }
+/* خ-۶: sticky bar above Analytics — back-to-top + subject filter +
+   current section name. One row, 46px tall, so .an-index sticks
+   exactly below it (see its top offset above). */
+.an-sticky-bar { position: sticky; top: var(--topbar-h); z-index: var(--z-sticky); display: flex; align-items: center; gap: var(--s3); min-height: 46px; box-sizing: border-box; padding: var(--s1) var(--s3); margin-bottom: var(--s3); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); }
+.an-sticky-bar .btn { min-height: 32px; flex-shrink: 0; }
+.an-sticky-subj { display: flex; align-items: center; gap: var(--s2); font-size: var(--fs-small); color: var(--muted); flex-shrink: 0; }
+.an-sticky-subj select { min-width: 140px; }
+.an-sticky-section { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: end; }
+/* L-UI5: sticky first column of the cross-stage trend table — the
+   subject name stays visible on horizontal scroll. No z-index: a
+   positioned (sticky) cell already paints above the non-positioned
+   scrolling cells, and the U12 token scale allows no literal here. */
+.an-table-wrap th.an-sticky-col, .an-table-wrap td.an-sticky-col { position: sticky; inset-inline-start: 0; background: var(--surface); }
+/* ب-۸: the data-completeness meter (testbook tab card + one Analytics
+   line). Numbers are computed live — never hardcoded. */
+.tb-data-meter { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: var(--s3) var(--s4); margin-bottom: var(--s3); }
+.tb-data-meter .tb-meter-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); }
+.tb-data-meter .tb-meter-line b { flex: 1; min-width: 220px; }
+.an-data-meter { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); padding: var(--s2) var(--s3); margin-bottom: var(--s3); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); }
+.an-data-meter .muted { flex: 1; min-width: 220px; }
+/* م-۲: paste mode inside the per-chapter bulk grid — a textarea for
+   «title: count» lines, applied onto the grid inputs (never saved
+   directly; the user reviews, then «ذخیره همه»). */
+.bulk-paste-wrap { margin-top: var(--s3); }
+.bulk-paste-wrap textarea { width: 100%; min-height: 90px; box-sizing: border-box; }
+/* م-۶: the dashboard weekly report card — rows reuse .day-sum-rows;
+   only the action row is new. */
+.weekly-report-card .wr-actions { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s3); }
+/* L-UI2: the Gemini question is a textarea now — it must fill the
+   form row like the inputs do. */
+.form-row textarea { flex: 1; min-width: 110px; }
+.an-sec > summary { list-style: none; cursor: pointer; }
+.an-sec > summary::-webkit-details-marker { display: none; }
+.an-sec-sum { display: flex; align-items: center; gap: var(--s2); }
+.an-sec-sum h2 { flex: 1; }
+.an-sec-sum::after { content: "▾"; color: var(--muted); font-size: 12px; }
+.an-sec[open] .an-sec-sum::after { content: "▴"; }
+.an-spd-row { display: flex; justify-content: space-between; gap: var(--s3); padding: var(--s1) 0; font-size: var(--fs-body); }
+.an-spd-row span { color: var(--muted); }
+
+/* P2-8/P2-10: print — the dashboard print button and the analytics index
+   never print; closed analytics sections print as plain content. */
+@media print {
+  #dashPrintBtn, .an-index { display: none !important; }
+  .an-sec { display: contents; }
+  .an-sec > summary { display: none !important; }
+}
+
+/* ---------- v1.11.35 (product batch 5: P2-11–P2-13 + P3-1–P3-2) ---------- */
+/* P3-2: grouped nav — the badge is a small counter chip at the end of the
+   nav item (pushed to the inline-end by margin-inline-start: auto). */
+.nav-badge {
+  margin-inline-start: auto;
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: var(--fs-caption);
+  font-weight: 700;
+  text-align: center;
+}
+/* P2-13: dashboard Gemini card — the latest saved analysis, truncated
+   with a <details> for the full text; the empty state is honest. */
+.gemini-card .gm-week-text { white-space: pre-wrap; }
+.gemini-card .gm-week-meta { color: var(--muted); font-size: var(--fs-small); }
+/* P2-12: post-exam compensation plan inside the exam card. */
+.exam-plan { margin-top: 10px; border-top: 1px solid var(--border); padding-top: 10px; }
+.exam-plan h4 { font-size: var(--fs-h3); margin: var(--s2) 0 var(--s1); }
+.exam-plan .plan-chapters { list-style: none; padding: 0; margin: 0; }
+.exam-plan .plan-chapters li { padding: 2px 0; }
+.exam-plan .plan-sug { margin: 6px 0; }
+/* P2-11: the "take the wrong answers to the error notebook?" prompt
+   inside the box card's details row. */
+.errnb-prompt {
+  margin-top: var(--s2);
+  padding: var(--s2) 10px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+.errnb-prompt .form-row { align-items: center; }
+/* P3-1: fullscreen focus mode — only the current box, its timer, its
+   test counter and Next. The sidebar/topbar are hidden by the
+   body.focus-mode class while the overlay is open. */
+body.focus-mode .sidebar,
+body.focus-mode .topbar { display: none; }
+.focus-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-focus);
+  background: var(--bg);
+  overflow-y: auto;
+}
+.focus-inner {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 48px var(--s6) 32px;
+  text-align: center;
+}
+.focus-inner h2 { font-size: var(--fs-display); margin-bottom: var(--s1); }
+.focus-box-title { font-size: 20px; font-weight: 800; margin: var(--s3) 0 var(--s1); }
+.focus-box-meta { color: var(--muted); margin-bottom: var(--s5); }
+.focus-clock { font-size: var(--fs-display-lg); font-weight: 800; font-variant-numeric: tabular-nums; margin: var(--s2) 0; }
+.focus-counts { font-size: 18px; margin: var(--s3) 0; }
+.focus-actions { display: flex; gap: var(--s2); justify-content: center; flex-wrap: wrap; margin-top: var(--s5); }
+.focus-tests-row { display: flex; gap: var(--s2); justify-content: center; flex-wrap: wrap; margin-top: var(--s3); }
+.focus-tests-row label { display: flex; align-items: center; gap: var(--s1); }
+.focus-tests-row input { width: 72px; }
+/* v1.11.38 (P3-9): daily goal card on the «امروز» tab. */
+.goal-card { padding: var(--card-pad); margin-bottom: var(--s5); }
+.goal-card h3 { margin: 0 0 var(--s2); }
+.goal-line { display: flex; gap: var(--s3); align-items: center; flex-wrap: wrap; }
+.goal-met { color: var(--success-text); font-weight: 700; }
+.goal-bar { margin: 10px 0 6px; }
+.goal-form { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+.goal-form label { display: flex; align-items: center; gap: var(--s1); }
+.goal-form .goal-val { width: 84px; }
+/* v1.11.38 (P3-8): exam simulation overlay + setup. */
+.sim-clock { font-size: var(--fs-display-md); font-weight: 800; font-variant-numeric: tabular-nums; margin: var(--s2) 0; }
+.sim-totals { font-size: 16px; margin: var(--s5) 0; }
+.sim-badge { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--surface-muted); font-size: var(--fs-compact); font-weight: 700; }
+.sim-setup { padding: var(--card-pad); margin-bottom: var(--s5); }
+.sim-setup label { display: block; margin: 10px 0; }
+.sim-setup-info ul { margin: 6px 0; padding-inline-start: var(--s6); }
+/* v1.11.40 (product batch 8: 5 creative ideas). */
+/* Exam-day mode (creative 1): Today tab card, exam days only. */
+.exam-day-card { padding: var(--card-pad); margin-bottom: var(--s5); border-color: var(--accent-text); }
+.exd-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.exd-title { font-size: var(--fs-body); font-weight: 800; }
+.exd-today { color: var(--accent-text); font-weight: 700; font-size: var(--fs-small); }
+.exd-name { font-weight: 700; margin-top: 6px; }
+.exd-meta { color: var(--muted); font-size: var(--fs-small); margin-top: 2px; }
+.exd-times { display: flex; gap: var(--s5); flex-wrap: wrap; margin-top: var(--s2); }
+.exd-venue { display: flex; gap: var(--s2); align-items: center; flex-wrap: wrap; margin-top: 10px; }
+.exd-venue-input { flex: 1; min-width: 200px; }
+.exd-bring { margin-top: 10px; }
+.exd-bring-title { font-weight: 700; margin-bottom: var(--s1); }
+.exd-item { display: inline-flex; gap: 6px; align-items: center; margin-inline-end: var(--s5); }
+.exd-result { margin-top: var(--s3); }
+/* Reverse planning (creative 2): rendered into the Exams detail pane. */
+.rev-plan { padding: var(--s1) 0; }
+.rev-plan h3 { margin: 0 0 10px; }
+.rev-plan .form-row { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+.rev-plan select { max-width: 100%; }
+.rev-cov { font-weight: 700; margin: 10px 0 var(--s1); }
+.rev-list { margin: var(--s2) 0; padding-inline-start: var(--s6); }
+.rev-list li { margin: var(--s1) 0; }
+.rev-apply { margin-top: var(--s2); }
+/* Efficiency-drop detection (creative 3): dashboard card, hidden unless the signal fires. */
+.fatigue-card { padding: var(--card-pad); margin-bottom: var(--s5); border-color: var(--warning-border); }
+.fat-title { font-weight: 800; margin-bottom: 6px; }
+.fatigue-card p { margin: 0; }
+/* Personal bests (creative 4): dashboard card, self-comparison only. */
+/* v1.11.63 (Batch 4, dashboard declutter): the .pb-card container is
+   gone with the dashboard card — the personal-bests rows now live in
+   Analytics (#anPersonalBestCard, class "card an-card"). */
+.pb-title { font-weight: 800; margin-bottom: var(--s2); }
+.pb-rows { display: flex; flex-direction: column; gap: 6px; }
+.pb-row { display: flex; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; }
+.pb-row span { color: var(--muted); }
+/* Konkur coverage map (creative 5): rendered into the Exams detail pane. */
+.cov-map h3 { margin: 0 0 var(--s2); }
+.cov-map h4 { margin: var(--s4) 0 6px; }
+.cov-legend { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; color: var(--muted); font-size: var(--fs-small); }
+.cov-swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; }
+.cov-book { margin-top: 10px; }
+.cov-book-name { font-weight: 700; margin-bottom: var(--s1); }
+.cov-cells { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--s2); }
+.cov-cell { border-radius: 8px; padding: var(--s2) 10px; display: flex; flex-direction: column; gap: 2px; }
+.cov-cell-name { font-size: var(--fs-small); }
+.cov-cell-pct { font-weight: 800; }
+.cov-full { background: var(--success-bg); }
+.cov-partial { background: var(--warning-bg); }
+.cov-none { background: var(--surface-muted); }
+.cov-nodata { background: var(--surface-muted); color: var(--muted); }
+
+/* ---------- v1.11.43 (UI-audit batch 3: §16 items 21–22 + §17 ideas 1–10) ---------- */
+/* Idea 1: sticky mini-hero in Today — sticks below the topbar once the
+   hero scrolls out of view; click returns to the hero. */
+.mini-hero { position: sticky; top: var(--topbar-h); z-index: var(--z-sticky); display: block; width: 100%; text-align: start; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: var(--s2) var(--s3); margin-bottom: var(--s3); font: inherit; font-weight: 700; color: var(--text); cursor: pointer; box-shadow: var(--shadow-sm); }
+.mini-hero:hover { border-color: var(--accent-text); }
+/* Idea 2: «چرا این باکس؟» budget-link label on box cards. */
+.why-link { display: block; background: none; border: none; padding: 0; margin-top: 2px; font: inherit; font-size: var(--fs-caption); color: var(--accent-text); cursor: pointer; text-align: start; }
+.why-link:hover { text-decoration: underline; }
+/* Idea 3: smart compensation preview — the moved box in a different colour. */
+.sug-preview { border: 1px solid var(--accent-text); border-radius: var(--r-lg); padding: var(--s3); margin-top: 10px; background: var(--accent-soft); }
+.sug-preview h4 { margin: 0 0 6px; }
+.sug-preview-day { display: flex; flex-direction: column; gap: var(--s1); margin: var(--s2) 0; }
+.sug-preview-row { display: flex; gap: var(--s2); align-items: baseline; }
+.sug-preview-moved { background: var(--accent-soft); border: 1px dashed var(--accent-text); border-radius: var(--r-sm); padding: var(--s1) var(--s2); font-weight: 700; }
+.sug-preview-tag { color: var(--accent-text); font-size: var(--fs-caption); }
+.sug-preview .btn { margin-inline-end: var(--s2); }
+/* v1.11.55 (UX-8): global breadcrumb — small, muted, above content.
+   v1.11.66 (Batch 7, D2): the second .crumb-sep definition used to
+   live here (color: var(--border-strong), 1.62:1 light) and won
+   globally over the testbook one below — removed; ONE definition
+   remains, with the testbook breadcrumb. */
+.crumb-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 2px 2px 10px; font-size: var(--fs-caption); color: var(--muted); }
+.crumb-link { background: none; border: none; padding: 0; font: inherit; color: var(--accent-text); cursor: pointer; }
+.crumb-link:hover { text-decoration: underline; }
+.crumb-current { font-weight: 700; color: var(--text); }
+/* v1.11.63 (Batch 4, L-UI3): the yesterday card — a small title +
+   four labeled rows; the backlog delta is a word («کمتر/بیشتر») in
+   success/warning colour, not an arrow. */
+.dash-yesterday-line { font-weight: 600; }
+.yest-title { font-weight: 800; margin-bottom: var(--s1); }
+.yest-rows { display: grid; gap: 2px; }
+.yest-row { display: flex; justify-content: space-between; gap: var(--s2); font-size: var(--fs-small); }
+.yest-row span { color: var(--muted); }
+.yest-row b { font-variant-numeric: tabular-nums; }
+.yest-delta.good { color: var(--success-text); }
+.yest-delta.bad { color: var(--warning-text); }
+/* v1.11.55 (P-9): exam-week bar — accent border so the milestone
+   stands out from the other dashboard cards; checklist rows wrap. */
+.exam-week-card { border: 2px solid var(--accent-text); background: var(--accent-soft); }
+.exw-title { font-weight: 800; font-size: var(--fs-h3); margin-bottom: var(--s1); }
+.exw-line { margin-bottom: var(--s2); }
+.exw-check { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); align-items: center; }
+.exw-item { display: flex; align-items: center; gap: var(--s1); }
+/* v1.11.63 (Batch 4, L-UI4): SVG icons in the exam-week bar (no raw
+   emoji) + a «محل:» label before the address. */
+.exw-item svg { flex: 0 0 auto; color: var(--muted); }
+.exw-label { font-weight: 700; color: var(--muted); }
+/* v1.11.63 (Batch 4, م-۵): the distance-to-target line on the
+   exam-week bar. */
+.exw-target { font-weight: 700; color: var(--accent-text); }
+.exw-review { cursor: pointer; }
+/* Idea 4: exam-night checklist — green when everything is ticked. */
+.exn-head { display: flex; justify-content: space-between; gap: var(--s2); align-items: baseline; margin-bottom: var(--s2); }
+.exn-title { font-weight: 800; font-size: var(--fs-h3); }
+.exn-exam { color: var(--muted); font-size: var(--fs-caption); }
+.exn-sleep { font-weight: 700; margin: var(--s2) 0; }
+.exn-panel { margin: var(--s2) 0; padding: 10px; border: 1px dashed var(--border); border-radius: var(--r-lg); }
+.exd-night-btn { margin-top: var(--s2); }
+.exn-remind.on { border-color: var(--success-border); background: var(--success-bg); }
+.exn-done { margin-top: var(--s2); font-weight: 800; color: var(--success-text); }
+.exd-all-done { border-color: var(--success-border) !important; background: var(--success-bg); }
+/* Idea 5: floating mini-timer pill — bottom corner, above content. */
+.float-timer { position: fixed; bottom: 16px; inset-inline-start: 16px; z-index: var(--z-sidebar); display: flex; align-items: center; gap: var(--s2); background: var(--surface); border: 1px solid var(--accent-text); border-radius: var(--r-pill); padding: 6px 6px 6px var(--s4); box-shadow: var(--shadow); cursor: pointer; font-weight: 700; color: var(--text); }
+.float-timer button { border: none; background: var(--danger-soft); color: var(--danger); border-radius: 50%; width: 28px; height: 28px; cursor: pointer; font-size: 12px; line-height: 1; }
+.float-timer button:hover { filter: brightness(1.25); }
+/* Idea 6: week strip above the monthly calendar. */
+.week-strip-title { font-weight: 800; margin-bottom: 6px; }
+.week-strip-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.week-col { display: flex; flex-direction: column; gap: 2px; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); padding: 6px var(--s1); cursor: pointer; font: inherit; color: var(--text); }
+.week-col:hover { border-color: var(--accent-text); }
+.week-col.today { border-color: var(--accent-text); background: var(--accent-soft); }
+.week-col.sel { outline: 2px solid var(--accent-text); }
+.wc-day { font-weight: 800; }
+.wc-nums { font-size: var(--fs-caption); color: var(--muted); }
+.wc-pct { font-size: var(--fs-caption); font-weight: 700; }
+/* v1.11.63 (Batch 4, خ-۱): «شروع روز» — first box today + timer +
+   what comes after. The week-vs card moved to Analytics (same .wv-*
+   inner classes, now inside #anWeekVsCard). */
+.start-day-card { border: 2px solid var(--accent-text); background: var(--accent-soft); }
+.sd-title { font-weight: 800; font-size: var(--fs-h3); margin-bottom: var(--s1); }
+.sd-box { display: flex; justify-content: space-between; gap: var(--s2); flex-wrap: wrap; margin-bottom: var(--s2); }
+.sd-name { font-weight: 700; }
+.sd-time { color: var(--muted); font-variant-numeric: tabular-nums; }
+.sd-actions { display: flex; gap: var(--s2); flex-wrap: wrap; }
+.sd-after { margin-top: var(--s2); color: var(--muted); font-size: var(--fs-small); }
+.wv-title { font-weight: 800; }
+.wv-line { color: var(--muted); }
+.wv-delta { font-weight: 800; }
+/* Idea 8: Ctrl+K palette. */
+.cmdk-overlay { position: fixed; inset: 0; z-index: var(--z-palette); background: var(--overlay); display: flex; justify-content: center; padding-top: 12vh; }
+.cmdk { width: min(560px, 92vw); height: fit-content; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow); padding: var(--s3); }
+.cmdk input { width: 100%; font: inherit; padding: var(--s2) 10px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--input); color: var(--text); }
+#cmdkResults { margin-top: var(--s2); max-height: 50vh; overflow: auto; }
+.cmdk-group { font-weight: 800; font-size: var(--fs-caption); color: var(--muted); padding: var(--s2) var(--s1) 2px; }
+.cmdk-row { display: flex; gap: var(--s2); width: 100%; align-items: baseline; background: none; border: none; padding: 6px var(--s2); border-radius: var(--r-sm); cursor: pointer; font: inherit; color: var(--text); text-align: start; }
+.cmdk-row.cmdk-sel { background: var(--accent-soft); }
+.cmdk-empty { padding: var(--s3) var(--s2); color: var(--muted); }
+/* v1.11.83 (UI-audit batch 4, L25): the capped-results footer —
+   a muted count line, not a button (there is no full results page
+   to jump to). Same tokens as .cmdk-empty. */
+.cmdk-more { padding: var(--s2); color: var(--muted); font-size: var(--fs-caption); border-top: 1px solid var(--border); }
+.cmdk-hint { margin-top: var(--s2); font-size: var(--fs-caption); color: var(--muted); }
+/* Idea 9: assignment focus steppers (the button itself inherits
+   .part-actions button; the focus steppers just dim when disabled).
+   v1.11.52 (U11): the disabled-text token, not opacity .45. */
+.asg-correct:disabled, .asg-wrong:disabled { color: var(--disabled-text); border-color: var(--border); cursor: default; }
+/* Idea 10: gentle nudge cards at the top of Today. */
+.nudge-card { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; background: var(--surface); border: 1px solid var(--accent-text); border-radius: var(--r-lg); padding: 10px var(--s3); margin-bottom: var(--s2); }
+.nudge-text { flex: 1; min-width: 200px; font-weight: 600; }
+
+/* ================= v1.11.52 — Phase 2a (full audit) ================= */
+
+/* I-2: done boxes collapse to a one-line row (Today / programme / Past
+   «فشرده» view). The row keeps the checkbox (unticking restores the
+   full card) and the ✓; clicking the row — or «باز کردن» — expands
+   that card only. */
+.part.done-compact { display: flex; align-items: center; gap: var(--s2); padding: 6px var(--s3); cursor: pointer; }
+.part.done-compact .part-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.part.done-compact .part-time { margin: 0; }
+.done-mark { color: var(--success); font-weight: 800; font-size: 18px; flex-shrink: 0; }
+.done-expand-btn { flex-shrink: 0; }
+.past-done-toggle { margin-bottom: var(--s2); }
+
+/* I-5: shared empty state (Today no-box day, Analytics no-data, Past
+   empty lists) — title + optional hint + optional next-step button. */
+.empty-state { text-align: center; padding: var(--s8) var(--s5); }
+.es-title { font-weight: 800; font-size: var(--fs-h2); margin-bottom: var(--s1); }
+.es-hint { margin-bottom: var(--s3); }
+.es-action { margin-top: var(--s1); }
+
+/* I-7: useful-time-pending badge in the topbar — one pending prompt,
+   so the count is always 1; clicking jumps to the box. */
+.pill-useful-pending { display: inline-flex; align-items: center; gap: 6px; background: var(--warning-soft); border: 1px solid var(--warning-text); color: var(--text); border-radius: var(--r-pill); padding: var(--s1) var(--s2); font: inherit; font-size: var(--fs-small); font-weight: 700; cursor: pointer; white-space: nowrap; }
+.pill-useful-pending[hidden] { display: none; }
+
+/* P-3: today's sessions log (Today tab + Analytics sessions card). */
+.sess-details { margin-top: var(--s3); }
+.sess-details summary { cursor: pointer; font-weight: 700; }
+.sess-table { width: 100%; border-collapse: collapse; margin-top: var(--s2); font-size: var(--fs-small); }
+.sess-table th, .sess-table td { text-align: start; padding: 6px var(--s2); border-top: 1px solid var(--border); }
+.sess-table th { color: var(--muted); font-weight: 700; }
+
+/* v1.11.80 (Class Status tab): dense table over .sess-table — sticky
+   header, internal scroll (no forced pagination: 88 rows), soft
+   text-first status pills (same -soft family as the exam pills;
+   never a loud filled colour). Light + dark share the tokens. */
+.cls-stats { display: flex; flex-wrap: wrap; gap: var(--s2); margin-bottom: var(--s3); }
+.cls-guide { margin: 0 0 var(--s3); }
+.cls-table-wrap { overflow: auto; max-height: 560px; border: 1px solid var(--border); border-radius: 8px; }
+.cls-table { margin-top: 0; }
+.cls-table thead th { position: sticky; top: 0; background: var(--surface); z-index: var(--z-sticky); }
+.cls-table th.sortable { cursor: pointer; white-space: nowrap; }
+.cls-table td { vertical-align: middle; }
+.cls-table tr[data-box] { cursor: pointer; }
+.cls-table tr[data-box]:hover { background: var(--surface-2); }
+.cls-table .cls-tick { cursor: pointer; }
+.cls-session-cell { max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cls-note-cell { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cls-pill { display: inline-block; padding: var(--s1) var(--s2); border-radius: var(--r-pill); font-size: var(--fs-small); font-weight: 700; white-space: nowrap; }
+.cls-st-done { background: var(--success-soft); color: var(--text); }
+.cls-st-in-progress { background: var(--accent-soft); color: var(--text); }
+.cls-st-overdue { background: var(--danger-soft); color: var(--text); }
+.cls-st-partial { background: var(--warning-soft); color: var(--text); }
+.cls-st-scheduled { background: var(--surface-2); color: var(--muted); }
+.cls-kind-live { background: var(--accent-soft); color: var(--text); }
+.cls-kind-offline { background: var(--surface-2); color: var(--muted); }
+
+/* P-5: stage report overlay. Print rules live in the shared print
+   block (U7) — the overlay prints alone, black on white. */
+.stage-report-inner { max-width: 760px; margin: 0 auto; padding: 48px var(--s6) 32px; }
+.sr-head h2 { font-size: var(--fs-display); margin-bottom: var(--s1); }
+.sr-meta { color: var(--muted); margin-bottom: var(--s3); }
+.sr-actions { display: flex; gap: var(--s2); margin-bottom: var(--s5); }
+.sr-sec { margin-bottom: var(--s5); }
+.sr-sec h3 { font-size: var(--fs-h2); margin-bottom: var(--s2); }
+/* Scoped to the report: .sr-row is also the topic-row class in the
+   dashboard «مرور» list (see .topic .trow) — that one keeps its own
+   layout and must not become a flex row. */
+.stage-report-inner .sr-row { display: flex; justify-content: space-between; gap: var(--s2); padding: 6px 0; border-top: 1px solid var(--border); font-size: var(--fs-body); }
+.sr-list { margin: 0; padding-inline-start: var(--s6); }
+.sr-list li { padding: 2px 0; }
+
+/* P-8: «این باکس را عوض کن» — swap an unready test box with another
+   box the same day (the box is moved, never deleted). */
+.swap-box-btn { flex-shrink: 0; }
