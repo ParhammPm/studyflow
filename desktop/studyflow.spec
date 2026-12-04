@@ -16,6 +16,12 @@ an experiment only; see desktop/README.md.
 What is bundled
 ---------------
 * launcher.py (desktop/) — the windowed entry point (StudyFlow.exe).
+* PyInstaller 6 one-directory puts every collected file (datas +
+  binaries) under dist\\StudyFlow\\_internal\\; only the bootloader
+  StudyFlow.exe sits at the top level. Any check that lists packaged
+  files (build.bat, the CI workflow) must use the _internal paths
+  for data files. The launcher resolves them via sys._MEIPASS,
+  which IS the _internal dir in one-directory mode.
 * server.py, b2.py, srv/*, public/* (incl. fonts + seeds), version.json
   — as DATA files, at the same relative layout as the source tree, so
   server.py's BASE / PUBLIC resolution (srv/common.py) and the
@@ -112,6 +118,17 @@ from PyInstaller.utils.hooks import collect_all
 
 _webview_datas, _webview_binaries, _webview_hidden = collect_all("webview")
 
+# tzdata: Windows has no system tz database, so zoneinfo (used by
+# srv/google_sync.py for non-Tehran TZIDs) needs the tzdata package
+# bundled. build.bat installs it before PyInstaller runs; the guard
+# below keeps a local build working (with a warning) if it is absent.
+try:
+    _tz_datas, _tz_binaries, _tz_hidden = collect_all("tzdata")
+except Exception as _tz_err:  # noqa: BLE001 - optional dependency
+    print("WARNING: tzdata not installed; zoneinfo will fall back "
+          "to Tehran local on Windows (%s)" % _tz_err)
+    _tz_datas, _tz_binaries, _tz_hidden = [], [], []
+
 a = Analysis(
     [os.path.join(DESKTOP_DIR, "launcher.py")],
     pathex=[TREE_ROOT],
@@ -163,7 +180,7 @@ a = Analysis(
         (os.path.join(TREE_ROOT, "public", "testbook-seed.json"), "public"),
         (os.path.join(TREE_ROOT, "public", "fonts"), "public/fonts"),
         (os.path.join(DESKTOP_DIR, "icon.ico"), "."),
-    ] + _webview_datas,
+    ] + _webview_datas + _tz_datas,
     hiddenimports=[
         # srv/* is imported by server.py; list explicitly so a missed
         # import fails loudly at build review, not at runtime.
@@ -175,7 +192,7 @@ a = Analysis(
         "srv.google_sync",
         "srv.telegram",
         "b2",
-    ] + _webview_hidden,
+    ] + _webview_hidden + _tz_hidden,
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],

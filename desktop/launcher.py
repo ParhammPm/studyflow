@@ -42,7 +42,7 @@ Safety rules (do not weaken them)
 * Single instance: a named Windows mutex (``Global\\StudyFlowSingleInstance``
   — version-independent on purpose, so a second copy of ANY version
   is caught; a session-local mutex of the same name is the fallback
-  when a standard user cannot create the Global\ object). A second
+  when a standard user cannot create the Global\\ object). A second
   launch focuses the open window, shows a message and exits.
 * External links: anything that is not http(s)://127.0.0.1:8765/*
   opens in the user's DEFAULT browser (webbrowser.open), never inside

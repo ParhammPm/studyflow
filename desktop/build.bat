@@ -64,7 +64,7 @@ if errorlevel 1 (
   exit /b 1
 )
 echo [1/7] Installing build dependencies (PyInstaller, pywebview)...
-python -m pip install --quiet --upgrade "pyinstaller>=6.10" "pywebview>=5.1"
+python -m pip install --quiet --upgrade "pyinstaller>=6.10" "pywebview>=5.1" "tzdata"
 if errorlevel 1 (
   echo [ERROR] pip install failed — check the network connection and retry.
   exit /b 1
@@ -88,7 +88,7 @@ if not exist "dist\StudyFlow\StudyFlow.exe" (
   echo [ERROR] Expected output missing: dist\StudyFlow\StudyFlow.exe
   exit /b 1
 )
-for %%F in ("dist\StudyFlow\server.py" "dist\StudyFlow\b2.py" "dist\StudyFlow\version.json" "dist\StudyFlow\data.json" "dist\StudyFlow\public\index.html" "dist\StudyFlow\public\styles.css" "dist\StudyFlow\public\app.js" "dist\StudyFlow\public\i18n.js" "dist\StudyFlow\public\chem-data.js" "dist\StudyFlow\public\analytics.js" "dist\StudyFlow\public\exams.json" "dist\StudyFlow\public\testbook-seed.json" "dist\StudyFlow\srv\__init__.py" "dist\StudyFlow\srv\common.py" "dist\StudyFlow\srv\gemini.py" "dist\StudyFlow\srv\update.py" "dist\StudyFlow\srv\backup.py" "dist\StudyFlow\srv\repository.py" "dist\StudyFlow\srv\google_sync.py" "dist\StudyFlow\srv\telegram.py" "dist\StudyFlow\public\fonts\Vazirmatn.woff2" "dist\StudyFlow\public\fonts\Inter.woff2" "dist\StudyFlow\public\fonts\MaterialSymbolsRounded.woff2") do (
+for %%F in ("dist\StudyFlow\_internal\server.py" "dist\StudyFlow\_internal\b2.py" "dist\StudyFlow\_internal\version.json" "dist\StudyFlow\_internal\data.json" "dist\StudyFlow\_internal\public\index.html" "dist\StudyFlow\_internal\public\styles.css" "dist\StudyFlow\_internal\public\app.js" "dist\StudyFlow\_internal\public\i18n.js" "dist\StudyFlow\_internal\public\chem-data.js" "dist\StudyFlow\_internal\public\analytics.js" "dist\StudyFlow\_internal\public\exams.json" "dist\StudyFlow\_internal\public\testbook-seed.json" "dist\StudyFlow\_internal\srv\__init__.py" "dist\StudyFlow\_internal\srv\common.py" "dist\StudyFlow\_internal\srv\gemini.py" "dist\StudyFlow\_internal\srv\update.py" "dist\StudyFlow\_internal\srv\backup.py" "dist\StudyFlow\_internal\srv\repository.py" "dist\StudyFlow\_internal\srv\google_sync.py" "dist\StudyFlow\_internal\srv\telegram.py" "dist\StudyFlow\_internal\public\fonts\Vazirmatn.woff2" "dist\StudyFlow\_internal\public\fonts\Inter.woff2" "dist\StudyFlow\_internal\public\fonts\MaterialSymbolsRounded.woff2") do (
   if not exist %%F (
     echo [ERROR] Expected packaged file missing: %%F
     exit /b 1

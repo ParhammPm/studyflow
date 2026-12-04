@@ -75,8 +75,11 @@ def spec_datas_sources():
             if kw.arg != "datas":
                 continue
             value = kw.value
-            # datas=[...] + _webview_datas
-            if isinstance(value, ast.BinOp) and isinstance(value.op, ast.Add):
+            # datas=[...] + _webview_datas [+ _tz_datas ...]: unwind
+            # any left-nested Add chain to reach the literal list.
+            # collect_all() output is third-party and ignored.
+            while isinstance(value, ast.BinOp) and isinstance(
+                    value.op, ast.Add):
                 value = value.left
             if not isinstance(value, ast.List):
                 continue
