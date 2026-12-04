@@ -1,5 +1,5 @@
 # ======================================================================
-# StudyFlow — Windows desktop build (GitHub Actions)
+# StudyFlow - Windows desktop build (GitHub Actions)
 #
 # Enabled 4 Dec 2026 by the user's approval. Runs on windows-latest.
 #
@@ -8,7 +8,7 @@
 # On a version tag (v*) or manual dispatch:
 #   1. Checks out the repo (source + desktop/ packaging layer).
 #   2. Installs Python 3.12 and Inno Setup 6 (via Chocolatey).
-#   3. Reads the version from version.json (single source of truth —
+#   3. Reads the version from version.json (single source of truth -
 #      the EXE, the installer and CI all read it; nothing hard-codes
 #      a version here).
 #   4. Runs desktop\build.bat (PyInstaller one-directory ->
@@ -23,7 +23,7 @@
 #
 # Secrets needed: NONE for the build itself. The release step uses the
 # built-in GITHUB_TOKEN (automatic; no secret to create). No code
-# signing is configured — the artifacts are unsigned (see
+# signing is configured - the artifacts are unsigned (see
 # desktop/README.md "Code signing").
 #
 # Tag / release flow
@@ -45,7 +45,7 @@
 # ------------------------------------------------------
 # Edit version.json ONLY. build.bat, the .spec, the .iss and this
 # workflow all derive the version from it. Never edit a version
-# string in a packaging file to "fix" a mismatch — fix version.json.
+# string in a packaging file to "fix" a mismatch - fix version.json.
 #
 # What happens on first run
 # --------------------------
@@ -140,15 +140,15 @@ jobs:
           }
         shell: powershell
 
-      # GUARD — fails the run if any user-data/secret file is present
+      # GUARD - fails the run if any user-data/secret file is present
       # in the packaged output. Keep this list in sync with build.bat
       # step 4 (Guard) and desktop/README.md "Seeds vs user data". Never
       # weaken it to make a build pass: fix the spec instead.
-      # NOTE: data.json is INTENTIONALLY allowed here — it is the
+      # NOTE: data.json is INTENTIONALLY allowed here - it is the
       # shipped 318-box programme seed (see desktop/README.md), not
       # user data. The user's programme lives in calendar_data.json,
       # which IS forbidden below.
-      - name: Guard — no user data or secrets in dist\
+      - name: Guard - no user data or secrets in dist\
         run: |
           $forbidden = @(
             'state.json','testbook.json','seq.json',
@@ -166,7 +166,7 @@ jobs:
             $hits | ForEach-Object { Write-Error "FORBIDDEN file in dist\: $($_.FullName)" }
             throw "Guard failed: user-data/secret files present in packaged output."
           }
-          Write-Host "GUARD OK — no user-data/secret files in dist\."
+          Write-Host "GUARD OK - no user-data/secret files in dist\."
         shell: powershell
 
       - name: Hash artifacts
@@ -193,8 +193,8 @@ jobs:
             dist\StudyFlow-Portable-v${{ steps.version.outputs.version }}.zip
             dist\StudyFlow-Setup-v${{ steps.version.outputs.version }}.exe
           body: |
-            StudyFlow ${{ steps.version.outputs.version }} — Windows desktop build.
-            - StudyFlow-Setup-v${{ steps.version.outputs.version }}.exe — installer (recommended)
-            - StudyFlow-Portable-v${{ steps.version.outputs.version }}.zip — portable, no install
+            StudyFlow ${{ steps.version.outputs.version }} - Windows desktop build.
+            - StudyFlow-Setup-v${{ steps.version.outputs.version }}.exe - installer (recommended)
+            - StudyFlow-Portable-v${{ steps.version.outputs.version }}.zip - portable, no install
             User data lives in %APPDATA%\KonkurApp and is never touched by install/upgrade.
-            Do NOT use the in-app auto-update buttons in the desktop build — update by running the new installer (see desktop/README.md).
+            Do NOT use the in-app auto-update buttons in the desktop build - update by running the new installer (see desktop/README.md).
