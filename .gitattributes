@@ -1,0 +1,4 @@
+# Batch files must be checked out with CRLF line endings on Windows.
+# cmd.exe misparses LF-only .bat files (first CI run failed with
+# ". was unexpected at this time" on an LF-only desktop\build.bat).
+*.bat text eol=crlf
