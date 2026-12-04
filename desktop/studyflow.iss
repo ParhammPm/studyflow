@@ -158,6 +158,7 @@ function InitializeSetup(): Boolean;
 var
   Answer: Integer;
   ErrorCode: Integer;
+  NL: string;
 begin
   Result := True;
   if IsWebView2Installed() then
@@ -167,14 +168,17 @@ begin
     is the clean path (install runtime, re-run this setup). Declining
     still installs StudyFlow, but the launcher will show the same
     download link at first launch instead of a window. }
+  { NOTE: never start a line with a hash character here — the Inno
+    preprocessor treats a leading hash as a directive and aborts
+    with "Unknown preprocessor directive". That is why newlines use
+    the NL variable below instead of the hash character escapes. }
+  NL := Chr(13) + Chr(10);
   Answer := MsgBox(
-    'Microsoft Edge WebView2 Runtime was not found on this computer.' + #13#10 +
-    #13#10 +
+    'Microsoft Edge WebView2 Runtime was not found on this computer.' + NL + NL +
     'StudyFlow needs this free Microsoft component to show its window. ' +
-    'It is not the Edge browser itself, and it updates itself automatically.' + #13#10 +
-    #13#10 +
+    'It is not the Edge browser itself, and it updates itself automatically.' + NL + NL +
     'Click Yes to open the official Microsoft download page now ' +
-    '(setup will stop — install WebView2, then run StudyFlow-Setup again).' + #13#10 +
+    '(setup will stop — install WebView2, then run StudyFlow-Setup again).' + NL +
     'Click No to install StudyFlow anyway (it will ask for WebView2 again ' +
     'when you first launch it).',
     mbConfirmation, MB_YESNO);
