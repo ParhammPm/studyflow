@@ -48,19 +48,19 @@ if "%VERSION%"=="" (
   exit /b 1
 )
 echo StudyFlow build — version %VERSION%
-echo.
+echo(
 
 REM --- 1. Toolchain ------------------------------------------------------
 python --version >nul 2>&1
 if errorlevel 1 (
   echo [ERROR] Python is not installed or not on PATH.
-  echo Install Python 3.12 from python.org and tick "Add Python to PATH".
+  echo Install Python 3.12 from python.org and tick Add Python to PATH.
   exit /b 1
 )
 python -c "import sys; sys.exit(0 if sys.version_info[:2]==(3,12) else 1)" >nul 2>&1
 if errorlevel 1 (
-  echo [ERROR] Python 3.12.x is required (a different version was found).
-  echo Install Python 3.12 from python.org and tick "Add Python to PATH".
+  echo [ERROR] Python 3.12.x is required - a different version was found.
+  echo Install Python 3.12 from python.org and tick Add Python to PATH.
   exit /b 1
 )
 echo [1/7] Installing build dependencies (PyInstaller, pywebview)...
@@ -143,7 +143,7 @@ echo Built %DATE% %TIME% >> dist\BUILD-INFO.txt
 python -m pip show pyinstaller pywebview >> dist\BUILD-INFO.txt 2>&1
 powershell -NoProfile -Command "Get-FileHash 'dist\%ZIPNAME%' -Algorithm SHA256 | ForEach-Object { '  ZIP: ' + $_.Hash }; Get-FileHash 'dist\StudyFlow-Setup-v%VERSION%.exe' -Algorithm SHA256 | ForEach-Object { '  SETUP: ' + $_.Hash }"
 echo        Build info: dist\BUILD-INFO.txt (resolved dependency versions)
-echo.
+echo(
 echo BUILD DONE — version %VERSION%
 echo   Portable: dist\%ZIPNAME%
 echo   Installer: dist\StudyFlow-Setup-v%VERSION%.exe
