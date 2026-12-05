@@ -472,14 +472,6 @@ function applyStaticI18n() {
     '<span class="' + (LANG === "fa" ? "on" : "off") + '">FA</span> | <span class="' +
     (LANG === "en" ? "on" : "off") + '">EN</span>';
   document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
-  // v1.11.83 (UI-audit batch 4, C11): the sidebar footer shows the
-  // port the page was actually served from (window.location.port),
-  // not the hardcoded 8765 — an audit copy on another port lied.
-  // The generic loop above already set the {port} template's raw
-  // text, so this re-labels it after the loop, on every language
-  // switch too.
-  const lf = document.querySelector('.sidebar-foot [data-i18n="appLocal"]');
-  if (lf) lf.textContent = t("appLocal", { port: window.location.port || "8765" });
   document.querySelectorAll("[data-i18n-ph]").forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
   document.querySelectorAll("[data-i18n-title]").forEach(el => { el.title = t(el.dataset.i18nTitle); });
   document.querySelectorAll("[data-i18n-aria]").forEach(el => { el.setAttribute("aria-label", t(el.dataset.i18nAria)); });
@@ -1439,7 +1431,13 @@ function setBoxTests(boxId, field, val) {
   }
   saveState(); renderAll();
 }
-function testOf(b) { return (state.tests || {})[b.id] || { completed: 0, correct: 0 }; }
+// P3 (5 Dec 2026, phase 3, APP-04): a stored entry missing a field
+// (e.g. {completed: 10} with no `correct`, from an old/manual entry)
+// used to flow through raw — accuracy() divided by undefined (NaN)
+// and the test inputs rendered value="undefined". Normalise here, in
+// the one place every reader uses: missing fields read as 0. The
+// STORED entry is never rewritten (no migration, no backfill).
+function testOf(b) { const tr = (state.tests || {})[b.id] || {}; return { completed: tr.completed || 0, correct: tr.correct || 0 }; }
 function accuracy(b) {
   const tr = testOf(b);
   if (!tr.completed) return null;
@@ -3972,33 +3970,134 @@ function partCardCollapsed(div, b, idx) {
 
 // v1.11.94 rollout (Stitch D4): the book + chapter + known total
 // line for a box card (Today + Program day list; the dashboard queue
-// has its own dqBookTests twin). Reads ONLY the manual book-section
-// links (boxBookLinks) — the budget-topic link (linkedTopicIdCached)
-// is a different link and is never mixed in here.
+// has its own dqBookTests twin).
+// v1.11.95 (Audit UI 1204, gap 2): the chapter must show on EVERY
+// box card, not only on manually linked ones. A manual book-section
+// link (boxBookLinks) still wins; without one, the box's AUTO topic
+// link (linkedTopicId: manual override or the title/subject rules)
+// supplies the book + chapter. The budget-topic link and the
+// book-section link are still different links — this only reads the
+// auto topic when no manual section link exists.
 function boxBookLineHtml(b) {
   const links = boxBookLinks(b.id);
-  if (!links.length) return "";
-  const l = links[0];
-  const book = (TESTBOOK.books || []).find(x => x.id === l.bookId);
-  if (!book) return "";
-  const ch = (book.chapters || []).find(x => x.id === l.chapterId);
-  const total = KNOWN_BOOK_TOTALS[l.bookId] || 0;
+  let book = null, ch = null;
+  if (links.length) {
+    const l = links[0];
+    book = (TESTBOOK.books || []).find(x => x.id === l.bookId) || null;
+    if (book) ch = (book.chapters || []).find(x => x.id === l.chapterId) || null;
+  }
+  if (!book) {
+    const tid = linkedTopicIdCached(b);
+    const found = tid ? topicById(tid) : null;
+    if (!found || !found.book) return "";
+    book = found.book;
+    ch = found.chapter || null;
+  }
+  const total = KNOWN_BOOK_TOTALS[book.id] || 0;
   return esc(t("tabTestbook")) + ": <b>" + esc(bookName(book)) +
     (ch ? " › " + esc(chapterTitle(ch)) : "") + "</b>" +
     (total ? " · " + esc(t("tdBookFrom", { n: FA(total) })) : "");
 }
-function partCard(b, idx) {
+// ---- Today table helpers (v1.11.95, Audit UI 1204 gap 1) ----
+// Overdue = the box ended 30+ minutes ago, unticked — the same rule
+// as the gentle nudges (todayNudgeList), without their hide filters.
+function isBoxOverdueToday(b) {
+  if (!b || isDone(b)) return false;
+  const now = tehranParts(new Date());
+  const nowMin = studyDayMinutes(String(now.hh).padStart(2, "0") + ":" + String(now.mm).padStart(2, "0"));
+  return nowMin > studyDayMinutes(b.end || "00:00") + 30;
+}
+// Status pill for one Today row (Stitch: فعال / معوق / در صف / کلاس /
+// تکمیل). Done shows the efficiency only when real time was actually
+// recorded for the box (stored or timer sessions) — otherwise the
+// effective duration default would fake 100%.
+function todayBoxStatus(b) {
+  if (isDone(b)) {
+    const hasTime = (b.id in (state.actualMinutes || {})) || (b.id in (state.usefulMinutes || {})) ||
+      (state.timerSessions || []).some(s => s && s.boxId === b.id);
+    const eff = hasTime ? efficiencyPct(effUsefulSeconds(b), effRealSeconds(b)) : null;
+    return { key: "done", label: t("exStatusDone") + (eff != null ? " · " + FA_PCT(eff) + " " + t("tdEffWord") : ""), cls: "sf-pill-success" };
+  }
+  if (state.activeTimer && state.activeTimer.boxId === b.id)
+    return { key: "active", label: t("tdStatusActive"), cls: "sf-pill-accent" };
+  if (boxIsClass(b)) return { key: "class", label: t("anTypeClass"), cls: "sf-pill-info" };
+  if (isBoxOverdueToday(b)) return { key: "overdue", label: t("tdStatusOverdue"), cls: "sf-pill-warning" };
+  return { key: "queued", label: t("tdStatusQueued"), cls: "sf-pill-muted" };
+}
+// Type word under the title (Stitch: «شیمی • مطالعه مفهومی»).
+function todayTypeLabel(b) {
+  if ((b.title || "").indexOf("مرور") >= 0) return t("tdTypeReview");
+  const at = boxActivityType(b);
+  if (at === "class") return t("anTypeClass");
+  if (at === "test") return t("tdTypeTest");
+  if (at === "homework") return t("tdTypeHomework");
+  if (at === "study") return t("tdTypeStudy");
+  return "";
+}
+// Recorded real / useful for one Today row (Stitch: «00:42 / 00:38»,
+// «— / —» when nothing was recorded — never the effective duration
+// default, which would present planned time as worked time).
+function todayRecordedTimesHtml(b) {
+  const hasReal = (b.id in (state.actualMinutes || {})) || timerLiveSecondsForBox(b.id) > 0;
+  const hasUseful = (b.id in (state.usefulMinutes || {}));
+  if (!hasReal && !hasUseful) return '<span class="td-times-none">— / —</span>';
+  return '<span dir="ltr">' + esc(fmtDurationFa(Math.round(timerTotalSeconds(b.id) / 60))) + '</span>' +
+    ' / <span dir="ltr">' + esc(fmtDurationFa(Math.round(usefulTotalSeconds(b.id) / 60))) + '</span>';
+}
+// ---- Test-readiness badge (v1.11.95, Audit UI 1204 gap 2) ----
+// Distinct from the prereq pill (which only judges "the chapter's
+// viewing box is ticked"). The badge judges the box's TOPIC
+// preparation: the budget-topic progress of the box's linked budget
+// topic (book stats / subtopic ticks / box ticks), falling back to
+// the linked book section's solved counts. null = not a test box (no
+// badge); "unknown" = a test box with no identifiable topic — the
+// badge still renders («آمادگی تست: —»), never an invented verdict.
+function testReadinessState(b) {
   const tr = testOf(b);
+  const isTestBox = !!(b.is_test || boxActivityType(b) === "test" || (tr.completed || 0) > 0);
+  if (!isTestBox) return null;
+  const why = budgetLinkForBox(b);
+  if (why) {
+    const p = budgetTopicProgress(why.subject, why.topic, null, null);
+    if (p.state === "done") return "ready";
+    if (p.state === "studying") return "partial";
+    if (p.state === "not") return "not";
+  }
+  const tid = linkedTopicIdCached(b);
+  if (tid) {
+    const found = topicById(tid);
+    if (found) {
+      const s = topicStats(found.topic);
+      if (s.total > 0) {
+        if (s.solved >= s.total) return "ready";
+        if (s.solved > 0) return "partial";
+        return "not";
+      }
+      const boxes = allBoxes().filter(x => linkedTopicIdCached(x) === tid);
+      if (boxes.length) return boxes.every(isDone) ? "ready" : (boxes.some(isDone) ? "partial" : "not");
+    }
+  }
+  return "unknown";
+}
+function testReadinessBadgeHtml(b) {
+  const st = testReadinessState(b);
+  if (st == null) return "";
+  const label = st === "ready" ? t("tdReadyReady") : st === "partial" ? t("tdReadyPartial") : st === "not" ? t("tdReadyNot") : "—";
+  return '<span class="td-ready td-ready-' + st + '">' + esc(t("tdReadyLabel")) + ": " + esc(label) + '</span>';
+}
+// ---- Box-card HTML builders + wiring (v1.11.95) ----
+// partCard was split so the Today TABLE (Audit UI 1204 gap 1) can
+// reuse the same markup and wiring: the table row is the top +
+// compact sections in table cells, and the details section in a
+// colspan row. The card output is unchanged — the builders return
+// the exact strings partCard used to inline. The wire functions
+// take the root element that holds the markup (the card div for
+// partCard; the table row / details row for the Today table).
+// `detailsEl` is the element the «جزئیات» button shows/hides (the
+// .part-details div on a card, the details <tr> in the table).
+function partCardTopHtml(b, idx) {
   const acc = accuracy(b);
-  // Progress = completion (tests done / total), not accuracy: 5/40 tests
-  // at 100% correct used to render a full bar. Non-test boxes fall back
-  // to the done tick.
-  const progPct = b.tests_total ? Math.min(100, Math.round((tr.completed || 0) / b.tests_total * 100)) : (isDone(b) ? 100 : 0);
-  const div = document.createElement("div");
-  div.className = "part " + colorClass(b.subject) + (isDone(b) ? " done" : "") + (boxConnected(b) ? "" : " has-cal-add");
-  div.dataset.boxId = b.id;
-  const collapsed = partCardCollapsed(div, b, idx);
-  if (collapsed) return collapsed;
+  const tr = testOf(b);
   // v1.11.33 (P2-6): speed only on test boxes — solved tests from
   // state.tests, real minutes from the timer/manual entries.
   // v1.11.43 (§17 idea 9): in assignment mode the box IS a test
@@ -4013,68 +4112,49 @@ function partCard(b, idx) {
   // label — null when the box has no linked budget topic (no label
   // is rendered then, never an invented one).
   const why = budgetLinkForBox(b);
-  // v1.11.63 (Batch 4, ب-۱۰): on a ticked box the three test fields
-  // collapse to one summary line («۲۵ تست · ۲۰ درست») that only
-  // reopens with «ویرایش»; the manual minute fields hide. The numbers
-  // are never hidden — the summary shows them.
+  const bookLine = boxBookLineHtml(b);
+  return '<input type="checkbox" ' + (isDone(b) ? "checked" : "") + ' aria-label="' + t("fDone") + '">' +
+    '<div style="flex:1;min-width:0"><div class="part-title">' + t("partWord") + FA(idx + 1) + ' — ' + esc(b.title) +
+    (boxIsClass(b) ? ' <span class="class-badge">' + t("anTypeClass") + '</span>' : '') + '</div>' +
+    '<div class="part-time">' + fmtTimeFa(b.start) + ' – ' + fmtTimeFa(b.end) + ' · ' + esc(subjName(b.subject)) + '</div>' +
+    (bookLine ? '<div class="part-book-line">' + bookLine + '</div>' : '') +
+    (why ? '<button type="button" class="why-link" title="' + esc(t("boxWhyTitle")) + '">' + esc(budgetLabelText(why)) + '</button>' : '') + '</div>' +
+    '<span class="pct">' + (acc == null ? "—" : FA_PCT(acc)) + '</span>' +
+    (sp ? '<span class="spd" title="' + esc(t("spTitle")) + '">' + speedText(sp) + '</span>' : "") +
+    (prereq == null ? "" : '<span class="prereq-pill ' + (prereq ? "ready" : "not") + '">' + esc(t(prereq ? "prereqReady" : "prereqNotReady")) + '</span>') +
+    // v1.11.95 (gap 2): the test-readiness badge — distinct from the
+    // prereq pill above (that one only judges "class watched").
+    testReadinessBadgeHtml(b) +
+    // v1.11.52 (P-8): «این باکس را عوض کن» — only on an unready test
+    // box (prerequisite chapter not watched yet).
+    (prereq === false ? '<button type="button" class="btn swap-box-btn">' + esc(t("swapBoxBtn")) + '</button>' : "") +
+    // v1.11.37 (P3-4): the calendar status is a small pill next to
+    // the title/% now, not an absolute box above the card — so the
+    // card's top padding goes back to 10px (see styles.css).
+    connStatusBoxHtml(b) + calAddToCalBtnHtml(b);
+}
+function partCardCompactHtml(b) {
+  const joinLink = boxClassLink(b);
+  const joinVisible = !!(joinLink && classJoinVisible(b));
+  return '<span class="tm-actual">' + actualVsHtml(b) + sessionClockHtml(b) +
+    (state.activeTimer && state.activeTimer.boxId === b.id ? ' · <span class="tm-live" data-tm-live="' + esc(b.id) + '">' + fmtClock(timerLiveSecondsForBox(b.id)) + '</span>' : '') + '</span>' +
+    (joinVisible ? '<a class="btn btn-primary class-join-btn" href="' + esc(joinLink) + '" target="_blank" rel="noopener">' + esc(t("classJoinBtn")) + '</a>' : '') +
+    (state.activeTimer && state.activeTimer.boxId === b.id
+      ? (state.activeTimer.status === "running"
+        ? '<button class="btn tm-pause">' + t("tmPause") + '</button><button class="btn tm-stop">' + t("tmStop") + '</button>'
+        : '<button class="btn tm-resume">' + t("tmResume") + '</button><button class="btn tm-stop">' + t("tmStop") + '</button>')
+      : '<button class="btn btn-primary tm-start">' + t("tmStart") + '</button>') +
+    '<button class="btn details-btn">' + (BOX_DETAILS_OPEN.has(b.id) ? t("detailsHide") : t("detailsBtn")) + '</button>';
+}
+function partCardDetailsHtml(b, idx) {
+  const tr = testOf(b);
+  const progPct = b.tests_total ? Math.min(100, Math.round((tr.completed || 0) / b.tests_total * 100)) : (isDone(b) ? 100 : 0);
   const doneTests = isDone(b);
   const testsEditing = TESTS_EDIT_OPEN.has(b.id);
   const testsSummaryTxt = (b.tests_total || 0) > 0
     ? t("boxTestsSummaryTotal", { done: FA(tr.completed), correct: FA(tr.correct), total: FA(b.tests_total) })
     : t("boxTestsSummary", { done: FA(tr.completed), correct: FA(tr.correct) });
-  // v1.11.63 (Batch 4, م-۷): a live-class box with a user-entered link
-  // shows «ورود به کلاس» from 15 minutes before its start until it
-  // ends (today only — a future day's box never matches today's clock).
-  const joinLink = boxClassLink(b);
-  const joinVisible = !!(joinLink && classJoinVisible(b));
-  // v1.11.94 rollout (Stitch D4 queue rows): a test box shows its
-  // source book + chapter + known total inline, under the time line
-  // (the dashboard queue already does this — dqBookTests). The
-  // chapter comes from the first manual book-section link
-  // (boxBookLinks); the budget-topic link is NOT used here (it is a
-  // different link — see the note on linkedTopicIdCached).
-  const bookLine = boxBookLineHtml(b);
-  // v1.11.4: three tight rows only (was seven stacked rows, ~380px live).
-  // Row 1: tick + title/time + accuracy. Row 2: test inputs + progress.
-  // Row 3: timer + book links + edit/delete. Every input/button keeps
-  // its class, so all listeners below attach exactly as before.
-  div.innerHTML =
-    '<div class="part-top">' +
-      '<input type="checkbox" ' + (isDone(b) ? "checked" : "") + ' aria-label="' + t("fDone") + '">' +
-      '<div style="flex:1;min-width:0"><div class="part-title">' + t("partWord") + FA(idx + 1) + ' — ' + esc(b.title) +
-      (boxIsClass(b) ? ' <span class="class-badge">' + t("anTypeClass") + '</span>' : '') + '</div>' +
-      '<div class="part-time">' + fmtTimeFa(b.start) + ' – ' + fmtTimeFa(b.end) + ' · ' + esc(subjName(b.subject)) + '</div>' +
-      (bookLine ? '<div class="part-book-line">' + bookLine + '</div>' : '') +
-      (why ? '<button type="button" class="why-link" title="' + esc(t("boxWhyTitle")) + '">' + esc(budgetLabelText(why)) + '</button>' : '') + '</div>' +
-      '<span class="pct">' + (acc == null ? "—" : FA_PCT(acc)) + '</span>' +
-      (sp ? '<span class="spd" title="' + esc(t("spTitle")) + '">' + speedText(sp) + '</span>' : "") +
-      (prereq == null ? "" : '<span class="prereq-pill ' + (prereq ? "ready" : "not") + '">' + esc(t(prereq ? "prereqReady" : "prereqNotReady")) + '</span>') +
-      // v1.11.52 (P-8): «این باکس را عوض کن» — only on an unready test
-      // box (prerequisite chapter not watched yet).
-      (prereq === false ? '<button type="button" class="btn swap-box-btn">' + esc(t("swapBoxBtn")) + '</button>' : "") +
-      // v1.11.37 (P3-4): the calendar status is a small pill next to
-      // the title/% now, not an absolute box above the card — so the
-      // card's top padding goes back to 10px (see styles.css).
-      connStatusBoxHtml(b) + calAddToCalBtnHtml(b) +
-    '</div>' +
-    // v1.11.32 (P2-3): two-mode card. Compact by default — tick,
-    // title, time, %, timer button + «جزئیات». The three test fields
-    // and the manual real/useful inputs live behind «جزئیات», in the
-    // .timer-row below (kept with that class so the v1.11.4 layout
-    // checks still find the actions + link row inside it).
-    '<div class="part-compact">' +
-      '<span class="tm-actual">' + actualVsHtml(b) + sessionClockHtml(b) +
-      (state.activeTimer && state.activeTimer.boxId === b.id ? ' · <span class="tm-live" data-tm-live="' + esc(b.id) + '">' + fmtClock(timerLiveSecondsForBox(b.id)) + '</span>' : '') + '</span>' +
-      (joinVisible ? '<a class="btn btn-primary class-join-btn" href="' + esc(joinLink) + '" target="_blank" rel="noopener">' + esc(t("classJoinBtn")) + '</a>' : '') +
-      (state.activeTimer && state.activeTimer.boxId === b.id
-        ? (state.activeTimer.status === "running"
-          ? '<button class="btn tm-pause">' + t("tmPause") + '</button><button class="btn tm-stop">' + t("tmStop") + '</button>'
-          : '<button class="btn tm-resume">' + t("tmResume") + '</button><button class="btn tm-stop">' + t("tmStop") + '</button>')
-        : '<button class="btn btn-primary tm-start">' + t("tmStart") + '</button>') +
-      '<button class="btn details-btn">' + (BOX_DETAILS_OPEN.has(b.id) ? t("detailsHide") : t("detailsBtn")) + '</button>' +
-    '</div>' +
-    '<div class="timer-row part-details' + (BOX_DETAILS_OPEN.has(b.id) ? "" : " hidden") + '">' +
-    '<div class="tests-label">' + t("testsPractice") + '</div>' +
+  return '<div class="tests-label">' + t("testsPractice") + '</div>' +
     (doneTests
       ? '<div class="tests-summary' + (testsEditing ? " hidden" : "") + '"><span>' + esc(testsSummaryTxt) + '</span>' +
         '<button type="button" class="btn tests-edit-btn">' + esc(t("editBtn")) + '</button></div>'
@@ -4112,19 +4192,10 @@ function partCard(b, idx) {
         '<button class="edit-btn">' + t("editBtn") + '</button>' +
         '<button class="del-btn">' + t("delBtn") + '</button>' +
         boxMenuBtnHtml() +
-      '</span>' +
-    '</div>' +
-    // v1.11.31 (P1-6): the "how useful was this session?" row, shown
-    // only while a timer-stop prompt is pending for this box.
-    usefulPromptHtml(b);
-  wireUsefulPrompt(div, b);
-  // v1.11.35 (P2-11): the error-notebook prompt lives in the details
-  // row (opened automatically when the prompt is set in saveBoxTests).
-  const promptSlot = document.createElement("div");
-  promptSlot.className = "errnb-prompt-slot";
-  div.querySelector(".part-details").appendChild(promptSlot);
-  wireErrNbPrompt(promptSlot, b);
-  div.querySelector('input[type="checkbox"]').addEventListener("change", (e) => {
+      '</span>';
+}
+function wirePartCardTop(root, b) {
+  root.querySelector('input[type="checkbox"]').addEventListener("change", (e) => {
     const wasDone = isDone(b);
     // v1.11.76 (audit #4, U-403): the tick re-renders the whole list,
     // so a keyboard user's focus fell to <body> after every tick.
@@ -4146,37 +4217,62 @@ function partCard(b, idx) {
     // list — without this, focus fell to <body> after every tick.
     if (hadFocus) refocusAfterTick(b, movedNext);
   });
+  const why = budgetLinkForBox(b);
+  const whyBtn = root.querySelector(".why-link");
+  if (whyBtn && why) whyBtn.addEventListener("click", (e) => { e.stopPropagation(); openExamDetail(why.exam.id); });
+  const swapBtn = root.querySelector(".swap-box-btn");
+  if (swapBtn) swapBtn.addEventListener("click", () => suggestBoxSwap(b));
+}
+function wirePartCardCompact(root, b, detailsEl) {
+  // v1.11.32 (P2-3): the «جزئیات» toggle only flips this card's
+  // details row — no re-render, no scroll loss.
+  const det = detailsEl || root.querySelector(".part-details");
+  root.querySelector(".details-btn").addEventListener("click", (e) => {
+    const open = det.classList.contains("hidden");
+    if (open) BOX_DETAILS_OPEN.add(b.id); else BOX_DETAILS_OPEN.delete(b.id);
+    det.classList.toggle("hidden", !open);
+    e.target.textContent = open ? t("detailsHide") : t("detailsBtn");
+  });
+  const tmStartBtn = root.querySelector(".tm-start");
+  if (tmStartBtn) tmStartBtn.addEventListener("click", () => timerStart(b.id));
+  const tmPauseBtn = root.querySelector(".tm-pause");
+  if (tmPauseBtn) tmPauseBtn.addEventListener("click", timerPause);
+  const tmResumeBtn = root.querySelector(".tm-resume");
+  if (tmResumeBtn) tmResumeBtn.addEventListener("click", timerResume);
+  const tmStopBtn = root.querySelector(".tm-stop");
+  if (tmStopBtn) tmStopBtn.addEventListener("click", timerStop);
+}
+function wirePartCardDetails(root, b) {
   // v1.11.32 (P2-5a): the three one-line fields + one «ذخیره» button —
   // every change and the button apply all three together (saveBoxTests),
-  // so the numbers are never half-saved. (P2-3): the «جزئیات» toggle
-  // only flips this card's details row — no re-render, no scroll loss.
+  // so the numbers are never half-saved.
   const saveTests = () => saveBoxTests(b,
-    div.querySelector(".t-completed").value,
-    div.querySelector(".t-correct").value,
-    div.querySelector(".t-total").value);
-  div.querySelector(".t-completed").addEventListener("change", saveTests);
-  div.querySelector(".t-correct").addEventListener("change", saveTests);
-  div.querySelector(".t-total").addEventListener("change", saveTests);
-  div.querySelector(".t-save").addEventListener("click", saveTests);
+    root.querySelector(".t-completed").value,
+    root.querySelector(".t-correct").value,
+    root.querySelector(".t-total").value);
+  root.querySelector(".t-completed").addEventListener("change", saveTests);
+  root.querySelector(".t-correct").addEventListener("change", saveTests);
+  root.querySelector(".t-total").addEventListener("change", saveTests);
+  root.querySelector(".t-save").addEventListener("click", saveTests);
   // v1.11.63 (Batch 4, ب-۱۰): the summary line's «ویرایش» reopens the
   // fields in place (no re-render, no scroll loss); «بستن» collapses
   // them back to the summary.
-  const testsEditBtn = div.querySelector(".tests-edit-btn");
+  const testsEditBtn = root.querySelector(".tests-edit-btn");
   if (testsEditBtn) testsEditBtn.addEventListener("click", () => {
     TESTS_EDIT_OPEN.add(b.id);
-    const sum = div.querySelector(".tests-summary");
-    const row = div.querySelector(".tests-row");
-    const quick = div.querySelector(".tests-quick");
+    const sum = root.querySelector(".tests-summary");
+    const row = root.querySelector(".tests-row");
+    const quick = root.querySelector(".tests-quick");
     if (sum) sum.classList.add("hidden");
     if (row) row.classList.remove("hidden");
     if (quick) quick.classList.remove("hidden");
   });
-  const testsHideBtn = div.querySelector(".tests-hide-btn");
+  const testsHideBtn = root.querySelector(".tests-hide-btn");
   if (testsHideBtn) testsHideBtn.addEventListener("click", () => {
     TESTS_EDIT_OPEN.delete(b.id);
-    const sum = div.querySelector(".tests-summary");
-    const row = div.querySelector(".tests-row");
-    const quick = div.querySelector(".tests-quick");
+    const sum = root.querySelector(".tests-summary");
+    const row = root.querySelector(".tests-row");
+    const quick = root.querySelector(".tests-quick");
     if (sum) sum.classList.remove("hidden");
     if (row) row.classList.add("hidden");
     if (quick) quick.classList.add("hidden");
@@ -4185,49 +4281,34 @@ function partCard(b, idx) {
   // typing field — +/− next to «انجام‌شده», «همه درست» / «نیمی درست»
   // as one-click fills. The typing field stays; the stepper is only
   // the faster path. Every step saves through saveTests (same clamps).
-  const stepNum = (sel) => { const el = div.querySelector(sel); return el ? (parseInt(el.value, 10) || 0) : 0; };
-  const stepMinus = div.querySelector(".step-minus");
+  const stepNum = (sel) => { const el = root.querySelector(sel); return el ? (parseInt(el.value, 10) || 0) : 0; };
+  const stepMinus = root.querySelector(".step-minus");
   if (stepMinus) stepMinus.addEventListener("click", () => {
-    const inp = div.querySelector(".t-completed");
+    const inp = root.querySelector(".t-completed");
     inp.value = Math.max(0, stepNum(".t-completed") - 1);
     saveTests();
   });
-  const stepPlus = div.querySelector(".step-plus");
+  const stepPlus = root.querySelector(".step-plus");
   if (stepPlus) stepPlus.addEventListener("click", () => {
-    const inp = div.querySelector(".t-completed");
+    const inp = root.querySelector(".t-completed");
     inp.value = stepNum(".t-completed") + 1;
     saveTests();
   });
-  const stepAll = div.querySelector(".step-all-correct");
+  const stepAll = root.querySelector(".step-all-correct");
   if (stepAll) stepAll.addEventListener("click", () => {
     const total = stepNum(".t-total");
-    const comp = div.querySelector(".t-completed");
-    const corr = div.querySelector(".t-correct");
+    const comp = root.querySelector(".t-completed");
+    const corr = root.querySelector(".t-correct");
     if (total > 0) comp.value = total;
     corr.value = comp.value;
     saveTests();
   });
-  const stepHalf = div.querySelector(".step-half-correct");
+  const stepHalf = root.querySelector(".step-half-correct");
   if (stepHalf) stepHalf.addEventListener("click", () => {
-    const corr = div.querySelector(".t-correct");
+    const corr = root.querySelector(".t-correct");
     corr.value = Math.round(stepNum(".t-completed") / 2);
     saveTests();
   });
-  div.querySelector(".details-btn").addEventListener("click", (e) => {
-    const det = div.querySelector(".part-details");
-    const open = det.classList.contains("hidden");
-    if (open) BOX_DETAILS_OPEN.add(b.id); else BOX_DETAILS_OPEN.delete(b.id);
-    det.classList.toggle("hidden", !open);
-    e.target.textContent = open ? t("detailsHide") : t("detailsBtn");
-  });
-  const tmStartBtn = div.querySelector(".tm-start");
-  if (tmStartBtn) tmStartBtn.addEventListener("click", () => timerStart(b.id));
-  const tmPauseBtn = div.querySelector(".tm-pause");
-  if (tmPauseBtn) tmPauseBtn.addEventListener("click", timerPause);
-  const tmResumeBtn = div.querySelector(".tm-resume");
-  if (tmResumeBtn) tmResumeBtn.addEventListener("click", timerResume);
-  const tmStopBtn = div.querySelector(".tm-stop");
-  if (tmStopBtn) tmStopBtn.addEventListener("click", timerStop);
   // v1.11.78: two-click SET — the card input REPLACES the box's time.
   // v1.11.82 (UI-audit batch 3, L02): the first click on an EMPTY
   // input is a no-op for storage — it only primes the rebuilt input
@@ -4242,22 +4323,22 @@ function partCard(b, idx) {
   // the target deterministic there too).
   const primeEmptyInput = (sel) => {
     const scopeSel = currentTab === "today" ? "#todayBoxes" : (currentTab === "program" ? "#calDayBoxes" : "");
-    const root = scopeSel ? document.querySelector(scopeSel) : document;
-    const cands = Array.from((root || document).querySelectorAll('[data-box-id="' + b.id + '"] ' + sel));
+    const root2 = scopeSel ? document.querySelector(scopeSel) : document;
+    const cands = Array.from((root2 || document).querySelectorAll('[data-box-id="' + b.id + '"] ' + sel));
     const fresh = cands.find(el => el.offsetParent !== null) || cands[0];
     if (fresh) { fresh.value = "0"; fresh.focus(); }
   };
-  div.querySelector(".tm-add").addEventListener("click", () => {
-    const inp = div.querySelector(".tm-mins");
+  root.querySelector(".tm-add").addEventListener("click", () => {
+    const inp = root.querySelector(".tm-mins");
     if (!inp || inp.value.trim() === "") { primeEmptyInput(".tm-mins"); return; }
     timerAddManual(b.id, inp.value);
   });
-  div.querySelector(".tm-add-useful").addEventListener("click", () => {
-    const inp = div.querySelector(".tm-useful-mins");
+  root.querySelector(".tm-add-useful").addEventListener("click", () => {
+    const inp = root.querySelector(".tm-useful-mins");
     if (!inp || inp.value.trim() === "") { primeEmptyInput(".tm-useful-mins"); return; }
     timerAddUseful(b.id, inp.value);
   });
-  wireOwnerLinkRow(div, "box:" + b.id,
+  wireOwnerLinkRow(root, "box:" + b.id,
     () => boxBookLinks(b.id),
     (entries) => {
       state.boxBookLinks = state.boxBookLinks || {};
@@ -4266,16 +4347,53 @@ function partCard(b, idx) {
     });
   // v1.11.37 (P3-5): the budget-topic link is edited in the box edit
   // modal (the topic select lives there) — the row's «تغییر» opens it.
-  const topicEditBtn = div.querySelector("[data-action='edit-topic']");
+  const topicEditBtn = root.querySelector("[data-action='edit-topic']");
   if (topicEditBtn) topicEditBtn.addEventListener("click", (e) => { e.stopPropagation(); openEditBox(b); });
-  const whyBtn = div.querySelector(".why-link");
-  if (whyBtn && why) whyBtn.addEventListener("click", (e) => { e.stopPropagation(); openExamDetail(why.exam.id); });
-  div.querySelector(".part-actions .edit-btn").addEventListener("click", () => openEditBox(b));
-  wireBoxMenuBtn(div.querySelector(".menu-btn"), b);
-  div.querySelector(".del-btn").addEventListener("click", () => deleteBoxById(b));
-  // v1.11.52 (P-8): «جایگزین پیشنهاد بده» on an unready test box.
-  const swapBtn = div.querySelector(".swap-box-btn");
-  if (swapBtn) swapBtn.addEventListener("click", () => suggestBoxSwap(b));
+  root.querySelector(".part-actions .edit-btn").addEventListener("click", () => openEditBox(b));
+  wireBoxMenuBtn(root.querySelector(".menu-btn"), b);
+  root.querySelector(".del-btn").addEventListener("click", () => deleteBoxById(b));
+}
+function wirePartCardPrompts(root, b) {
+  wireUsefulPrompt(root, b);
+  // v1.11.35 (P2-11): the error-notebook prompt lives in the details
+  // row (opened automatically when the prompt is set in saveBoxTests).
+  const promptSlot = document.createElement("div");
+  promptSlot.className = "errnb-prompt-slot";
+  root.querySelector(".part-details").appendChild(promptSlot);
+  wireErrNbPrompt(promptSlot, b);
+}
+function partCard(b, idx) {
+  // v1.11.95: the per-row values (accuracy, speed, prereq, budget
+  // link, book line, test counts, class-join link) are computed inside
+  // the shared builders above — the card body below only assembles
+  // them, so this output is unchanged from 1.11.94.
+  const div = document.createElement("div");
+  div.className = "part " + colorClass(b.subject) + (isDone(b) ? " done" : "") + (boxConnected(b) ? "" : " has-cal-add");
+  div.dataset.boxId = b.id;
+  const collapsed = partCardCollapsed(div, b, idx);
+  if (collapsed) return collapsed;
+  // v1.11.4: three tight rows only (was seven stacked rows, ~380px live).
+  // Row 1: tick + title/time + accuracy. Row 2: test inputs + progress.
+  // Row 3: timer + book links + edit/delete. Every input/button keeps
+  // its class, so all listeners below attach exactly as before.
+  // v1.11.95: the three rows are built by the shared builders above
+  // (the Today table reuses them), so this output is unchanged.
+  div.innerHTML =
+    '<div class="part-top">' + partCardTopHtml(b, idx) + '</div>' +
+    // v1.11.32 (P2-3): two-mode card. Compact by default — tick,
+    // title, time, %, timer button + «جزئیات». The three test fields
+    // and the manual real/useful inputs live behind «جزئیات», in the
+    // .timer-row below (kept with that class so the v1.11.4 layout
+    // checks still find the actions + link row inside it).
+    '<div class="part-compact">' + partCardCompactHtml(b) + '</div>' +
+    '<div class="timer-row part-details' + (BOX_DETAILS_OPEN.has(b.id) ? "" : " hidden") + '">' + partCardDetailsHtml(b, idx) + '</div>' +
+    // v1.11.31 (P1-6): the "how useful was this session?" row, shown
+    // only while a timer-stop prompt is pending for this box.
+    usefulPromptHtml(b);
+  wirePartCardTop(div, b);
+  wirePartCardCompact(div, b, div.querySelector(".part-details"));
+  wirePartCardDetails(div, b);
+  wirePartCardPrompts(div, b);
   return div;
 }
 
@@ -5187,6 +5305,60 @@ function renderStartDayCard() {
 // Order on the tab: now/next bar, hero (date + tests + actual/useful
 // + progress), day summary card, today's boxes (+ SR-due above them,
 // «بستن روز» at the bottom).
+// ---- Today table (v1.11.95, Audit UI 1204 gap 1) ----
+// Stitch's 5-column table replaces the card list on Today: title &
+// subject | time span | real / useful | status | box timer. Every
+// card function is preserved in the row — the tick, edit, done tick,
+// real/useful logging and book linking live in the details row
+// (colspan 5) built by the shared partCard builders. Done boxes are
+// normal rows (the row IS the compact form — partCardCollapsed is a
+// card-only compacting and is not used here). Both rows carry
+// data-box-id so the shared wiring (primeEmptyInput, focus restore)
+// finds the details inputs exactly as it found the card's.
+function todayTableRow(b, idx) {
+  const st = todayBoxStatus(b);
+  const typeLbl = todayTypeLabel(b);
+  const bookLine = boxBookLineHtml(b);
+  const why = budgetLinkForBox(b);
+  const prereq = testBoxReady(b);
+  const tr = document.createElement("tr");
+  tr.className = "td-row" + (isDone(b) ? " td-row-done" : "") + (st.key === "active" ? " td-row-active" : "");
+  tr.dataset.boxId = b.id;
+  const active = state.activeTimer && state.activeTimer.boxId === b.id;
+  tr.innerHTML =
+    '<td class="td-c-title"><div class="td-title-wrap">' +
+      '<input type="checkbox" ' + (isDone(b) ? "checked" : "") + ' aria-label="' + t("fDone") + '">' +
+      '<div style="flex:1;min-width:0"><div class="part-title">' + t("partWord") + FA(idx + 1) + ' — ' + esc(b.title) +
+      (boxIsClass(b) ? ' <span class="class-badge">' + t("anTypeClass") + '</span>' : '') + '</div>' +
+      '<div class="part-time">' + esc(subjName(b.subject)) + (typeLbl ? ' · ' + esc(typeLbl) : '') + '</div>' +
+      (bookLine ? '<div class="part-book-line">' + bookLine + '</div>' : '') +
+      (why ? '<button type="button" class="why-link" title="' + esc(t("boxWhyTitle")) + '">' + esc(budgetLabelText(why)) + '</button>' : '') +
+      testReadinessBadgeHtml(b) +
+      (prereq == null ? "" : '<span class="prereq-pill ' + (prereq ? "ready" : "not") + '">' + esc(t(prereq ? "prereqReady" : "prereqNotReady")) + '</span>') +
+      (prereq === false ? '<button type="button" class="btn swap-box-btn">' + esc(t("swapBoxBtn")) + '</button>' : "") +
+      '</div></div></td>' +
+    '<td class="td-c-time"><span class="td-time">' + esc(fmtTimeFa(b.start)) + ' – ' + esc(fmtTimeFa(b.end)) + '</span></td>' +
+    '<td class="td-c-times">' + todayRecordedTimesHtml(b) + '</td>' +
+    '<td class="td-c-status"><span class="sf-pill ' + st.cls + '">' + esc(st.label) + '</span></td>' +
+    '<td class="td-c-timer">' +
+      (active ? '<span class="tm-live" data-tm-live="' + esc(b.id) + '">' + fmtClock(timerLiveSecondsForBox(b.id)) + '</span>' : '') +
+      (active
+        ? (state.activeTimer.status === "running"
+          ? '<button class="btn tm-pause">' + t("tmPause") + '</button><button class="btn tm-stop">' + t("tmStop") + '</button>'
+          : '<button class="btn tm-resume">' + t("tmResume") + '</button><button class="btn tm-stop">' + t("tmStop") + '</button>')
+        : '<button class="btn btn-primary tm-start">' + t("tmStart") + '</button>') +
+      '<button class="btn details-btn">' + (BOX_DETAILS_OPEN.has(b.id) ? t("detailsHide") : t("detailsBtn")) + '</button>' +
+    '</td>';
+  const det = document.createElement("tr");
+  det.className = "td-details-row" + (BOX_DETAILS_OPEN.has(b.id) ? "" : " hidden");
+  det.dataset.boxId = b.id;
+  det.innerHTML = '<td colspan="5"><div class="timer-row part-details">' + partCardDetailsHtml(b, idx) + '</div>' + usefulPromptHtml(b) + '</td>';
+  wirePartCardTop(tr, b);
+  wirePartCardCompact(tr, b, det);
+  wirePartCardDetails(det, b);
+  wirePartCardPrompts(det, b);
+  return [tr, det];
+}
 function renderToday() {
   refreshStartCurrentButtons(); // v1.11.55 (UX-1): Today primary label
   const boxes = allBoxes();
@@ -5265,16 +5437,20 @@ function renderToday() {
     return;
   }
   el.appendChild(dayTickEl(TODAY));
-  // v1.11.50 (Part 1): ALL of today's boxes from the start — no
-  // «show more», no count-limited collapsing (the old collapse call
-  // on this list is gone). The list scrolls
-  // INSIDE the box (#todayBoxes.today-scroll in styles.css): fixed
-  // height cap, sticky day-tick header, themed scrollbar. One bad box
-  // must not kill the whole list: skip it (logged) and render the
-  // rest, so one task's edit can never corrupt the others.
+  // v1.11.95 (Audit UI 1204 gap 1): the Today list is Stitch's
+  // 5-column table, not cards — one row per box, details in a
+  // colspan row below it. One bad box must not kill the whole list:
+  // skip it (logged) and render the rest, so one task's edit can
+  // never corrupt the others.
+  const table = document.createElement("table");
+  table.className = "td-table";
+  table.innerHTML = '<thead><tr><th>' + esc(t("tdColTitle")) + '</th><th>' + esc(t("tdColTime")) + '</th><th>' + esc(t("tdColRealUseful")) + '</th><th>' + esc(t("tdColStatus")) + '</th><th>' + esc(t("tdColTimer")) + '</th></tr></thead>';
+  const tbody = document.createElement("tbody");
+  table.appendChild(tbody);
+  el.appendChild(table);
   todayFilterList(todayList).forEach((b, i) => {
-    try { el.appendChild(partCard(b, i)); }
-    catch (e) { console.error("partCard failed for box", b && b.id, e); }
+    try { const rows = todayTableRow(b, i); tbody.appendChild(rows[0]); tbody.appendChild(rows[1]); }
+    catch (e) { console.error("todayTableRow failed for box", b && b.id, e); }
   });
   // v1.11.79 (UI audit, L01): «بستن روز» moved out of the 560px inner
   // scroll list into the tab header (next to «تمرکز امروز») — always
@@ -6009,18 +6185,28 @@ function renderNowNext() {
   if (btn) btn.addEventListener("click", () => timerStart(btn.getAttribute("data-nn-timer")));
 }
 
-// v1.11.94 (Stitch D4): the topbar now/next pill — «اکنون: شیمی آلی •
+// v1.11.94 (Stitch D4): the topbar now/next pill — «الان: شیمی آلی •
 // بعدی: تست حسابان» from the real nowBoxInfo(); hidden when there is
 // no current or next box. Click jumps to Today.
+// v1.11.95 (Audit UI 1204 gap 4): Stitch's pill is SHORT labels, not
+// full box titles — the full titles overflowed the 420px pill
+// (scrollWidth 723 vs clientWidth 418). Each title is truncated to
+// 16 chars (+ «…»); the full text stays on the hover title.
 function updateTopNowNext(info) {
   const pill = document.getElementById("topNowNext");
   const txt = document.getElementById("topNowNextText");
   if (!pill || !txt) return;
-  if (!info.cur && !info.next) { pill.hidden = true; txt.textContent = ""; return; }
+  if (!info.cur && !info.next) { pill.hidden = true; txt.textContent = ""; pill.title = ""; return; }
+  const short = (s, n) => { s = String(s || ""); return s.length > n ? s.slice(0, n) + "…" : s; };
   const parts = [];
   if (info.cur) parts.push(t("nnNow") + " " + (info.cur.title || ""));
   if (info.next) parts.push(t("nnNext") + " " + (info.next.title || ""));
-  txt.textContent = parts.join(" • ");
+  const full = parts.join(" • ");
+  const shortParts = [];
+  if (info.cur) shortParts.push(t("nnNow") + " " + short(info.cur.title, 16));
+  if (info.next) shortParts.push(t("nnNext") + " " + short(info.next.title, 16));
+  txt.textContent = shortParts.join(" • ");
+  pill.title = full;
   pill.hidden = false;
   if (!pill.dataset.wired) {
     pill.dataset.wired = "1";
@@ -6538,6 +6724,15 @@ function bookTopicRow(tp) {
       ? '<div class="bt-trend muted">' + esc(t("bkBoxTestsExcluded", { n: FA(s.boxSolved) })) + '</div>' : '') +
     (tr ? '<div class="bt-trend">' + esc(t("tlTitle")) + ': ' + esc(t("tlFirst")) + ' ' + FA_PCT(tr.first * 100) + ' · ' + esc(t("tlLast")) + ' ' + FA_PCT(tr.last * 100) + ' · ' + esc(t(tr.dir === "improving" ? "tlImproving" : tr.dir === "declining" ? "tlDeclining" : "tlStable")) + '</div>'
         : (trHasLog ? '<div class="bt-trend muted">' + esc(t("tlNoData")) + '</div>' : '')) +
+    // v1.11.95 (Audit UI 1204 gap 6): the test-model picker lives
+    // OUTSIDE the closed «ویرایش و جزئیات» disclosure — always visible
+    // on the section page, so a save (which rebuilds the row with the
+    // disclosure closed) can never hide it again. Same select, same
+    // wiring below (row.querySelector(".bt-model")).
+    '<div class="bt-model-row"><label>' + t("tbModelLabel") + ' <select class="bt-model">' +
+      '<option value="">' + esc(t("tbModelNone")) + '</option>' +
+      TB_MODELS.map(m => '<option value="' + m + '"' + (tp.testModel === m ? " selected" : "") + '>' + esc(t(TB_MODEL_KEY[m])) + '</option>').join("") +
+      '</select></label></div>' +
     '<details class="bt-edit-details"><summary>' + t("editDetails") + '</summary><div class="bt-edit">' +
     '<label>' + t("totalTestsInput") + ' <input type="number" min="0" class="bt-total" value="' + s.total + '"></label>' +
     '<label>' + t("manualSolvedInput") + ' <input type="number" min="0" class="bt-manual" value="' + (tp.manual_solved || 0) + '"></label>' +
@@ -6545,13 +6740,6 @@ function bookTopicRow(tp) {
     '<label>' + t("manualWrongInput") + ' <input type="number" min="0" class="bt-manual-w" value="' + (tp.manual_wrong || 0) + '"></label>' +
     '<label>' + t("masteryLabel") + ' <select class="bt-mastery">' + masteryOptions(tp.mastery || "") + '</select></label>' +
     '<label>' + t("statusLabel") + ' <select class="bt-status">' + statusOptions(tp.status || "") + '</select></label>' +
-    // v1.11.94 rollout (Stitch D4): the section's test model — an
-    // optional additive field (tp.testModel), saved through the
-    // existing saveTestbook() path. No model = «بدون مدل».
-    '<label>' + t("tbModelLabel") + ' <select class="bt-model">' +
-      '<option value="">' + esc(t("tbModelNone")) + '</option>' +
-      TB_MODELS.map(m => '<option value="' + m + '"' + (tp.testModel === m ? " selected" : "") + '>' + esc(t(TB_MODEL_KEY[m])) + '</option>').join("") +
-      '</select></label>' +
     // v1.11.85 (Audit UI Batch 6, L18): no note input for Ansari
     // sections — the generic note field is hidden there (input only;
     // tp.note is never deleted or purged).
@@ -6610,8 +6798,9 @@ function bookTopicRow(tp) {
   row.querySelector(".bt-status").addEventListener("change", (e) => {
     tp.status = e.target.value; saveTestbook(); renderAll();
   });
-  // v1.11.94 rollout: the test-model picker (see the .bt-model
-  // select above) — additive field, same save path as mastery.
+  // v1.11.94 rollout: the test-model picker — additive field, same
+  // save path as mastery. v1.11.95 (gap 6): the select now lives in
+  // the always-visible .bt-model-row above, not in the disclosure.
   row.querySelector(".bt-model").addEventListener("change", (e) => {
     if (e.target.value) tp.testModel = e.target.value; else delete tp.testModel;
     saveTestbook(); renderAll();
@@ -6903,9 +7092,10 @@ function tbPrefillAssignment(found) {
 // progress + accuracy — click switches the drill-down. The Stitch
 // screen shows only 3 books; the app keeps all 5 by design.
 function renderTbRail() {
-  const rail = document.getElementById("tbRail");
-  if (!rail) return;
-  rail.innerHTML = (TESTBOOK.books || []).map(book => {
+  // v1.11.95 (Audit UI 1204 gap 5): the rail renders into BOTH the
+  // drill-down (#tbRail) and the landing (#tbRailLanding) — same rows,
+  // same handlers — so the 5-book rail is stable across the tab.
+  const html = (TESTBOOK.books || []).map(book => {
     const st = bookStats(book);
     const a = bookAcc(book);
     const on = bookNav.bookId === book.id;
@@ -6916,11 +7106,16 @@ function renderTbRail() {
       (a.acc == null ? '' : ' · ' + esc(t("bkAccLabel")) + ' ' + FA_PCT(a.acc)) + '</span>' +
       '<span class="progress"><span style="width:' + (st.pct == null ? 0 : st.pct) + '%"></span></span></button>';
   }).join("");
-  rail.querySelectorAll(".tb-rail-row").forEach(r => r.addEventListener("click", () => {
-    openBookId = r.getAttribute("data-book");
-    bookNav = { bookId: r.getAttribute("data-book"), chapterId: null, topicId: null };
-    renderAll();
-  }));
+  ["tbRail", "tbRailLanding"].forEach(id => {
+    const rail = document.getElementById(id);
+    if (!rail) return;
+    rail.innerHTML = html;
+    rail.querySelectorAll(".tb-rail-row").forEach(r => r.addEventListener("click", () => {
+      openBookId = r.getAttribute("data-book");
+      bookNav = { bookId: r.getAttribute("data-book"), chapterId: null, topicId: null };
+      renderAll();
+    }));
+  });
 }
 function renderBookChapters(book) {
   document.getElementById("bookTitle").textContent = t("bookPrefix") + bookName(book);
@@ -7331,6 +7526,7 @@ function renderTestbookMeter() {
 // ---- Test-book tab (own page) ----
 function renderTestbookTab() {
   renderTestbookMeter();
+  renderTbRail(); // v1.11.95 (gap 5): the landing rail too, not only after opening a book
   const bc = document.getElementById("bookCardsTb");
   if (!bc) return;
   bc.innerHTML = "";
@@ -7892,14 +8088,21 @@ function renderProgWeek() {
     const iso = addDays(sat, i);
     const isToday = iso === TODAY;
     const isExam = examDays.has(iso);
+    // v1.11.95 (Audit UI 1204 gap 20): the header also shows the
+    // day's total planned hours (fmtDurShort, like the month cell) —
+    // only on days that have boxes, like the month cell.
+    const dayMins = (byDay[iso] || []).reduce((s, b) => s + minutesBetween(b.start || "00:00", b.end || "00:00"), 0);
     html += '<div class="wk-head' + (isToday ? " today" : "") + (isExam ? " exam-day" : "") + '">' +
       esc(dows[i]) + ' ' + FA(gregToJalali(iso).day) +
-      '<span class="wk-head-sub">' + esc(isToday ? t("calToday") : isExam ? t("progExamDay") : gregToJalali(iso).text) + '</span></div>';
+      '<span class="wk-head-sub">' + esc(isToday ? t("calToday") : isExam ? t("progExamDay") : gregToJalali(iso).text) + '</span>' +
+      (dayMins ? '<span class="wk-head-total">' + fmtDurShort(dayMins) + '</span>' : '') + '</div>';
   }
-  // Time column: the study day starts 03:30 (top 0); hour lines at
-  // every clock hour 04:00..03:00.
+  // Time column: the study day starts 03:30 (top 0); Stitch anchors
+  // only — 07:00 / 10:00 / 14:00 / 18:00 (v1.11.95, Audit UI 1204
+  // gap 20). The day columns stay absolute-positioned by study-day
+  // minutes, so no box is lost among the anchors.
   html += '<div class="wk-time-col"><span class="wk-time-lbl" style="top:0">' + faDigits("03:30") + '</span>';
-  [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 0, 1, 2, 3].forEach(h => {
+  [7, 10, 14, 18].forEach(h => {
     const top = studyDayMinutes(String(h).padStart(2, "0") + ":00") / 60 * PX_H;
     html += '<span class="wk-time-lbl" style="top:' + top + 'px">' + faDigits(String(h).padStart(2, "0") + ":00") + '</span>';
   });
@@ -7909,7 +8112,7 @@ function renderProgWeek() {
     const isToday = iso === TODAY;
     const isExam = examDays.has(iso);
     html += '<div class="wk-day-col' + (isToday ? " today" : "") + (isExam ? " exam-day" : "") + '" data-wk-day="' + iso + '">';
-    [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 0, 1, 2, 3].forEach(h => {
+    [7, 10, 14, 18].forEach(h => {
       const top = studyDayMinutes(String(h).padStart(2, "0") + ":00") / 60 * PX_H;
       html += '<span class="wk-hour-line" style="top:' + top + 'px"></span>';
     });
@@ -8315,7 +8518,7 @@ function examReadinessBySubject(ex) {
   (ex.budget || []).forEach(s => (s.chapters || []).forEach(ch =>
     (ch.topics || []).forEach(tp => {
       const r = bySubj[s.subject] = bySubj[s.subject] || { subject: s.subject, total: 0, done: 0, studying: 0, doneW: 0, totalW: 0, anyWeight: false };
-      const p = budgetTopicProgress(s.subject, tp.name, tp.subtopics, topicLinks(tp));
+      const p = budgetTopicProgress(s.subject, tp.name, tp.subtopics, topicLinks(tp), ex);
       const w = (typeof tp.questions === "number" && tp.questions > 0) ? tp.questions : 1;
       if (typeof tp.questions === "number" && tp.questions > 0) r.anyWeight = true;
       r.total++; r.totalW += w;
@@ -8324,7 +8527,10 @@ function examReadinessBySubject(ex) {
     })));
   return Object.keys(bySubj).map(k => {
     const r = bySubj[k];
-    r.pct = r.anyWeight ? Math.round(r.doneW / r.totalW * 100) : null;
+    // v1.11.95 (gap 3): same rule as examReadiness — the equal-weight
+    // share when no question count exists, never null for a subject
+    // that has topics.
+    r.pct = r.anyWeight ? Math.round(r.doneW / r.totalW * 100) : Math.round(r.done / Math.max(1, r.total) * 100);
     return r;
   });
 }
@@ -8332,7 +8538,7 @@ function examWeakestTopics(ex, n) {
   const rows = [];
   (ex.budget || []).forEach(s => (s.chapters || []).forEach(ch =>
     (ch.topics || []).forEach(tp => {
-      const p = budgetTopicProgress(s.subject, tp.name, tp.subtopics, topicLinks(tp));
+      const p = budgetTopicProgress(s.subject, tp.name, tp.subtopics, topicLinks(tp), ex);
       if (p.state === "not" || p.state === "nolink")
         rows.push({ subject: s.subject, chapter: ch.name, name: tp.name, state: p.state });
     })));
@@ -9178,15 +9384,23 @@ function clsEventCardHtml(b, mode, badge) {
     (time ? '<span class="cls-ev-time">' + esc(time) + '</span>' : "") +
     '<span class="cls-ev-st">' + esc(clsStatusText(st)) + '</span>';
   // v1.11.94 rollout (Stitch D4): per-event actions — «ورود» for a
-  // live class with a visible join link, else «تایمر» for an undone
-  // class. Done/ghost rows get no action. The delegated click in
-  // renderClsCalendar handles [data-cls-act] before the edit-modal
-  // open (a join link is a plain <a target=_blank>).
+  // live class with a stored link (always in the calendar cells — the
+  // 15-minute classJoinVisible window still gates the join link on
+  // box cards only), «لینک کلاس» for a live class with no link yet
+  // (opens the edit modal, where the link field lives), «تایمر» for
+  // an offline/watch class. Done/ghost rows get no action. The
+  // delegated click in renderClsCalendar handles [data-cls-act]
+  // before the edit-modal open (a join link is a plain <a
+  // target=_blank>).
   let actions = "";
   if (mode !== "done" && mode !== "ghost" && !isDone(b)) {
-    const link = kind === "live" ? boxClassLink(b) : null;
-    if (link && classJoinVisible(b)) {
-      actions = '<a class="cls-ev-act" data-cls-act="join" href="' + esc(link) + '" target="_blank" rel="noopener">' + esc(t("classJoinBtn")) + '</a>';
+    if (kind === "live") {
+      const link = boxClassLink(b);
+      if (link) {
+        actions = '<a class="cls-ev-act" data-cls-act="join" href="' + esc(link) + '" target="_blank" rel="noopener">' + esc(t("classJoinBtn")) + '</a>';
+      } else {
+        actions = '<button type="button" class="cls-ev-act" data-cls-act="link">' + esc(t("classLinkLabel")) + '</button>';
+      }
     } else {
       actions = '<button type="button" class="cls-ev-act" data-cls-act="timer">' + esc(t("tmStart")) + '</button>';
     }
@@ -9234,7 +9448,16 @@ function clsDayCellHtml(cell, events, kind) {
 function renderClsCalendar(el, kind, data) {
   const v = { jy: data.jy, jm: data.jm };
   const title = esc(t(kind === "prog" ? "clsCalProgTitle" : "clsCalDoneTitle"));
-  let html = '<div class="cls-cal-title-row"><h2 class="cls-cal-title">' + title + '</h2></div>' +
+  // v1.11.95 (Audit UI 1204 gap 8): the legend row above the FIRST
+  // calendar — live / offline / moved pills + the «نیازمند بررسی»
+  // definition, so 88/88 never reads as a suspicious number.
+  let html = (kind === "prog"
+    ? '<div class="cls-legend"><span class="cls-pill cls-kind-live">' + esc(t("clsKindLive")) + '</span>' +
+      '<span class="cls-pill cls-kind-offline">' + esc(t("clsKindOffline")) + '</span>' +
+      '<span class="cls-ev-moved-tag">' + esc(t("clsGhostMoved")) + '</span>' +
+      '<span class="cls-legend-note">' + esc(t("clsLegendReview")) + '</span></div>'
+    : "") +
+    '<div class="cls-cal-title-row"><h2 class="cls-cal-title">' + title + '</h2></div>' +
     '<div class="cls-cal-head">' +
     '<button type="button" class="cls-cal-nav-btn" data-cls-nav="-1" aria-label="' + esc(t("calPrevMonth")) + '">‹</button>' +
     '<span class="cls-cal-label">' + esc(calMonthLabel(v.jy, v.jm)) + '</span>' +
@@ -9282,13 +9505,19 @@ function renderClsCalendar(el, kind, data) {
     // v1.11.94 rollout: an action button inside an event card wins
     // over the card's edit-modal open. «تایمر» starts the timer (a
     // second firing is a no-op — the timer is already running for
-    // that box by then); «ورود» is a plain link, let it navigate.
+    // that box by then); «ورود» is a plain link, let it navigate;
+    // «لینک کلاس» (v1.11.95, gap 8) opens the edit modal, where the
+    // link field lives.
     const act = e.target.closest("[data-cls-act]");
     if (act) {
       if (act.getAttribute("data-cls-act") === "timer") {
         const card = act.closest("[data-box]");
         const b = card && allBoxes().find(x => x.id === card.getAttribute("data-box"));
         if (b && !(state.activeTimer && state.activeTimer.boxId === b.id)) timerStart(b.id);
+      } else if (act.getAttribute("data-cls-act") === "link") {
+        const card = act.closest("[data-box]");
+        const b = card && allBoxes().find(x => x.id === card.getAttribute("data-box"));
+        if (b) openEditBox(b);
       }
       return;
     }
@@ -9403,7 +9632,7 @@ function renderClsStats() {
     '<div class="stat-card stat-info"><div class="sc-label">' + esc(t("clsStLive")) + '</div><div class="sc-value">' + FA(live) + '</div><div class="sc-sub"></div></div>' +
     statCard(t("clsStOffline"), FA(offline), "") +
     statCard(t("clsStWatch"), FA(watch), "") +
-    '<div class="stat-card stat-warn"><div class="sc-label">' + esc(t("clsStReview")) + '</div><div class="sc-value">' + FA(review) + '</div><div class="sc-sub">' + esc(t("clsStReviewSub")) + '</div></div>';
+    '<div class="stat-card stat-warn" title="' + esc(t("clsLegendReview")) + '"><div class="sc-label">' + esc(t("clsStReview")) + '</div><div class="sc-value">' + FA(review) + '</div><div class="sc-sub">' + esc(t("clsStReviewSub")) + '</div></div>';
 }
 // v1.11.88: arrow geometry follows the layout — re-run after a
 // resize (debounced), only while the class tab is visible.
@@ -9465,11 +9694,13 @@ function remFormHtml(subj, editing) {
     '<div class="rem-form-actions"><button type="submit" class="btn btn-primary">' + esc(t("remSave")) + '</button>' +
     '<button type="button" class="btn" data-rem-cancel>' + esc(t("remCancel")) + '</button></div></form>';
 }
-function remRowHtml(r) {
+function remRowHtml(r, subjId, showSubj) {
   const dateTxt = r.date ? gregToJalali(r.date).text : t("remNoDate");
-  return '<div class="rem-row' + (r.done ? ' rem-row-done' : '') + '" data-rem-row="' + esc(r.id) + '">' +
+  const subj = subjId ? REMINDER_SUBJECTS.find(s => s.id === subjId) : null;
+  const subjLbl = (showSubj && subj) ? '<span class="rem-row-subj">' + esc(t(subj.titleKey)) + '</span>' : '';
+  return '<div class="rem-row' + (r.done ? ' rem-row-done' : '') + '" data-rem-row="' + esc(r.id) + '"' + (subjId ? ' data-rem-subj="' + esc(subjId) + '"' : '') + '>' +
     '<input type="checkbox" class="rem-done" data-rem-done="' + esc(r.id) + '"' + (r.done ? ' checked' : '') + ' aria-label="' + esc(t("remDoneToggle")) + '">' +
-    '<div class="rem-row-body"><div class="rem-row-title">' + esc(r.title) + '</div>' +
+    '<div class="rem-row-body">' + subjLbl + '<div class="rem-row-title">' + esc(r.title) + '</div>' +
     (r.desc ? '<div class="rem-row-desc muted">' + esc(r.desc) + '</div>' : '') +
     '<div class="rem-row-date muted">' + esc(dateTxt) + '</div></div>' +
     '<div class="rem-row-actions"><button type="button" class="btn rem-act" data-rem-edit="' + esc(r.id) + '">' + esc(t("remEdit")) + '</button>' +
@@ -9485,21 +9716,33 @@ function renderReminders() {
     // + remaining/done counts + a progress bar (from state.reminders).
     // remCardCountHtml is retired — its one call site is this map.
     const REM_ICON = { lit: "menu_book", arb: "translate", chem: "science" };
-    root.innerHTML = '<div class="rem-cards">' + REMINDER_SUBJECTS.map(s => {
+    // v1.11.95 (Audit UI 1204 gap 9): the progress bar is VISIBLE on
+    // every card — 0% with no reminders yet (never a hidden bar), 100%
+    // when all are done. The empty/all-done text stays beside it.
+    const cardsHtml = '<div class="rem-cards">' + REMINDER_SUBJECTS.map(s => {
       const list = all[s.id] || [];
       const total = list.length;
       const done = list.filter(r => r.done).length;
-      const pct = total ? Math.round(done / total * 100) : null;
+      const pct = total ? Math.round(done / total * 100) : 0;
       return '<button type="button" class="rem-card" data-rem-open="' + esc(s.id) + '">' +
         '<span class="rem-card-ico"><i class="ms" aria-hidden="true">' + (REM_ICON[s.id] || "bookmarks") + '</i></span>' +
         '<span class="rem-card-title">' + esc(t(s.titleKey)) + '</span>' +
         '<span class="rem-card-meta"><span>' + esc(t("remRemaining", { n: FA(total - done) })) + '</span>' +
         '<span>' + esc(t("remDoneCount", { n: FA(done) })) + '</span></span>' +
-        (pct == null ? '<span class="rem-card-count muted">' + esc(t("remEmpty")) + '</span>'
-          : done === total ? '<span class="rem-card-count rem-all-done">' + esc(t("remAllDone")) + '</span>'
-          : '<div class="progress"><div style="width:' + pct + '%"></div></div>') +
+        (total === 0 ? '<span class="rem-card-count muted">' + esc(t("remEmpty")) + '</span>'
+          : done === total ? '<span class="rem-card-count rem-all-done">' + esc(t("remAllDone")) + '</span>' : '') +
+        '<div class="progress"><div style="width:' + pct + '%"></div></div>' +
         '</button>';
     }).join("") + '</div>';
+    // v1.11.95 (gap 9): the active list on the landing too — every
+    // undone reminder across subjects, with its subject label. Edit
+    // opens that subject's panel in edit mode (the row carries
+    // data-rem-subj; the handlers below resolve it).
+    const active = REMINDER_SUBJECTS.flatMap(s => (all[s.id] || []).filter(r => !r.done).map(r => ({ r, s })));
+    root.innerHTML = cardsHtml + (active.length
+      ? '<div class="rem-active"><h2 class="section-title">' + esc(t("remActiveTitle")) + '</h2>' +
+        '<div class="rem-list">' + active.map(({ r, s }) => remRowHtml(r, s.id, true)).join("") + '</div></div>'
+      : '');
     return;
   }
   const subj = REMINDER_SUBJECTS.find(s => s.id === remOpenSubject);
@@ -9526,7 +9769,7 @@ function renderReminders() {
   if (!list.length && remEditingId === null) {
     html += emptyStateHtml({ title: t("remEmpty"), hint: "", actionLabel: t("remAdd") });
   } else if (list.length) {
-    html += '<div class="rem-list">' + list.map(remRowHtml).join("") + '</div>';
+    html += '<div class="rem-list">' + list.map(r => remRowHtml(r, subj.id)).join("") + '</div>';
   }
   html += '</div>';
   root.innerHTML = html;
@@ -9554,14 +9797,34 @@ function wireRemindersOnce() {
     if (e.target.closest("[data-rem-add]")) { remEditingId = "new"; renderReminders(); return; }
     if (e.target.closest("[data-rem-cancel]")) { remEditingId = null; renderReminders(); return; }
     const edit = e.target.closest("[data-rem-edit]");
-    if (edit) { remEditingId = edit.getAttribute("data-rem-edit"); renderReminders(); return; }
+    if (edit) {
+      // v1.11.95 (gap 9): a landing row carries its subject on the
+      // row (data-rem-subj) — edit opens THAT subject's panel in edit
+      // mode. In a panel the subject is already open (no-op).
+      const row = edit.closest("[data-rem-row]");
+      const sj = row && row.getAttribute("data-rem-subj");
+      if (sj) remOpenSubject = sj;
+      remEditingId = edit.getAttribute("data-rem-edit");
+      renderReminders();
+      return;
+    }
     const del = e.target.closest("[data-rem-del]");
-    if (del) { remDelete(del.getAttribute("data-rem-del")); return; }
+    if (del) {
+      const row = del.closest("[data-rem-row]");
+      const sj = row && row.getAttribute("data-rem-subj");
+      remDelete(del.getAttribute("data-rem-del"), sj || undefined);
+      return;
+    }
   });
   root.addEventListener("change", (e) => {
     const box = e.target.closest("[data-rem-done]");
-    if (!box || !remOpenSubject) return;
-    const r = remList(remOpenSubject).find(x => x.id === box.getAttribute("data-rem-done"));
+    if (!box) return;
+    // v1.11.95 (gap 9): the subject comes from the row on the landing
+    // (remOpenSubject is null there); in a panel it is the open one.
+    const row = box.closest("[data-rem-row]");
+    const sj = (row && row.getAttribute("data-rem-subj")) || remOpenSubject;
+    if (!sj) return;
+    const r = remList(sj).find(x => x.id === box.getAttribute("data-rem-done"));
     if (!r) return;
     r.done = !!box.checked;
     saveState();
@@ -9601,10 +9864,14 @@ function wireRemindersOnce() {
     if (res) res.innerHTML = chemResultsHtml(cat);
   });
 }
-async function remDelete(id) {
-  if (!remOpenSubject) return;
+async function remDelete(id, subjId) {
+  // v1.11.95 (gap 9): the landing list deletes without opening a
+  // panel — the subject arrives from the row; in a panel it is the
+  // open subject. remOpenSubject is never switched by a delete.
+  const sj = subjId || remOpenSubject;
+  if (!sj) return;
   if (!await confirmModal(t("remDeleteConfirm"))) return;
-  const list = remList(remOpenSubject);
+  const list = remList(sj);
   const i = list.findIndex(x => x.id === id);
   if (i === -1) return;
   list.splice(i, 1);
@@ -9637,7 +9904,12 @@ const CHEM_CATS = [
   { id: "poly", titleKey: "chemCatPoly" },
 ];
 let remChemSearch = { periodic: "", mono: "", poly: "" };
-let remChemSelZ = null;
+// v1.11.95 (Audit UI 1204 gap 19): the element-detail card is
+// PERMANENT — it always shows a default element (Fe, Z 26, as in the
+// Stitch chemref screen) above the table, and chemRefreshDetail()
+// swaps it on click. The chemSelHint branch in chemDetailHtml stays
+// as a safety net for a selection that matches no element.
+let remChemSelZ = 26;
 function chemElements() {
   return (typeof CHEM_ELEMENTS !== "undefined" && Array.isArray(CHEM_ELEMENTS)) ? CHEM_ELEMENTS : [];
 }
@@ -9672,12 +9944,14 @@ function chemSectionHtml(cat) {
     '<h3 class="chem-section-title">' + esc(t(c.titleKey)) + '</h3>' +
     '<input type="search" class="rem-input chem-search" data-chem-search="' + cat + '" placeholder="' + esc(t("chemSearchPh")) + '" value="' + esc(remChemSearch[cat] || "") + '">';
   if (cat === "periodic") {
-    // v1.11.94 rollout (Stitch D4 chemref): legend row above the
-    // grid — the four BLOCK colours the grid actually uses (s/p/d/f).
-    // The element-detail card keeps its 1.11.92 layout; no
-    // electron-configuration line exists (no data source).
-    html += '<div class="pt-legend">' + [["chemLegendS", "pt-b-s"], ["chemLegendP", "pt-b-p"],
-      ["chemLegendD", "pt-b-d"], ["chemLegendF", "pt-b-f"]].map(([k, c]) =>
+    // v1.11.95 (Audit UI 1204 gap 18): legend row above the grid —
+    // the three FAMILY colours the grid actually uses (Stitch
+    // chemref: فلزات اصلی / شبه‌فلز / نافلز و گاز نجیب). The old
+    // block legend (s/p/d/f) is gone; the element-detail card keeps
+    // its block info. No electron-configuration line exists (no
+    // data source).
+    html += '<div class="pt-legend">' + [["chemLegendMetal", "pt-f-metal"], ["chemLegendMetalloid", "pt-f-metalloid"],
+      ["chemLegendNonmetal", "pt-f-nonmetal"]].map(([k, c]) =>
       '<span class="sf-legend-item"><span class="sf-legend-dot ' + c + '"></span>' + esc(t(k)) + '</span>').join("") + '</div>';
     html += '<div class="pt-detail" id="chemDetail">' + chemDetailHtml() + '</div>' +
       '<div class="pt-scroll"><div class="pt-grid" id="chemResults-periodic">' + chemResultsHtml(cat) + '</div></div>';
@@ -9697,6 +9971,19 @@ function ptPos(el) {
     return { r: el.p === 6 ? 9 : 10, c: 4 + (el.z - (el.p === 6 ? 57 : 89)) };
   }
   return { r: el.p, c: el.g };
+}
+// v1.11.95 (Audit UI 1204 gap 18): element FAMILY for the Stitch
+// chemref colouring — the standard classification, by atomic number:
+// metalloids B(5) Si(14) Ge(32) As(33) Sb(51) Te(52) Po(84); nonmetals
+// H C N O F P S Cl Se Br I plus the noble gases He Ne Ar Kr Xe Rn Og
+// (Stitch merges noble gases into the «نافلز و گاز نجیب» legend item);
+// everything else is a main metal. The block (s/p/d/f) still lives on
+// the element data and in the detail card — only the grid colouring
+// and legend are family-based.
+function chemFamily(el) {
+  if ([5, 14, 32, 33, 51, 52, 84].includes(el.z)) return "metalloid";
+  if ([1, 2, 6, 7, 8, 9, 10, 15, 16, 17, 18, 34, 35, 36, 53, 54, 86, 118].includes(el.z)) return "nonmetal";
+  return "metal";
 }
 function chemDetailHtml() {
   const el = remChemSelZ == null ? null : chemElements().find(e => e.z === remChemSelZ);
@@ -9721,15 +10008,16 @@ function ptGridHtml() {
   let html = "";
   if (!q.trim()) {
     // Marker cells in the main grid at the La/Ac positions, in the
-    // f-block family colour, plus the row labels on the f-block rows.
-    html += '<div class="pt-flabel pt-marker pt-b-f" style="grid-row:6;grid-column:3">۵۷–۷۱</div>' +
-      '<div class="pt-flabel pt-marker pt-b-f" style="grid-row:7;grid-column:3">۸۹–۱۰۳</div>' +
+    // metal family colour (lanthanides/actinides are metals), plus
+    // the row labels on the f-block rows.
+    html += '<div class="pt-flabel pt-marker pt-f-metal" style="grid-row:6;grid-column:3">۵۷–۷۱</div>' +
+      '<div class="pt-flabel pt-marker pt-f-metal" style="grid-row:7;grid-column:3">۸۹–۱۰۳</div>' +
       '<div class="pt-flabel pt-rowlabel" style="grid-row:9;grid-column:3">' + esc(t("chemLanthanides")) + '</div>' +
       '<div class="pt-flabel pt-rowlabel" style="grid-row:10;grid-column:3">' + esc(t("chemActinides")) + '</div>';
   }
   html += list.map(el => {
     const pos = ptPos(el);
-    return '<button type="button" class="pt-cell pt-b-' + el.b + (remChemSelZ === el.z ? ' pt-sel' : '') +
+    return '<button type="button" class="pt-cell pt-f-' + chemFamily(el) + (remChemSelZ === el.z ? ' pt-sel' : '') +
       '" data-chem-el="' + el.z + '" title="' + esc(el.fa) + '" style="grid-row:' + pos.r + ';grid-column:' + pos.c + '">' +
       '<span class="pt-z">' + FA(el.z) + '</span><span class="pt-sym" dir="ltr">' + esc(el.sym) + '</span><span class="pt-name">' + esc(el.fa) + '</span></button>';
   }).join("");
@@ -11133,7 +11421,7 @@ function examForecast(ex) {
     // Subtopic topics carry no test total (their progress is subtopic
     // ticks, not test counts) — they never contribute to "remaining tests".
     if (Array.isArray(tp.subtopics) && tp.subtopics.length) return;
-    const p = budgetTopicProgress(s.subject, tp.name, tp.subtopics, topicLinks(tp));
+    const p = budgetTopicProgress(s.subject, tp.name, tp.subtopics, topicLinks(tp), ex);
     if (p.total > 0) { hasCounts = true; remTests += Math.max(0, p.total - p.solved); }
   })));
   let remMinutes = 0;
@@ -11331,7 +11619,41 @@ function budgetLabelText(info) {
 // comes only from those sections, aggregated across ALL of them. Without
 // one, the computed keyword match below is used as a fallback for the
 // progress pill only — it never creates a link.
-function budgetTopicProgress(subject, topicName, subtopics, links) {
+// v1.11.95 (Audit UI 1204 gap 3): box-tick fallback for a budget
+// topic with no book counterpart. The budget subject and the box
+// subject are not always spelled the same — budget «گسسته و آمار»
+// is box «گسسته», so the part before « و » is the match key.
+function examSubjectMatches(budgetSubject, boxSubject) {
+  const bs = String(budgetSubject || "").trim();
+  const xs = String(boxSubject || "").trim();
+  if (!bs || !xs) return false;
+  if (bs === xs) return true;
+  return bs.split(" و ")[0].trim() === xs;
+}
+// The topic's state from the programme's box ticks for THIS exam:
+// study days after the previous exam of the same group, up to this
+// exam's date. All subject boxes done → "done", some done →
+// "studying", none done (or no boxes at all) → "not". Coarse — it
+// judges at subject level, never invents a chapter — but strictly
+// better than "nolink" (an explicit zero forever) for subjects with
+// no test book (the general subjects) and for budget topics whose
+// keyword match fails. null = no exam date to bound the window by.
+function examWindowBoxState(ex, subject) {
+  if (!ex || !ex.date) return null;
+  const prev = allExams()
+    .filter(x => x.group === ex.group && x.id !== ex.id && x.date && x.date < ex.date)
+    .sort((a, b) => (b.date || "").localeCompare(a.date || ""))[0];
+  const from = prev ? prev.date : "0000-00-00";
+  const boxes = allBoxes().filter(b => {
+    const d = boxStudyDay(b) || b.date;
+    return d && d > from && d <= ex.date && examSubjectMatches(subject, b.subject);
+  });
+  if (!boxes.length) return "not";
+  if (boxes.every(isDone)) return "done";
+  if (boxes.some(isDone)) return "studying";
+  return "not";
+}
+function budgetTopicProgress(subject, topicName, subtopics, links, ex) {
   const ids = budgetTopicLinks(subject, topicName);
   const manual = (Array.isArray(links) ? links : []).map(l => l && l.sectionId).filter(Boolean);
   const subs = Array.isArray(subtopics) ? subtopics : [];
@@ -11359,7 +11681,17 @@ function budgetTopicProgress(subject, topicName, subtopics, links) {
     }
     return { state: st, solved, total, links: manual, manual: true };
   }
-  if (!ids.length) return { state: "nolink", solved: 0, total: 0, links: [] };
+  if (!ids.length) {
+    // v1.11.95 (Audit UI 1204 gap 3): no book counterpart AND an exam
+    // context — judge the topic from the programme's box ticks for
+    // this exam instead of leaving it "nolink" (an explicit zero
+    // forever). Without an exam context the old "nolink" stands.
+    if (ex) {
+      const st = examWindowBoxState(ex, subject);
+      if (st) return { state: st, solved: 0, total: 0, links: [], window: true };
+    }
+    return { state: "nolink", solved: 0, total: 0, links: [] };
+  }
   let solved = 0, total = 0;
   ids.forEach(id => {
     const found = topicById(id);
@@ -11381,10 +11713,13 @@ function budgetTopicProgress(subject, topicName, subtopics, links) {
 // EXPLICIT ZERO: its weight still counts in
 // the denominator, never silently dropped, so readiness can never
 // be 100% while a subject is uncovered. Weights: tp.questions when
-// a number, else 1. HONEST NULL HANDLING: all 180 budget topics
-// currently have questions = null, so every weight is 1 and the
-// result is the plain equal-weight share — the UI says so openly
-// (exReadWeightsEqual) instead of inventing a question count.
+// a number, else 1. With no question count anywhere, the share is
+// the plain equal-weight share (done / counted) — the UI says the
+// basis openly (exReadWeightsEqual) instead of inventing a question
+// count. v1.11.95 (Audit UI 1204 gap 3): the v1.11.42 "unjudged"
+// rule (pct null while every count is null) is superseded — pct is
+// null ONLY for a budget-less exam (no topics at all — zb-1), where
+// there is genuinely nothing to judge.
 // Return keeps the old fields (total/done/studying/pct/state) so
 // the Analytics insight that reads r0.pct/r0.done/r0.total is
 // unchanged, and adds weighted/unweighted/nolink/nolinkSubjects.
@@ -11400,7 +11735,7 @@ function examReadiness(ex) {
   topics.forEach(tp => {
     const w = (typeof tp.questions === "number" && tp.questions > 0) ? tp.questions : 1;
     if (typeof tp.questions === "number" && tp.questions > 0) anyWeight = true;
-    const p = budgetTopicProgress(tp.subject, tp.name, tp.subtopics, tp.bookLinks);
+    const p = budgetTopicProgress(tp.subject, tp.name, tp.subtopics, tp.bookLinks, ex);
     counted++;
     totalW += w;
     if (p.state === "nolink") {
@@ -11412,13 +11747,14 @@ function examReadiness(ex) {
     else if (p.state === "studying") { studying++; }
   });
   if (!counted) return { total: 0, done: 0, studying: 0, pct: null, state: "not" };
-  // v1.11.42 (UI-audit batch 2, item 12): when NO budget topic has a
-  // question count, the percentage has no denominator behind it —
-  // «آمادگی: ۰٪» reads as "you are 0% ready". Readiness is then
-  // unjudged (pct null → the UI shows «—»), while done/total and the
-  // state pill still show the real coverage underneath.
+  // v1.11.42 (UI-audit batch 2, item 12) made pct null while no
+  // question count existed anywhere; v1.11.95 (gap 3) supersedes it:
+  // the equal-weight share is the honest number (0% with no work
+  // done, not "unjudged"), and null is reserved for a budget-less
+  // exam (counted === 0 is guarded by the early return above — an
+  // exam with topics always has counted > 0 here).
   return { total: counted, done, studying,
-           pct: anyWeight ? Math.round(doneW / totalW * 100) : null,
+           pct: anyWeight ? Math.round(doneW / totalW * 100) : Math.round(done / counted * 100),
            state: done === counted ? "done" : (done > 0 || studying > 0 ? "studying" : "not"),
            weighted: anyWeight, unweighted: !anyWeight, nolink, nolinkSubjects };
 }
@@ -11917,7 +12253,7 @@ function budgetHtml(ex) {
       (ch.topics || []).forEach((tp, ti) => {
         const key = ex.id + "|" + si + "|" + ci + "|" + ti;
         const open = expandedBudgetTopics.has(key);
-        const p = budgetTopicProgress(s.subject, tp.name, tp.subtopics, topicLinks(tp));
+        const p = budgetTopicProgress(s.subject, tp.name, tp.subtopics, topicLinks(tp), ex);
         const pill = p.subtopics
           ? '<span class="prog-pill p-' + p.state + '">' + t("exSubProgress", { done: FA(p.solved), total: FA(p.total) }) + '</span>'
           : progPillHtml(p.state);
@@ -12850,14 +13186,23 @@ function renderExamHero() {
   const days = examDaysLeft(next);
   const rd = examReadiness(next) || { pct: null };
   const subjects = (next.budget || []).map(s => subjName(s.subject)).filter(Boolean).join("، ");
-  el.innerHTML = '<div class="ex-hero"><div class="ex-hero-days">' + (days === 0 ? t("exToday") : (days === 1 ? t("exDayLeft") : t("exDaysLeft", { n: FA(days) }))) + '</div>' +
-    '<div class="ex-hero-body"><div class="ex-hero-title">' + esc(examGroupLabel(next) + " — " + examDisplayName(next)) + '</div>' +
+  el.innerHTML = '<div class="ex-hero">' +
+    // v1.11.95 (Audit UI 1204 gap 7): Stitch's 12-col 8+4 hero — the
+    // title block fills the wide side, the countdown + budget progress
+    // fill the narrow side (the left ~60% of the old flat band was
+    // empty). Badge + Gregorian date + title + meta + subjects on the
+    // 8 side; big countdown text + budget % + bar + button on the 4.
+    '<div class="ex-hero-main"><div class="ex-hero-badge-row">' +
+    '<span class="ex-hero-badge">' + esc(t("exHeroUpcoming")) + '</span>' +
+    '<span class="ex-hero-date" dir="ltr">' + esc(next.date || "") + '</span></div>' +
+    '<div class="ex-hero-title">' + esc(examGroupLabel(next) + " — " + examDisplayName(next)) + '</div>' +
     '<div class="ex-hero-meta">' + esc(examDateText(next)) + ' · ' + esc(examTypeLabel(next.type)) + '</div>' +
-    (subjects ? '<div class="ex-hero-subj">' + esc(subjects) + '</div>' : '') +
+    (subjects ? '<div class="ex-hero-subj">' + esc(subjects) + '</div>' : '') + '</div>' +
+    '<div class="ex-hero-side"><div class="ex-hero-days">' + (days === 0 ? t("exToday") : (days === 1 ? t("exDayLeft") : t("exDaysLeft", { n: FA(days) }))) + '</div>' +
     '<div class="ex-hero-budget"><span>' + esc(t("exHeroBudget")) + '</span>' +
+    '<span>' + (rd.pct == null ? "—" : FA_PCT(rd.pct) + " " + esc(t("exHeroReady"))) + '</span></div>' +
     '<div class="progress"><div style="width:' + (rd.pct == null ? 0 : rd.pct) + '%"></div></div>' +
-    '<span>' + (rd.pct == null ? "—" : FA_PCT(rd.pct)) + '</span></div></div>' +
-    '<button type="button" class="btn btn-primary" id="exHeroBudgetBtn">' + esc(t("exHeroViewBudget")) + '</button></div>';
+    '<button type="button" class="btn btn-primary" id="exHeroBudgetBtn">' + esc(t("exHeroViewBudget")) + '</button></div></div>';
   document.getElementById("exHeroBudgetBtn").addEventListener("click", () => {
     // The coverage map renders into the detail pane (examView "cats"
     // + covOpen) — same path as the «نقشه پوشش» button below.
@@ -13574,7 +13919,7 @@ function reversePlanTopics(ex) {
   const topics = [];
   (ex.budget || []).forEach(s => (s.chapters || []).forEach(ch =>
     (ch.topics || []).forEach(tp => {
-      const p = budgetTopicProgress(s.subject, tp.name, tp.subtopics, topicLinks(tp));
+      const p = budgetTopicProgress(s.subject, tp.name, tp.subtopics, topicLinks(tp), ex);
       topics.push({
         subject: s.subject, name: tp.name,
         weight: (typeof tp.questions === "number" && tp.questions > 0) ? tp.questions : 1,
@@ -16132,22 +16477,42 @@ async function refreshUpdateStatus() {
       if (info) info.textContent = t("updNoBackup");
       if (rb) rb.disabled = true;
     }
+    // P0: frozen build — /api/update/status carries the flag, so no
+    // extra request is needed; the web build (frozen:false) behaves
+    // exactly as before. Applied last so it wins over the rollback
+    // enable above.
+    if (j.frozen) updApplyFrozenMode();
   } catch (e) { /* server unreachable — leave the panel as-is */ }
 }
 function updSetBusy(busy, msgKey) {
   ["updInstallFileBtn", "updInstallUrlBtn", "updRollbackBtn"].forEach(id => {
     const el = document.getElementById(id);
-    if (el) el.disabled = busy;
+    // P0: in a frozen build the update buttons stay disabled even
+    // when a flow ends (busy=false) — no path may re-enable them.
+    if (el) el.disabled = busy || updFrozen;
   });
   const st = document.getElementById("updStatus");
   if (st && msgKey) st.textContent = t(msgKey);
 }
-async function updWaitForServer(expectedVersion) {
+async function updWaitForServer(expectedVersion, opts) {
   // The old server exits ~1s after the install response; the new one needs
   // ~3-4s to come up. Wait first so we never reload against the old server.
-  await new Promise(r => setTimeout(r, 4000));
+  // P2 (5 Dec 2026, phase 3, DSK-14): the old code reported every
+  // failure as "server down", even when the OLD server was still
+  // answering with the old version (an orphaned server after a broken
+  // install — the A1 scenario). The two states are different problems
+  // with different remedies, so they get different messages — and
+  // when the old server is still answering, the install buttons stay
+  // disabled: retrying an install onto that tree would only make it
+  // worse. `opts` (initialMs / attempts / intervalMs) exists for
+  // tests; callers pass nothing.
+  const o = opts || {};
+  await new Promise(r => setTimeout(r, o.initialMs != null ? o.initialMs : 4000));
   const st = document.getElementById("updStatus");
-  for (let i = 0; i < 30; i++) {
+  let sawOldServer = false;
+  const attempts = o.attempts || 30;
+  const intervalMs = o.intervalMs || 1000;
+  for (let i = 0; i < attempts; i++) {
     try {
       const res = await fetch("/api/version");
       if (res.ok) {
@@ -16157,9 +16522,17 @@ async function updWaitForServer(expectedVersion) {
           setTimeout(() => location.reload(), 800);
           return true;
         }
+        // A server IS answering, but with the wrong (old) version.
+        sawOldServer = true;
       }
     } catch (e) { /* server still down — keep polling */ }
-    await new Promise(r => setTimeout(r, 1000));
+    await new Promise(r => setTimeout(r, intervalMs));
+  }
+  if (sawOldServer) {
+    if (st) st.textContent = t("updServerOldStillRunning");
+    // Buttons stay disabled (no updSetBusy(false)): a retry here
+    // would install onto the tree the orphaned server is running.
+    return false;
   }
   if (st) st.textContent = t("updServerDown");
   updSetBusy(false);
@@ -16189,6 +16562,9 @@ function updHandleInstallError(retryFn) {
   showToast(t("updFailed", { error: t("serverUnreachable") }), { kind: "err", ms: 8000, action: { label: t("retryBtn"), fn: retryFn } });
 }
 async function doInstallFile() {
+  // P0: frozen build — the button is disabled, but never trust the
+  // UI alone; the server refuses too. Belt and braces.
+  if (updFrozen) return;
   const file = document.getElementById("updFile").files[0];
   if (!file) { alert(t("updNoFile")); return; }
   updSetBusy(true, "updInstalling");
@@ -16201,6 +16577,8 @@ async function doInstallFile() {
 }
 document.getElementById("updInstallFileBtn").addEventListener("click", doInstallFile);
 async function doInstallUrl() {
+  // P0: frozen build — see doInstallFile.
+  if (updFrozen) return;
   const url = document.getElementById("updUrl").value.trim();
   if (!url) { alert(t("updNoUrl")); return; }
   updSetBusy(true, "updInstalling");
@@ -16214,6 +16592,8 @@ async function doInstallUrl() {
 }
 document.getElementById("updInstallUrlBtn").addEventListener("click", doInstallUrl);
 async function doRollback() {
+  // P0: frozen build — see doInstallFile.
+  if (updFrozen) return;
   if (!confirm(t("updRollbackConfirm"))) return;
   updSetBusy(true, "updInstalling");
   try {
@@ -16246,6 +16626,13 @@ document.getElementById("updRollbackBtn").addEventListener("click", doRollback);
 let updAutoLastPhase = null;
 let updAutoPollTimer = null;
 let updAutoAvailableVersion = null;
+// P0 (5 Dec 2026, desktop lifecycle): true when this server runs
+// inside the PyInstaller bundle (the `frozen` field of /api/version
+// and /api/update/status). In a frozen build the in-app updater is
+// neutralised — every update control is disabled and the manifest
+// check never runs. In the web build this stays false and every
+// update path below behaves exactly as before.
+let updFrozen = false;
 // v1.11.4 — the manifest URL the field falls back to when nothing is
 // stored (mirrors DEFAULT_MANIFEST_URL in server.py).
 const DEFAULT_MANIFEST_URL = "https://raw.githubusercontent.com/ParhammPm/studyflow/main/latest.json";
@@ -16260,8 +16647,28 @@ function wireOnce(el, handler) {
 function updAutoSetBusy(busy) {
   ["updCheckBtn", "updInstallAutoBtn", "updManifestSaveBtn"].forEach(id => {
     const el = document.getElementById(id);
-    if (el) el.disabled = busy;
+    // P0: in a frozen build the update buttons stay disabled even
+    // when a flow ends (busy=false) — no path may re-enable them.
+    if (el) el.disabled = busy || updFrozen;
   });
+}
+// P0 (5 Dec 2026): neutralise the whole update panel in a frozen
+// desktop build — disable every install/rollback/check control, hide
+// the auto-install button, and show the installer-only notice on
+// both status lines. The server enforces the same refusal, so this
+// is the visible half, not the only half.
+function updApplyFrozenMode() {
+  updFrozen = true;
+  ["updInstallFileBtn", "updInstallUrlBtn", "updRollbackBtn", "updCheckBtn", "updInstallAutoBtn", "updManifestSaveBtn"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.disabled = true;
+  });
+  const btn = document.getElementById("updInstallAutoBtn");
+  if (btn) btn.hidden = true;
+  const st = document.getElementById("updAutoStatus");
+  if (st) st.textContent = t("updFrozenDesktop");
+  const st2 = document.getElementById("updStatus");
+  if (st2) st2.textContent = t("updFrozenDesktop");
 }
 function updAutoShowProgress(show) {
   const w = document.getElementById("updAutoProgressWrap");
@@ -16276,6 +16683,14 @@ function updAutoRenderStatus(res) {
   const notes = document.getElementById("updAutoNotes");
   const btn = document.getElementById("updInstallAutoBtn");
   if (!st) return;
+  // P0: frozen build — never show an install button or an
+  // "available" notice here, only the installer-only message.
+  if (updFrozen) {
+    updAutoAvailableVersion = null;
+    if (btn) btn.hidden = true;
+    st.textContent = t("updFrozenDesktop");
+    return;
+  }
   let msg = "";
   updAutoAvailableVersion = null;
   if (btn) btn.hidden = true;
@@ -16307,6 +16722,9 @@ async function refreshAutoUpdate() {
     const res = await fetch("/api/update/auto");
     if (!res.ok) return;
     const j = await res.json();
+    // P0: frozen build — apply the neutralised mode before rendering
+    // any status, so no "update available" flash can appear.
+    if (j.frozen) updApplyFrozenMode();
     const urlEl = document.getElementById("updManifestUrl");
     if (urlEl && document.activeElement !== urlEl) urlEl.value = (j.config && j.config.manifest_url) || DEFAULT_MANIFEST_URL;
     updAutoRenderStatus(j);
@@ -16364,6 +16782,9 @@ function updAutoPollProgress(expectedVersion) {
   }, 1000);
 }
 async function onUpdCheckClick() {
+  // P0: frozen build — the button is disabled; never check the
+  // manifest from a build that must refuse the install.
+  if (updFrozen) return;
   const st = document.getElementById("updAutoStatus");
   updAutoSetBusy(true);
   if (st) st.textContent = t("updChecking");
@@ -16407,6 +16828,9 @@ async function onUpdManifestSaveClick() {
 }
 wireOnce(document.getElementById("updManifestSaveBtn"), onUpdManifestSaveClick);
 async function onUpdInstallAutoClick() {
+  // P0: frozen build — the button is hidden; never start an
+  // auto-install from a build that must refuse it.
+  if (updFrozen) return;
   const version = updAutoAvailableVersion;
   if (!version) return;
   if (!confirm(t("updInstallAutoConfirm", { version }))) return;
@@ -16958,6 +17382,35 @@ function openAuthUrl(url) {
   if (!opened) navigateTo(url);
   return !!opened;
 }
+// P3 (5 Dec 2026, phase 3, DSK-30): the sign-in completes in the
+// user's DEFAULT browser (the launcher opens external links there),
+// so the app window never sees the callback — the panel used to show
+// "not connected" until the next 60 s tick or a manual refresh.
+// After opening the auth URL, poll the OAuth status briefly; the
+// moment it flips to connected, refresh the panel. Bounded (30 x
+// 3 s) and single-flight: a second connect click while polling just
+// reuses the running poll. `opts` (intervalMs / tries) is for tests.
+let calOAuthPollTimer = null;
+function pollOAuthCompletion(opts) {
+  if (calOAuthPollTimer) return;
+  const o = opts || {};
+  const intervalMs = o.intervalMs || 3000;
+  let left = o.tries || 30;
+  calOAuthPollTimer = setInterval(async () => {
+    if (left-- <= 0) { clearInterval(calOAuthPollTimer); calOAuthPollTimer = null; return; }
+    try {
+      const res = await fetch("/api/calendar/oauth/status");
+      if (res.ok) {
+        const j = await res.json();
+        if (j.oauth && j.oauth.connected) {
+          clearInterval(calOAuthPollTimer); calOAuthPollTimer = null;
+          invalidateCalStatus();
+          renderCalendarPanel();
+        }
+      }
+    } catch (e) { /* server unreachable — keep polling until tries run out */ }
+  }, intervalMs);
+}
 function wireCalendarPanel() {
   if (calWired) return; calWired = true;
   const saveBtn = document.getElementById("calSaveBtn");
@@ -17030,7 +17483,7 @@ function wireCalendarPanel() {
     try {
       const res = await fetch("/api/calendar/oauth/auth-url");
       const j = await res.json();
-      if (res.ok && j.url) openAuthUrl(j.url);
+      if (res.ok && j.url) { openAuthUrl(j.url); pollOAuthCompletion(); }
       else if (st) st.textContent = errText(j.error) || t("calOAuthNoClient");
     } catch (e) { if (st) st.textContent = t("serverUnreachable"); }
   });

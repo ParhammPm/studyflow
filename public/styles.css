@@ -111,7 +111,7 @@
      in light (#ffffff); --surface-hover differs from every surface in
      both themes; --surface-modal == --surface in light only; --header-bg
      / --sidebar-bg are the chrome identity (same value today, split so
-     the chrome can diverge later); --r-card (14px) has no 14px radius
+     the chrome can diverge later); --r-card (16px) has no 16px radius
      token to merge into; --on-orange is a semantic ink token (dark ink
      on the dark orange fill, white ink on the light one). Do not merge
      any of them without re-checking BOTH themes. */
@@ -159,6 +159,10 @@
      --coral-text (see the --coral token note). */
   --accent-text: #c9beff;
   --accent-soft: rgba(91, 72, 184, .14);
+  /* v1.11.95 (Audit UI 1204 gap 17): the nav active row is a 10%
+     tint — its OWN token, so --accent-soft (14%, used by heroes,
+     pills, rails) never changes for this one row. */
+  --nav-active-soft: rgba(91, 72, 184, .10);
   --info: #6ea8d8;
   --info-soft: rgba(110, 168, 216, .12);
   --orange: #d98a4b;
@@ -186,12 +190,17 @@
      the Batch 7 test). The old arrow reused --accent-text (6.5:1 /
      7.1:1 — contrast was never the problem, hue identity was). */
   --cls-arrow: #a78bfa;
-  /* v1.11.91: periodic-table block tints — soft fills so the block
-     reads at a glance; cell text is --text on top in both themes. */
-  --pt-s: #1e3d36;
-  --pt-p: #22344f;
-  --pt-d: #3a2d52;
-  --pt-f: #4a3a20;
+  /* v1.11.95 (Audit UI 1204 gap 18): periodic-table FAMILY tints
+     (Stitch chemref legend: metal / metalloid / nonmetal+noble gas) —
+     soft fills so the family reads at a glance; cell text is --text
+     on top in both themes. Values are the 1.11.91 block tints
+     renamed: metal takes the Iris-purple (Stitch primary dot),
+     metalloid the warm amber (secondary dot), nonmetal the blue
+     (info dot). The old s/p/d/f tokens are gone with the block
+     colouring. */
+  --pt-metal: #3a2d52;
+  --pt-metalloid: #4a3a20;
+  --pt-nonmetal: #22344f;
   --success: #5cbf7a;
   --success-soft: rgba(92, 191, 122, .13);
   /* v1.11.48 (U1): danger text was #e06e6e — 4.32:1 on danger-soft and
@@ -205,9 +214,20 @@
   --overlay: rgba(0, 0, 0, .55); /* dim behind backdrops */
   --overlay-strong: rgba(0, 0, 0, .6); /* dim behind modals */
 
-  /* Fonts — the bundled @font-face stacks above (v1.11.46). */
+  /* Fonts — the bundled @font-face stacks above (v1.11.46).
+     v1.11.95 (Audit UI 1204 gap 15): "Vazirmatn" sits second in
+     --font-en. The bundled Inter has NO Persian digits (verified:
+     0/10 U+06F0–06F9), so Persian digits in font-en elements (hero
+     numbers, timers, percentages) fell through to Segoe UI/Tahoma —
+     fine on the user's Windows, but on a machine without them they
+     landed on DejaVu Sans (tiny, mismatched). Vazirmatn is bundled
+     (10/10 Persian digits), so it now covers those glyphs on EVERY
+     machine; Latin text still uses Inter first, and Segoe UI/Tahoma
+     stay in the stack as fallbacks. Nothing about Windows fonts
+     changes except Persian digits rendering in the app's own Persian
+     font instead of Segoe UI. */
   --font-fa: "Vazirmatn", Tahoma, "Segoe UI", sans-serif;
-  --font-en: "Inter", "Segoe UI", Tahoma, sans-serif;
+  --font-en: "Inter", "Vazirmatn", "Segoe UI", Tahoma, sans-serif;
 
   /* Card padding — one standard (14px 16px) and one large (16px 20px).
      The deliberately compact components (.part box card, .topic,
@@ -284,11 +304,13 @@
      (r-card) rendered square. --surface-muted was likewise used by three
      hover rules (cal-add-btn, menu-btn, box-menu button) and dropped, so
      those hovers showed nothing at all. */
-  --r-btn: 10px; --r-card: 14px;
+  --r-btn: 12px; --r-card: 16px;
 
   --sidebar-w: 240px;
   --topbar-h: 56px;
-  --content-max: 1180px;
+  /* v1.11.95 (Audit UI 1204 gap 13): the content is fluid — no
+     --content-max cap anymore (the token and its wide-screen
+     overrides are gone too). */
   /* Z-index scale — v1.11.52 (U12): one token per layer; the order is
      focus-overlay 200 > toast 100 > box-menu 80 > palette 60 >
      modal 50 > sidebar/float-timer 40 > backdrop 35 > topbar 30 >
@@ -442,11 +464,11 @@ html[data-theme="light"] {
   /* v1.11.89 (UX patch, item 2): light twin of --cls-arrow (see the
      dark block) — violet-700 #6d28d9, 7.1:1 vs the white surface. */
   --cls-arrow: #6d28d9;
-  /* v1.11.91: light twins of the --pt-* tints (see the dark block). */
-  --pt-s: #dcefe9;
-  --pt-p: #dde7f7;
-  --pt-d: #ece4f6;
-  --pt-f: #f7ecd9;
+  /* v1.11.95 (Audit UI 1204 gap 18): light twins of the --pt-*
+     family tints (see the dark block). */
+  --pt-metal: #ece4f6;
+  --pt-metalloid: #f7ecd9;
+  --pt-nonmetal: #dde7f7;
   --success: #166534;
   --success-soft: rgba(22, 101, 52, .10);
   --danger: #b42318;
@@ -588,7 +610,6 @@ input, select, textarea { font-family: inherit; }
 }
 main {
   padding: var(--s5) var(--s6) var(--s9);
-  max-width: var(--content-max);
   width: 100%;
   margin: 0 auto;
   flex: 1;
@@ -637,16 +658,6 @@ main {
 .brand-title { font-size: var(--fs-h3); font-weight: 800; line-height: var(--lh-tight); }
 .brand-sub { font-size: var(--fs-caption); color: var(--muted); }
 .nav { flex: 1; overflow-y: auto; padding: var(--s2); display: flex; flex-direction: column; gap: 4px; }
-.nav-label {
-  font-size: var(--fs-caption);
-  font-weight: 700;
-  /* v1.11.15 — letter-spacing + uppercase are Latin-script devices: in FA
-     the labels are Persian ("منو", "تحلیل"), where tracking is a no-op at
-     best. Both now live only under html[dir="ltr"] below. */
-  color: var(--muted);
-  padding: var(--s4) var(--s3) var(--s2);
-}
-html[dir="ltr"] .nav-label { letter-spacing: .1em; text-transform: uppercase; }
 .nav-item {
   display: flex;
   align-items: center;
@@ -681,23 +692,17 @@ html[dir="ltr"] .nav-label { letter-spacing: .1em; text-transform: uppercase; }
    a 10%-tint row (accent-soft over the surface) with primary-coloured
    text/icon and a filled icon, semibold. The 1.11.93 filled-pill
    contrast note above stays as history (the C03 test pins its
-   wording); the live rule below is the tint. */
+   wording); the live rule below is the tint.
+   v1.11.95 (Audit UI 1204 gap 17): the tint is now really 10% (its
+   own --nav-active-soft token — --accent-soft is 14% and stays for
+   heroes/pills/rails) and the 4px bar is GONE, as in Stitch. */
 .nav-item.active {
-  background: var(--accent-soft);
+  background: var(--nav-active-soft);
   color: var(--accent-text);
-  border-inline-start-width: 4px;
-  border-inline-start-color: var(--accent-text);
-  padding-inline-start: var(--s2);
   font-weight: 800;
 }
 .nav-item.active .ms { font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 20; }
 .nav-ico { width: 18px; height: 18px; flex: none; }
-.sidebar-foot {
-  padding: var(--s4);
-  border-top: 1px solid var(--border-strong);
-  font-size: var(--fs-caption);
-  color: var(--muted);
-}
 
 /* v1.11.89 (UX patch, item 3): collapsible sidebar — desktop only.
    The sidebar is fixed and the shell reserves it with
@@ -721,9 +726,7 @@ html[dir="ltr"] .nav-label { letter-spacing: .1em; text-transform: uppercase; }
   body.side-collapsed .shell { margin-inline-start: 56px; }
   body.side-collapsed .brand { justify-content: center; padding-inline: 0; }
   body.side-collapsed .brand-mark,
-  body.side-collapsed .brand-text,
-  body.side-collapsed .nav-label,
-  body.side-collapsed .sidebar-foot { display: none; }
+  body.side-collapsed .brand-text { display: none; }
   body.side-collapsed .nav { padding: var(--s2) var(--s1); }
   body.side-collapsed .nav-item { justify-content: center; padding-inline: 0; }
   body.side-collapsed .nav-item span { display: none; }
@@ -733,11 +736,14 @@ html[dir="ltr"] .nav-label { letter-spacing: .1em; text-transform: uppercase; }
 /* v1.11.89 (UX patch, items 3+4): the class tab is calendar-first —
    its main column is not capped at --content-max, so a collapsed
    sidebar (or a wide screen) really gives the calendars more room;
-   the extra width goes to wider cells, never to a taller grid. */
+   the extra width goes to wider cells, never to a taller grid.
+   v1.11.95 (gap 13): the cap is gone for every tab now, so this rule
+   is a no-op safety net — kept because a test pins it. */
 body.tab-classes main { max-width: none; }
 /* v1.11.94 (Stitch D4): the dashboard is a fluid 12-column grid with
-   no max-width (24px page padding) — the 1180px cap stays for the
-   other tabs. switchTab() carries body.tab-dashboard like tab-classes.
+   no max-width (24px page padding). v1.11.95 (gap 13): the 1180px cap
+   is gone for the other tabs too — the whole app is fluid now.
+   switchTab() carries body.tab-dashboard like tab-classes.
    The selector is [id="main"] (not "main") so the S2 test's
    `main {` count stays 3 — same element, same rule. */
 body.tab-dashboard [id="main"] { max-width: none; padding: var(--s8) var(--s8) var(--s9); }
@@ -766,7 +772,14 @@ body.tab-dashboard [id="main"] { max-width: none; padding: var(--s8) var(--s8) v
   background: var(--header-bg);
   border-bottom: 1px solid var(--border-strong);
 }
-.nav-toggle { display: none; }
+/* v1.11.95 (Audit UI 1204 gap 4): the hamburger is NOT deleted —
+   it is the ONLY way to open the ≤900px mobile drawer (the
+   .side-collapse-btn is hidden there). The bug was a cascade: the
+   plain .nav-toggle hide lost to the later .btn display rule, so it
+   showed at desktop widths. The .btn qualifier makes the hide win
+   at desktop; the ≤900px rule below re-shows it with the same
+   specificity. Desktop topbar then has no hamburger, as in Stitch. */
+.nav-toggle.btn { display: none; }
 /* v1.11.94 (Stitch D4): the page title lives in the topbar now
    (headline-md: 18px/600 — --fs-lg, new selector so the L41
    type-scale pin on .page-title is untouched). */
@@ -795,6 +808,10 @@ body.tab-dashboard [id="main"] { max-width: none; padding: var(--s8) var(--s8) v
   cursor: pointer;
 }
 .top-nownext .nn-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--coral); flex: none; }
+/* v1.11.95 (Audit UI 1204 gap 4): the text span is a flex item —
+// without min-width: 0 it never shrinks below its content, so the
+// pill's ellipsis never engaged and long titles spilled. */
+#topNowNextText { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .top-nownext:hover { border-color: var(--accent-text); color: var(--text); }
 .summary { color: var(--muted); font-size: var(--fs-body); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .summary b { color: var(--text); }
@@ -1359,7 +1376,9 @@ section > * { animation: fadeSlide .22s ease; }
 .dq-bar > div { height: 100%; background: var(--accent); border-radius: var(--r-pill); }
 .dk-verdict { font-size: var(--fs-small); font-weight: 700; color: var(--accent-text); margin-top: var(--s2); }
 .dq-list { display: flex; flex-direction: column; }
-.dq-list-row { display: flex; align-items: center; gap: var(--s2); padding: var(--s2) 0; border-bottom: 1px solid var(--border); font-size: var(--fs-body); background: none; border-top: none; border-inline: none; text-align: start; font-family: inherit; color: var(--text); cursor: pointer; width: 100%; }
+.dq-list-row { display: flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s3); border-bottom: 1px solid var(--border); font-size: var(--fs-body); background: none; border-top: none; border-inline: none; text-align: start; font-family: inherit; color: var(--text); cursor: pointer; width: 100%; }
+/* v1.11.95 (Audit UI 1204 gap 21): horizontal padding (was 0) so the
+   week-card % no longer sticks to the card edge. */
 .dq-list-row:last-child { border-bottom: none; }
 .dq-list-row:hover .dq-list-name { color: var(--accent-text); }
 .dq-list-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
@@ -1431,11 +1450,37 @@ section > * { animation: fadeSlide .22s ease; }
 /* Stat row reuses .stat-grid/.stat-card; the overdue card is
    error-tinted (Stitch). */
 .stat-card.stat-err .sc-value { color: var(--danger-text); }
-/* Stitch table language on the box cards: a thin header row above
-   the list (column labels) + the running card tinted. The cards
-   themselves keep all per-box function (inputs, timer, links). */
-.td-table-head { display: grid; grid-template-columns: 1fr 110px 90px 90px 110px; gap: var(--s2); padding: 0 var(--s3) var(--s1); font-size: var(--fs-small); color: var(--muted); font-weight: 700; }
-.td-table-head span:nth-child(n+2) { text-align: end; }
+/* Stitch table on Today (v1.11.95, Audit UI 1204 gap 1): the real
+   <table> replaces the card list — title | time | real/useful |
+   status | timer. Rows are one line each; the details row (colspan 5)
+   carries the shared partCard details markup. (The .hidden class has
+   no global rule in this app, so the details row needs its own
+   scoped hide rule, like .part-details.hidden.) */
+.td-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+.td-table thead th { font-size: var(--fs-small); color: var(--muted); font-weight: 700; text-align: start; padding: 0 var(--s2) var(--s2); border-bottom: 1px solid var(--border); }
+.td-table thead th:nth-child(n+2) { text-align: center; }
+.td-row > td { padding: var(--s3) var(--s2); border-bottom: 1px solid var(--border); vertical-align: top; }
+.td-row-done > td { opacity: .72; }
+.td-row-active > td { background: var(--accent-soft); }
+.td-c-title .td-title-wrap { display: flex; gap: var(--s2); align-items: flex-start; }
+.td-c-title input[type="checkbox"] { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--accent-text); cursor: pointer; flex: none; }
+.td-c-time, .td-c-times, .td-c-status { text-align: center; white-space: nowrap; }
+.td-time { font-weight: 700; }
+.td-times-none { color: var(--muted); }
+.td-c-timer { text-align: end; white-space: nowrap; }
+.td-c-timer .btn { margin-inline-start: var(--s1); }
+.td-c-timer .tm-live { font-weight: 700; font-variant-numeric: tabular-nums; margin-inline-end: var(--s1); }
+.td-details-row.hidden { display: none; }
+.td-details-row > td { padding: 0 var(--s2) var(--s3); border-bottom: 1px solid var(--border); background: var(--surface-lowest); }
+.td-details-row .part-details { border: none; background: transparent; padding: 0; }
+.td-row.next-focus { outline: 2px solid var(--accent-text); outline-offset: -2px; }
+/* Test-readiness badge (v1.11.95, gap 2): distinct from the prereq
+   pill — judges the box's topic preparation, not "class watched". */
+.td-ready { display: inline-block; font-size: var(--fs-small); font-weight: 700; padding: 1px var(--s2); border-radius: var(--r-pill); margin-inline-start: var(--s1); }
+.td-ready-ready { background: var(--success-soft); color: var(--success-text); }
+.td-ready-partial { background: var(--warning-soft); color: var(--warning-text); }
+.td-ready-not { background: var(--danger-soft); color: var(--danger-text); }
+.td-ready-unknown { background: var(--surface-3); color: var(--muted); }
 /* Book + total inline on a box card (Stitch queue rows show the
    source book + known total; the dashboard queue already does —
    this is the Today twin). */
@@ -1456,6 +1501,10 @@ section > * { animation: fadeSlide .22s ease; }
 .wk-head.today { background: var(--accent-soft); color: var(--accent-text); }
 .wk-head.exam-day { background: var(--warning-soft); color: var(--warning-text); }
 .wk-head .wk-head-sub { display: block; font-weight: 400; color: var(--muted); font-size: var(--fs-caption); }
+/* v1.11.95 (Audit UI 1204 gap 20): the day's total planned hours in
+   the week header (fmtDurShort, like the month cell) — a second,
+   semibold sub-line under the date/status. */
+.wk-head .wk-head-total { display: block; font-weight: 700; color: var(--muted); font-size: var(--fs-caption); }
 .wk-time-col { position: relative; height: 768px; border-top: 1px solid var(--border); }
 .wk-time-lbl { position: absolute; inset-inline-start: 0; inset-inline-end: 0; text-align: center; font-size: var(--fs-caption); color: var(--muted); font-family: var(--font-en); transform: translateY(-50%); }
 .wk-day-col { position: relative; height: 768px; border-top: 1px solid var(--border); border-inline-start: 1px solid var(--border); }
@@ -1536,8 +1585,22 @@ section > * { animation: fadeSlide .22s ease; }
 .book-section-row.bsr-selected { border-color: var(--accent-text); background: var(--accent-soft); }
 .bsr-model { font-size: var(--fs-small); color: var(--muted); border: 1px solid var(--border); border-radius: var(--r-pill); padding: 1px var(--s2); white-space: nowrap; }
 /* ---------- Exams (1194) ---------- */
-.ex-hero { background: var(--accent-soft); border-color: var(--accent-text); }
+/* v1.11.95 (Audit UI 1204 gap 7): Stitch's 12-col 8+4 hero — the
+   title block on the wide side, the countdown + budget progress on
+   the narrow side. The old flat band left ~60% empty on the left. */
+.ex-hero { background: var(--accent-soft); border: 1px solid var(--accent-text); border-radius: var(--r-lg); padding: var(--s4); display: grid; grid-template-columns: 8fr 4fr; gap: var(--s5); align-items: center; }
+.ex-hero-main { min-width: 0; display: flex; flex-direction: column; gap: var(--s1); }
+.ex-hero-badge-row { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
+.ex-hero-badge { background: var(--warning-soft); color: var(--warning-text); font-size: var(--fs-small); font-weight: 700; padding: 2px var(--s2); border-radius: var(--r-pill); }
+.ex-hero-date { font-family: var(--font-en); font-size: var(--fs-small); color: var(--muted); font-variant-numeric: tabular-nums; }
+.ex-hero-title { font-size: var(--fs-xl); font-weight: 800; }
+.ex-hero-meta { color: var(--muted); font-size: var(--fs-small); }
+.ex-hero-subj { color: var(--text-2); font-size: var(--fs-body); }
+.ex-hero-side { min-width: 0; display: flex; flex-direction: column; gap: var(--s2); }
 .ex-hero .ex-hero-days { font-size: var(--fs-display); font-weight: 800; font-family: var(--font-en); font-variant-numeric: tabular-nums; color: var(--accent-text); line-height: 1.1; }
+.ex-hero-budget { display: flex; justify-content: space-between; gap: var(--s2); font-size: var(--fs-small); color: var(--muted); }
+.ex-hero-budget span:last-child { color: var(--accent-text); font-weight: 700; }
+.ex-hero-side .btn { align-self: flex-end; }
 /* ---------- Reminders (1194) ---------- */
 .rem-card-ico { width: 40px; height: 40px; border-radius: var(--r-md); background: var(--accent-soft); color: var(--accent-text); display: inline-flex; align-items: center; justify-content: center; flex: none; }
 .rem-card-ico .ms { font-size: var(--fs-xl); }
@@ -1901,7 +1964,11 @@ html[dir="ltr"] th { letter-spacing: .04em; }
    «ویرایش و جزئیات» so a chapter reads as a compact list of sections
    instead of a stack of tall edit forms. The inputs stay in the DOM, so
    nothing about editing changes, only the presentation. */
-.bt-edit-details { margin-top: var(--s2); }
+/* v1.11.95 (Audit UI 1204 gap 6): the always-visible test-model row
+   on a section page — same label/select language as .bt-edit. */
+.bt-model-row { margin-top: var(--s2); font-size: var(--fs-small); }
+.bt-model-row label { color: var(--muted); }
+.bt-model-row select { margin-inline-start: var(--s1); min-height: 36px; }
 .bt-edit-details > summary { cursor: pointer; font-size: var(--fs-small); font-weight: 700; color: var(--accent-text); list-style: none; }
 .bt-edit-details > summary::-webkit-details-marker { display: none; }
 .bt-edit-details > summary::before { content: "▸ "; }
@@ -2312,15 +2379,13 @@ html[data-theme="light"] .type-badge.b-school { background: var(--exam-school-bg
 
 /* --- Resolution breakpoints (brief §6) ---
    1366×768 and 1600×900 use the base density; 1920×1080 (the 17.3"
-   priority) widens the content column so grids fill the screen instead
-   of leaving empty margins; 2560×1440 widens further. Short viewports
-   (768px tall) get a slimmer topbar and tighter section spacing. */
-@media (min-width: 1600px) { :root { --content-max: 1280px; } }
+   priority) gets a slimmer main top padding. Short viewports
+   (768px tall) get a slimmer topbar and tighter section spacing.
+   v1.11.95 (gap 13): the content column is fluid at every width —
+   the old --content-max widening steps are gone. */
 @media (min-width: 1920px) {
-  :root { --content-max: 1440px; }
   main { padding-top: var(--s5); }
 }
-@media (min-width: 2560px) { :root { --content-max: 1680px; } }
 @media (max-height: 800px) {
   :root { --topbar-h: 52px; }
   .section-title { margin: var(--s3) 0 6px; }
@@ -2401,6 +2466,7 @@ html[data-theme="light"] .type-badge.b-school { background: var(--exam-school-bg
   .sf-grid { grid-template-columns: 1fr; }
   .sf-main, .sf-rail { grid-column: auto; }
   .tb-ws { grid-template-columns: 1fr; }
+  .ex-hero { grid-template-columns: 1fr; }
   .tb-rail { position: static; }
   .set-pair { grid-template-columns: 1fr; }
   .chem-ion-2col { grid-template-columns: 1fr; }
@@ -2408,7 +2474,6 @@ html[data-theme="light"] .type-badge.b-school { background: var(--exam-school-bg
   .an-sum-main, .an-sum-rail { grid-column: auto; }
   #anSummary .stat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .asg-parts { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .td-table-head { display: none; }
 }
 @media (max-width: 900px) {
   .sidebar {
@@ -2420,7 +2485,7 @@ html[data-theme="light"] .type-badge.b-school { background: var(--exam-school-bg
   body.nav-open .sidebar { transform: none; }
   body.nav-open .backdrop { display: block; }
   .shell { margin-inline-start: 0; }
-  .nav-toggle { display: inline-flex; }
+  .nav-toggle.btn { display: inline-flex; }
   /* v1.11.44 (audit bug 4): wrap the topbar at tablet widths too, so
      the actions (pills + FA|EN) wrap onto a second row instead of
      overflowing off the right edge (seen half-visible at 768px). */
@@ -3338,6 +3403,10 @@ body.focus-mode .topbar { display: none; }
 .cls-arrows circle.cls-arrow-dot { fill: var(--cls-arrow); pointer-events: none; }
 .cls-arrows marker path { fill: var(--cls-arrow); }
 .cls-cal-empty { margin: var(--s2) 0 0; }
+/* v1.11.95 (Audit UI 1204 gap 8): the legend row above the first
+   class calendar — kind pills + the «needs review» definition. */
+.cls-legend { display: flex; gap: var(--s2); align-items: center; flex-wrap: wrap; margin-bottom: var(--s2); font-size: var(--fs-small); }
+.cls-legend-note { color: var(--muted); }
 .cls-pill { display: inline-block; padding: var(--s1) var(--s2); border-radius: var(--r-pill); font-size: var(--fs-small); font-weight: 700; white-space: nowrap; }
 .cls-kind-live { background: var(--accent-soft); color: var(--text); }
 .cls-kind-offline { background: var(--surface-2); color: var(--muted); }
@@ -3395,6 +3464,10 @@ body.focus-mode .topbar { display: none; }
 .rem-panel-title { font-size: var(--fs-xl); font-weight: 800; margin: 0; flex: 1; }
 .rem-back { flex-shrink: 0; }
 .rem-list { display: flex; flex-direction: column; gap: var(--s2); margin-top: var(--s4); }
+/* v1.11.95 (Audit UI 1204 gap 9): the active list on the landing —
+   subject chip on each row, section spacing above it. */
+.rem-active { margin-top: var(--s5); }
+.rem-row-subj { font-size: var(--fs-small); color: var(--accent-text); font-weight: 700; }
 .rem-row { display: flex; align-items: flex-start; gap: var(--s3); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--s3) var(--s4); }
 .rem-row-done .rem-row-title { text-decoration: line-through; color: var(--muted); }
 .rem-done { flex-shrink: 0; width: 20px; height: 20px; margin-top: 2px; accent-color: var(--accent-text); cursor: pointer; }
@@ -3436,10 +3509,9 @@ body.focus-mode .topbar { display: none; }
 .pt-cell { display: flex; flex-direction: column; align-items: center; min-width: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-sm); padding: var(--s1) 0; cursor: pointer; font-family: inherit; color: var(--text); }
 .pt-cell:hover { border-color: var(--accent-text); }
 .pt-cell.pt-sel { outline: 2px solid var(--accent-text); outline-offset: 1px; }
-.pt-b-s { background: var(--pt-s); }
-.pt-b-p { background: var(--pt-p); }
-.pt-b-d { background: var(--pt-d); }
-.pt-b-f { background: var(--pt-f); }
+.pt-f-metal { background: var(--pt-metal); }
+.pt-f-metalloid { background: var(--pt-metalloid); }
+.pt-f-nonmetal { background: var(--pt-nonmetal); }
 .pt-sym { font-size: var(--fs-body); font-weight: 800; line-height: 1.2; }
 .pt-z { font-size: var(--fs-caption); color: var(--muted); line-height: 1.2; }
 .pt-name { font-size: var(--fs-caption); line-height: 1.2; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 1px; }

@@ -32,11 +32,12 @@
     </div>
 
     <nav class="nav" data-i18n-aria="navMainLabel">
-      <div class="nav-label" data-i18n="navGroupDaily">روزانه</div>
       <!-- v1.11.94 (Stitch D4): dashboard-first nav order — داشبورد
-           leads the daily group; the Dashboard stays the default
-           landing tab. (v1.11.36: «امروز» holds all today-specific
-           content; the Dashboard is a clean overview.) -->
+           leads; the Dashboard stays the default landing tab.
+           v1.11.95 (Audit UI 1204 gap 16): Stitch has no nav group
+           labels, so the three .nav-label divs are gone (the tab
+           order itself is unchanged). (v1.11.36: «امروز» holds all
+           today-specific content; the Dashboard is a clean overview.) -->
       <button class="tab nav-item active" data-tab="dashboard">
         <i class="ms" aria-hidden="true">space_dashboard</i>
         <span data-i18n="tabDashboard">داشبورد</span>
@@ -58,7 +59,6 @@
         <i class="ms" aria-hidden="true">history_toggle_off</i>
         <span data-i18n="tabOverdue">عقب‌افتادگی‌ها</span>
       <span class="nav-badge" id="navRemainingBadge" hidden></span></button>
-      <div class="nav-label" data-i18n="navGroupContent">محتوا</div>
       <button class="tab nav-item" data-tab="assignments">
         <i class="ms" aria-hidden="true">assignment</i>
         <span data-i18n="tabAssignments">تکالیف</span>
@@ -76,24 +76,21 @@
       <button class="tab nav-item" data-tab="reminders">
         <i class="ms" aria-hidden="true">bookmarks</i>
         <span data-i18n="tabReminders">یادآوری</span></button>
-      <div class="nav-label" data-i18n="navGroupAnalysisSystem">تحلیل و سیستم</div>
       <button class="tab nav-item" data-tab="analytics">
         <i class="ms" aria-hidden="true">monitoring</i>
         <span data-i18n="tabAnalytics">تحلیل</span>
       </button>
       <button class="tab nav-item" data-tab="calendar">
         <i class="ms" aria-hidden="true">calendar_month</i>
-        <span data-i18n="tabCalendar">همگام‌سازی گوگل</span>
+        <span data-i18n="tabCalendar">تقویم</span>
       </button>
       <button class="tab nav-item" data-tab="settings">
         <i class="ms" aria-hidden="true">settings</i>
         <span data-i18n="tabSettings">تنظیمات</span>
       </button>
     </nav>
-
-    <div class="sidebar-foot">
-      <span data-i18n="appLocal">سایت لوکال — localhost:8765</span>
-    </div>
+    <!-- v1.11.95 (Audit UI 1204 gap 16): Stitch has no sidebar footer,
+         so the .sidebar-foot (local-site + port line) is gone. -->
   </aside>
   <div class="backdrop" id="backdrop"></div>
 
@@ -317,15 +314,10 @@
         <!-- v1.11.43 (§17 idea 10): gentle nudges — boxes that ended
              30+ minutes ago unticked, with [انجام شد] [به فردا] [پنهان کن]. -->
         <div id="todayNudges"></div>
-        <!-- v1.11.94 rollout: Stitch table header over the box list —
-             labels only; the cards below keep all per-box function. -->
-        <div class="td-table-head" aria-hidden="true">
-          <span data-i18n="tdColTitle">عنوان و درس</span>
-          <span data-i18n="tdColTime">بازه زمانی</span>
-          <span data-i18n="tdColReal">واقعی</span>
-          <span data-i18n="tdColUseful">مفید</span>
-          <span data-i18n="tdColStatus">وضعیت</span>
-        </div>
+        <!-- v1.11.95 (Audit UI 1204 gap 1): the labels-only header is
+             gone — the table head is rendered by renderToday() as part
+             of the real <table>, so the columns always line up with
+             the rows. -->
         <div class="sf-grid">
           <div class="sf-main">
             <!-- v1.11.52 (U4): first-paint loading state — replaced by the
@@ -493,7 +485,17 @@
                first topic without a count. Rendered by
                renderTestbookMeter() in app.js. -->
           <div id="tbDataMeter" class="tb-data-meter"></div>
-          <div class="book-cards" id="bookCardsTb"><p class="muted app-loading"><span data-i18n="loadingApp">در حال بارگذاری…</span></p></div>
+          <!-- v1.11.95 (Audit UI 1204 gap 5): the 5-book rail is stable
+               on the landing too — the same workspace grid as the
+               drill-down (rail + detail), so the rail never appears or
+               disappears when a book opens. Rendered by renderTbRail()
+               into both #tbRail and #tbRailLanding. -->
+          <div class="tb-ws">
+            <div class="tb-rail" id="tbRailLanding"></div>
+            <div class="tb-detail">
+              <div class="book-cards" id="bookCardsTb"><p class="muted app-loading"><span data-i18n="loadingApp">در حال بارگذاری…</span></p></div>
+            </div>
+          </div>
         </div>
         <!-- v1.11.94 rollout (Stitch D4 Testbook): the drill-down is a
              workspace — a persistent 5-book rail beside the detail
@@ -588,7 +590,7 @@
       <section id="tab-calendar" hidden>
         <div class="page-head">
           <div class="page-head-text">
-            <h1 class="page-title"><span data-i18n="tabCalendar">همگام‌سازی گوگل</span></h1>
+            <h1 class="page-title"><span data-i18n="tabCalendar">تقویم</span></h1>
             <p class="page-sub" data-i18n="calTabSub">همگام‌سازی تقویم گوگل — اتصال، آدرس ICS و وارد کردن دستی، جدا از بکاپ.</p>
           </div>
         </div>
@@ -688,11 +690,10 @@
             <p class="page-sub" data-i18n="setSub">بازنشانی داده‌ها، کلید Gemini، تلگرام، پشتیبان و به‌روزرسانی برنامه.</p>
           </div>
         </div>
-        <!-- v1.11.94 rollout (Stitch D4 Settings): two-column pairing
-             — the sync-status card + reminders on top, Gemini +
-             Telegram and update + auto-update paired below. Every
-             control keeps its id; the sync card only mirrors the
-             Calendar tab's status and links there. -->
+        <!-- v1.11.95 (Audit UI 1204 gap 11): Stitch pairing —
+             sync + Gemini / (backup + update) + danger zone /
+             reminders + Telegram. Every control keeps its id; only
+             the grouping changed (pure HTML move). -->
         <div class="set-pair">
           <div class="card bk-card" id="setSyncCard">
             <h3><span data-i18n="setSyncTitle">همگام‌سازی تقویم گوگل</span> <span class="sf-pill sf-pill-muted" id="setSyncPill"></span></h3>
@@ -701,15 +702,6 @@
               <button class="btn" id="setSyncOpenBtn" data-i18n="setSyncOpen">باز کردن تقویم</button>
             </div>
           </div>
-          <div class="card bk-card">
-            <h3 data-i18n="setRemindTitle">یادآورها</h3>
-            <div class="form-row">
-              <label><input type="checkbox" id="nextBoxRemindChk"> <span data-i18n="setNextBoxReminder">یادآور باکس بعدی</span></label>
-            </div>
-            <p class="muted" data-i18n="setNextBoxReminderNote">۱۰ دقیقه پیش از شروع باکس بعدی، یک یادآوری آرام نشان بده.</p>
-          </div>
-        </div>
-        <div class="set-pair">
           <div>
         <h2 class="section-title" id="setGeminiKeyTitle"><span data-i18n="setGeminiKeyTitle">کلید Gemini</span></h2>
         <div class="card bk-card">
@@ -721,60 +713,9 @@
           <p class="muted" id="keyStatus">وضعیت کلید: در حال بررسی…</p>
         </div>
           </div>
+        </div>
+        <div class="set-pair">
           <div>
-        <!-- v1.11.64 (Batch 5, م-۸): Telegram — the bot token + chat id
-             for the weekly report's «ارسال به تلگرام» button. The token
-             is stored server-side only (telegram_token.txt, like the
-             Gemini key); the chat id is a plain number in state. The
-             button on the report card opens this section when either
-             is missing, instead of failing silently. -->
-        <h2 class="section-title"><span data-i18n="tgTitle">تلگرام</span></h2>
-        <div class="card bk-card" id="tgSettingsCard">
-          <p class="muted" data-i18n="tgNote">توکن بات و شناسه چت را وارد کن تا دکمه «ارسال به تلگرام» روی گزارش هفته کار کند. توکن فقط روی همین سرور (فایل telegram_token.txt) ذخیره می‌شود و هیچ‌وقت به مرورگر فرستاده نمی‌شود. توکن را از BotFather و شناسه چت را از ‎@userinfobot‎ بگیر.</p>
-          <div class="form-row">
-            <input type="password" id="tgTokenInput" data-i18n-ph="tgTokenPh" placeholder="توکن بات تلگرام…">
-            <input type="text" id="tgChatIdInput" inputmode="numeric" dir="ltr" data-i18n-ph="tgChatIdPh" placeholder="شناسه چت (عدد)…">
-            <button class="btn" id="tgSaveBtn" data-i18n="tgSave">ذخیره تلگرام</button>
-          </div>
-          <p class="muted" id="tgStatus">وضعیت تلگرام: در حال بررسی…</p>
-        </div>
-          </div>
-        </div>
-<h2 class="section-title"><span data-i18n="updTitle">به‌روزرسانی برنامه</span></h2>
-        <div class="card bk-card">
-          <p class="bk-info"><span data-i18n="updCurrent">نسخه‌ی فعلی:</span> <b id="updVersion">…</b></p>
-          <div class="form-row">
-            <label class="file-field"><span data-i18n="updFileLabel">انتخاب فایل به‌روزرسانی (zip)</span><span class="file-pick"><input type="file" id="updFile" accept=".zip,application/zip"><span class="btn file-pick-btn" data-i18n="filePickBtn">انتخاب فایل</span><span class="file-pick-name" id="updFileName"></span></span></label>
-            <button class="btn" id="updInstallFileBtn" data-i18n="updInstallFile">نصب فایل انتخاب‌شده</button>
-          </div>
-          <div class="form-row">
-            <label><span data-i18n="updUrlLabel">نصب از لینک</span><input type="text" id="updUrl" data-i18n-ph="updUrlPh" placeholder="https://…zip"></label>
-            <button class="btn" id="updInstallUrlBtn" data-i18n="updInstallUrl">دانلود و نصب از لینک</button>
-          </div>
-          <p class="muted" id="updStatus"></p>
-          <p class="muted" id="updBackupInfo"></p>
-          <div class="form-row">
-            <button class="btn" id="updRollbackBtn" data-i18n="updRollback">بازگشت به نسخه‌ی قبل</button>
-          </div>
-          <p class="muted" data-i18n="updRestartNote">پس از نصب، سرور دوباره راه‌اندازی می‌شود و همین صفحه خودبه‌خود بارگذاری می‌شود.</p>
-        </div>
-
-        <h2 class="section-title"><span data-i18n="updAutoTitle">به‌روزرسانی خودکار</span></h2>
-        <div class="card bk-card">
-          <p class="muted" data-i18n="updAutoNote">نسخه‌ی جدید StudyFlow با یک دکمه از گیت‌هاب دانلود و نصب می‌شود — بدون آپلود فایل. نصب فقط با تایید تو انجام می‌شود؛ بررسی خودکار هنگام روشن شدن سرور فقط خبر می‌دهد.</p>
-          <p class="muted" data-i18n="updAutoCodeOnly">به‌روزرسانی فقط کد برنامه را جایگزین می‌کند؛ داده‌هایت (تیک‌ها، تست‌ها، کلید جمینای و تنظیمات بکاپ) دست نمی‌خورند.</p>
-          <div class="form-row">
-            <label><span data-i18n="updManifestLabel">آدرس مانیفست (latest.json)</span><input type="text" id="updManifestUrl" data-i18n-ph="updManifestPh" placeholder="https://raw.githubusercontent.com/ParhammPm/studyflow/main/latest.json"></label>
-            <button class="btn" id="updManifestSaveBtn" data-i18n="updManifestSave">ذخیره آدرس</button>
-          </div>
-          <div class="form-row">
-            <button class="btn btn-primary page-primary" id="updCheckBtn" data-i18n="updCheckBtn">بررسی به‌روزرسانی</button>
-            <button class="btn" id="updInstallAutoBtn" data-i18n="updInstallAutoBtn" hidden>دانلود و نصب</button>
-          </div>
-          <div class="progress" id="updAutoProgressWrap" hidden><div id="updAutoProgressBar" style="width:0%"></div></div>
-          <p class="muted" id="updAutoStatus"></p>
-          <p class="muted" id="updAutoNotes"></p>
-        </div>
               <!-- v1.11.57 (IA): the Backup tab is a section inside «تنظیمات» now — same ids, same wiring. -->
         <h2 class="section-title" id="setBackupTitle"><span data-i18n="tabBackup">پشتیبان</span></h2>
         <p class="muted" data-i18n="bkSub">بکاپ خودکار — دیتا بیرون از پوشه‌ی برنامه است و هر ذخیره یک نسخه می‌گیرد.</p>
@@ -822,6 +763,43 @@
           <p class="muted" id="bkB2Status"></p>
         </div>
 
+<h2 class="section-title"><span data-i18n="updTitle">به‌روزرسانی برنامه</span></h2>
+        <div class="card bk-card">
+          <p class="bk-info"><span data-i18n="updCurrent">نسخه‌ی فعلی:</span> <b id="updVersion">…</b></p>
+          <div class="form-row">
+            <label class="file-field"><span data-i18n="updFileLabel">انتخاب فایل به‌روزرسانی (zip)</span><span class="file-pick"><input type="file" id="updFile" accept=".zip,application/zip"><span class="btn file-pick-btn" data-i18n="filePickBtn">انتخاب فایل</span><span class="file-pick-name" id="updFileName"></span></span></label>
+            <button class="btn" id="updInstallFileBtn" data-i18n="updInstallFile">نصب فایل انتخاب‌شده</button>
+          </div>
+          <div class="form-row">
+            <label><span data-i18n="updUrlLabel">نصب از لینک</span><input type="text" id="updUrl" data-i18n-ph="updUrlPh" placeholder="https://…zip"></label>
+            <button class="btn" id="updInstallUrlBtn" data-i18n="updInstallUrl">دانلود و نصب از لینک</button>
+          </div>
+          <p class="muted" id="updStatus"></p>
+          <p class="muted" id="updBackupInfo"></p>
+          <div class="form-row">
+            <button class="btn" id="updRollbackBtn" data-i18n="updRollback">بازگشت به نسخه‌ی قبل</button>
+          </div>
+          <p class="muted" data-i18n="updRestartNote">پس از نصب، سرور دوباره راه‌اندازی می‌شود و همین صفحه خودبه‌خود بارگذاری می‌شود.</p>
+        </div>
+
+        <h2 class="section-title"><span data-i18n="updAutoTitle">به‌روزرسانی خودکار</span></h2>
+        <div class="card bk-card">
+          <p class="muted" data-i18n="updAutoNote">نسخه‌ی جدید StudyFlow با یک دکمه از گیت‌هاب دانلود و نصب می‌شود — بدون آپلود فایل. نصب فقط با تایید تو انجام می‌شود؛ بررسی خودکار هنگام روشن شدن سرور فقط خبر می‌دهد.</p>
+          <p class="muted" data-i18n="updAutoCodeOnly">به‌روزرسانی فقط کد برنامه را جایگزین می‌کند؛ داده‌هایت (تیک‌ها، تست‌ها، کلید جمینای و تنظیمات بکاپ) دست نمی‌خورند.</p>
+          <div class="form-row">
+            <label><span data-i18n="updManifestLabel">آدرس مانیفست (latest.json)</span><input type="text" id="updManifestUrl" data-i18n-ph="updManifestPh" placeholder="https://raw.githubusercontent.com/ParhammPm/studyflow/main/latest.json"></label>
+            <button class="btn" id="updManifestSaveBtn" data-i18n="updManifestSave">ذخیره آدرس</button>
+          </div>
+          <div class="form-row">
+            <button class="btn btn-primary page-primary" id="updCheckBtn" data-i18n="updCheckBtn">بررسی به‌روزرسانی</button>
+            <button class="btn" id="updInstallAutoBtn" data-i18n="updInstallAutoBtn" hidden>دانلود و نصب</button>
+          </div>
+          <div class="progress" id="updAutoProgressWrap" hidden><div id="updAutoProgressBar" style="width:0%"></div></div>
+          <p class="muted" id="updAutoStatus"></p>
+          <p class="muted" id="updAutoNotes"></p>
+        </div>
+          </div>
+          <div>
         <!-- v1.11.66 (Batch 7, L-UI10): «منطقه خطر» — both destructive
              actions live here, at the END of the Settings tab, instead
              of one mid-page (reset) and one inside the B2 card. -->
@@ -831,6 +809,35 @@
           <div class="form-row">
             <button class="btn btn-danger" id="resetBtn">Reset all data</button>
             <button class="btn btn-danger" id="bkClearBtn" data-i18n="bkB2Clear">حذف اطلاعات B2</button>
+          </div>
+        </div>
+          </div>
+        </div>
+        <div class="set-pair">
+          <div class="card bk-card">
+            <h3 data-i18n="setRemindTitle">یادآورها</h3>
+            <div class="form-row">
+              <label><input type="checkbox" id="nextBoxRemindChk"> <span data-i18n="setNextBoxReminder">یادآور باکس بعدی</span></label>
+            </div>
+            <p class="muted" data-i18n="setNextBoxReminderNote">۱۰ دقیقه پیش از شروع باکس بعدی، یک یادآوری آرام نشان بده.</p>
+          </div>
+          <div>
+        <!-- v1.11.64 (Batch 5, م-۸): Telegram — the bot token + chat id
+             for the weekly report's «ارسال به تلگرام» button. The token
+             is stored server-side only (telegram_token.txt, like the
+             Gemini key); the chat id is a plain number in state. The
+             button on the report card opens this section when either
+             is missing, instead of failing silently. -->
+        <h2 class="section-title"><span data-i18n="tgTitle">تلگرام</span></h2>
+        <div class="card bk-card" id="tgSettingsCard">
+          <p class="muted" data-i18n="tgNote">توکن بات و شناسه چت را وارد کن تا دکمه «ارسال به تلگرام» روی گزارش هفته کار کند. توکن فقط روی همین سرور (فایل telegram_token.txt) ذخیره می‌شود و هیچ‌وقت به مرورگر فرستاده نمی‌شود. توکن را از BotFather و شناسه چت را از ‎@userinfobot‎ بگیر.</p>
+          <div class="form-row">
+            <input type="password" id="tgTokenInput" data-i18n-ph="tgTokenPh" placeholder="توکن بات تلگرام…">
+            <input type="text" id="tgChatIdInput" inputmode="numeric" dir="ltr" data-i18n-ph="tgChatIdPh" placeholder="شناسه چت (عدد)…">
+            <button class="btn" id="tgSaveBtn" data-i18n="tgSave">ذخیره تلگرام</button>
+          </div>
+          <p class="muted" id="tgStatus">وضعیت تلگرام: در حال بررسی…</p>
+        </div>
           </div>
         </div>
 

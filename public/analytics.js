@@ -413,6 +413,12 @@ function anTickReal(list, from, to) {
   // The numerator may exceed the denominator on a single day when
   // several late ticks land there — the halves compared in practice
   // are weeks long, where this washes out.
+  // P2 (5 Dec 2026, phase 3, APP-03): the DISPLAYED rate is capped
+  // at 100% — the daily chart already capped its line (v1.11.45,
+  // E-10) while these text rates did not, so the same measure read
+  // 100% on the chart and 200% in the text when several late ticks
+  // landed in one half. Display-only: the underlying counts
+  // (planned / done) are untouched and no stored value changes.
   let planned = 0, done = 0;
   list.forEach(b => {
     const sd = boxStudyDay(b) || b.date;
@@ -422,7 +428,7 @@ function anTickReal(list, from, to) {
     const day = td || sd;
     if (day >= from && day <= to) done++;
   });
-  return planned ? done / planned * 100 : null;
+  return planned ? Math.min(100, done / planned * 100) : null;
 }
 function anTickDailySeries(list) {
   // Per scheduled day: { date, planned, ticked } — ticked counts by
@@ -3168,11 +3174,15 @@ function anRenderSummary(list, agg) {
       '<button type="button" data-sum-range="7"' + (AN_SUM_RANGE === "7" ? ' class="on"' : "") + '>' + esc(t("anSumRange7")) + '</button>' +
       '<button type="button" data-sum-range="30"' + (AN_SUM_RANGE === "30" ? ' class="on"' : "") + '>' + esc(t("anSumRange30")) + '</button></div>' +
       anGroupedBars3(rows, { label: t("anSumWeekTitle") }), true) +
+    '</div><div class="an-sum-rail">' +
+    // v1.11.95 (Audit UI 1204 gap 12): Stitch's 8+4 — the smart
+    // insights sit BESIDE the chart (rail), not full-width below it.
+    // Rail order is insights, distribution, status; main is the
+    // chart alone. The «see all» button still scrolls to #anInsights.
     anCard(t("anSumInsights"), insights.length
       ? insights.map(ins => '<div class="an-insight-row"><i class="ms" aria-hidden="true">monitoring</i><div><b>' + esc(ins.title) + '</b><div>' + esc(ins.text) + '</div></div></div>').join("") +
         '<div class="dq-timer-actions"><button type="button" class="btn" id="anSumInsightsAll">' + esc(t("anSumInsightsAll")) + ' ←</button></div>'
       : '<div class="dq-list-empty">' + esc(t("anSmartEmpty")) + '</div>', true) +
-    '</div><div class="an-sum-rail">' +
     anCard(t("anSumDist"), anHBar(dist)) +
     anCard(t("anSumStatus"), '<div class="dq-exam-line">' + esc(t("anSumStatusLine", { p: FA(agg.planned), d: FA(agg.done), u: FA(agg.undone), o: FA(agg.overdue) })) + '</div>' +
       '<div class="dq-exam-line">' + esc(t("anKpiClassHours")) + ': ' + fmtDuration(ch.schedMin) + ' · ' + esc(t("anKpiClassHoursNote", { a: fmtDuration(ch.actualMin), n: FA(ch.evCount) })) + '</div>') +
