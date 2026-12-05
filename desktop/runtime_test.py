@@ -394,8 +394,10 @@ class RT:
         self.check("RT5 (after RT10) port freed by the watchdog",
                    freed,
                    "port still busy 30 s after the launcher was "
-                   "taskkilled (watchdog did not free it)\nserver log "
-                   "tail:\n" + tail_log(self.data_dir, SERVER_LOG))
+                   "taskkilled (watchdog did not free it)\nport owner "
+                   "now: %r\nserver log tail:\n"
+                   % (netstat_owner_pid(),)
+                   + tail_log(self.data_dir, SERVER_LOG))
 
     def run(self):
         assert os.path.isfile(self.exe), \

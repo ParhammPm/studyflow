@@ -1273,6 +1273,12 @@ def start_ui(dev_mode):
 # serve_forever() and there is no shutdown handle to call from here;
 # all state writes are atomic, so an abrupt exit cannot corrupt user
 # data (same reasoning as the launcher's kill path).
+# 1.11.99 (5 Dec 2026, RT5): _parent_alive on Windows now reads
+# the exit code (GetExitCodeProcess, STILL_ACTIVE == alive) instead
+# of OpenProcess existence + GetLastError — CI runs #14-#16 proved
+# the old check never fired: a dead launcher's kernel object can
+# outlive it (handles / job object), so OpenProcess kept
+# succeeding and the child never freed the port.
 
 PARENT_WATCHDOG_INTERVAL_S = 5.0
 
@@ -1280,10 +1286,15 @@ PARENT_WATCHDOG_INTERVAL_S = 5.0
 def _parent_alive(pid):
     """True when the process `pid` still exists. A permission error
     means it exists (we just cannot signal it); only "no such
-    process" means dead. Windows: OpenProcess fails with
-    ERROR_INVALID_PARAMETER (87) for a dead PID; ACCESS_DENIED (5)
-    means the process exists, so it counts as alive. A checker error
-    never kills the server: it counts as alive."""
+    process" means dead. Windows: ask the process for its exit
+    code with GetExitCodeProcess — only STILL_ACTIVE (259) means
+    alive. A dead process whose kernel object still exists (a
+    handle or a job object keeps it alive) still answers
+    OpenProcess, so mere existence of the handle proves nothing;
+    the exit code is the only reliable signal. GetLastError is
+    not used anywhere here (its ctypes read is unreliable without
+    use_last_error=True). A checker error never kills the server:
+    it counts as alive."""
     if not pid or pid <= 0:
         return False
     try:
@@ -1292,10 +1303,23 @@ def _parent_alive(pid):
             kernel32 = ctypes.windll.kernel32
             # PROCESS_QUERY_LIMITED_INFORMATION
             handle = kernel32.OpenProcess(0x1000, False, pid)
-            if handle:
+            if not handle:
+                # No such process object at all: dead.
+                return False
+            try:
+                code = ctypes.c_ulong(0)
+                ok = kernel32.GetExitCodeProcess(
+                    handle, ctypes.byref(code))
+                if not ok:
+                    # Cannot tell: never kill the server on a
+                    # checker error.
+                    return True
+                # STILL_ACTIVE (259) is the only "alive" value;
+                # any real exit code means the process is dead
+                # even if its kernel object still exists.
+                return code.value == 259
+            finally:
                 kernel32.CloseHandle(handle)
-                return True
-            return kernel32.GetLastError() != 87
         os.kill(pid, 0)
         return True
     except PermissionError:
