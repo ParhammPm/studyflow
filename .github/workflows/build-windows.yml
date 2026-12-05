@@ -18,13 +18,19 @@
 #      StudyFlow.exe --server headless (desktop/smoke_test.py) —
 #      /api/health + /api/version + clean stop + port freed.
 #      A smoke failure fails the run BEFORE any upload/release.
-#   7. GUARD STEP: FAILS the run if any user-data/secret filename is
+#   7. RUNTIME TESTS STEP (1.11.97, false-port fix): runs
+#      desktop/runtime_test.py headless on the built EXE —
+#      RT3 (foreign listener refused, PID named, left untouched),
+#      RT4 (two --server runs leave exactly one server), RT5 (port
+#      freed after every stop), RT10 (killing only the launcher PID
+#      frees the port via the parent watchdog). Runs after smoke,
+#      before the Guard; a failure fails the run BEFORE any
+#      upload/release.
+#   8. GUARD STEP: FAILS the run if any user-data/secret filename is
 #      present anywhere in dist\ (state.json, testbook.json, seq.json,
 #      *_config.json, google_oauth.json, gemini_key.txt, ...).
-#   8. Hashes both artifacts, uploads them, and (tag runs only)
-#      attaches them to the GitHub release.
-#   7. Uploads the portable ZIP + installer as build artifacts.
-#   8. (Tag runs only) Attaches both files to the GitHub release for
+#   9. Hashes both artifacts and uploads them as build artifacts.
+#   10. (Tag runs only) Attaches both files to the GitHub release for
 #      that tag (softprops/action-gh-release).
 #
 # Secrets needed: NONE for the build itself. The release step uses the
@@ -180,6 +186,25 @@ jobs:
       - name: Smoke test the built EXE (headless, --server mode)
         timeout-minutes: 5
         run: python desktop\smoke_test.py --mode server --exe dist\StudyFlow\StudyFlow.exe --expected-version ${{ steps.version.outputs.version }}
+        shell: cmd
+
+      # RUNTIME TESTS (1.11.97, false-port fix — RT3/RT4/RT5/RT10):
+      # headless launcher behaviour on the built EXE. RT3: a foreign
+      # listener on 8765 is refused with its PID named in
+      # studyflow-launcher.log and left untouched. RT4: two
+      # `--server` runs leave exactly one server. RT5: the port is
+      # freed after every stop. RT10: a full launcher run closed by
+      # killing ONLY the launcher PID frees the port via the parent
+      # watchdog. The script judges by the launcher log + port state,
+      # never by dismissing dialogs (the frozen EXE is windowed, so
+      # a fatal MessageBox blocks its process until dismissed), and
+      # it never kills by image name (that would also kill the
+      # --server child and prove nothing about the watchdog).
+      # Windows execution is NOT TESTED on Linux — this step only
+      # runs on the Windows runner below.
+      - name: Runtime tests on the built EXE (headless, RT3/RT4/RT5/RT10)
+        timeout-minutes: 10
+        run: python desktop\runtime_test.py --exe dist\StudyFlow\StudyFlow.exe --expected-version ${{ steps.version.outputs.version }}
         shell: cmd
 
       # GUARD - fails the run if any user-data/secret file is present
