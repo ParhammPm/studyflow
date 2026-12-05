@@ -228,6 +228,19 @@ class RT:
                            ev.get("pid") == foreign.pid,
                            "event pid=%r listener pid=%s"
                            % (ev.get("pid"), foreign.pid))
+                # Kill the launcher NOW, before the remaining
+                # checks: its fatal dialog is modal and blocks the
+                # launcher process, and leaving it up while probing
+                # the port cost two CI runs (an external Ctrl+C
+                # killed the step ~3 s in, runs #9/#10, while the
+                # dialog was up). The checks below only need the
+                # listener, not the launcher.
+                if launcher.poll() is None:
+                    taskkill_pid(launcher.pid)
+                    try:
+                        launcher.wait(timeout=10)
+                    except Exception:
+                        pass
                 self.check("RT3 listener process untouched",
                            pid_alive(foreign.pid)
                            and not port_free(),
@@ -236,8 +249,9 @@ class RT:
                            netstat_owner_pid() == foreign.pid,
                            "port owner is not the listener")
             finally:
-                # The launcher is (still) sitting on its MessageBox;
-                # kill it by PID — the listener must survive this.
+                # Safety net: the launcher is already dead here on
+                # the normal path (killed above); this only fires
+                # if an earlier check raised.
                 if launcher.poll() is None:
                     taskkill_pid(launcher.pid)
                     try:
@@ -434,6 +448,15 @@ def main(argv=None):
         return RT(exe, expected, data_dir).run()
     except AssertionError as exc:
         print("RUNTIME TEST FAILED: {}".format(exc))
+        return 1
+    except KeyboardInterrupt:
+        # An external Ctrl+C killed the step (CI runs #9/#10: the
+        # runner terminated the step ~3 s into RT3 while the
+        # launcher's modal dialog was up). Say so plainly instead
+        # of dumping a bare traceback.
+        print("RUNTIME TEST INTERRUPTED: external Ctrl+C — the "
+              "step was killed from outside the script (see CI "
+              "runs #9/#10); no RT check itself failed.")
         return 1
 
 
