@@ -195,11 +195,23 @@ class RT:
 
     def start_foreign_listener(self):
         """`python -m http.server 8765` as the stranger. Returns
-        the Popen object (its pid is the expected foreign pid)."""
+        the Popen object (its pid is the expected foreign pid).
+        The listener is spawned in its OWN process group
+        (CREATE_NEW_PROCESS_GROUP on Windows): CI runs #9-#12
+        were all hit ~3 s in by a Ctrl+C delivered to the step's
+        console process group, which killed the listener (and the
+        test) with it — run #12's RT3 check 4 failed only because
+        the listener died between check 3 and check 4. A new
+        group keeps the listener out of that event's reach;
+        terminate()/kill() by PID still work."""
+        flags = 0
+        if sys.platform == "win32":
+            flags = subprocess.CREATE_NEW_PROCESS_GROUP
         p = subprocess.Popen(
             [sys.executable, "-m", "http.server", str(PORT),
              "--bind", HOST],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            creationflags=flags)
         assert wait_until(lambda: not port_free(), timeout=15), \
             "foreign listener did not bind in 15 s"
         return p
@@ -444,6 +456,15 @@ def main(argv=None):
     os.makedirs(data_dir, exist_ok=True)
     print("runtime_test: exe=%s expected=%s data=%s"
           % (exe, expected, data_dir))
+    if sys.platform == "win32":
+        # Ignore Ctrl+C in this process: CI runs #9-#12 were all
+        # hit ~3 s in by a Ctrl+C delivered to the step's console
+        # process group (no script error, no timeout). Ignoring
+        # the event keeps the test alive; a real step
+        # cancellation still ends the run via TerminateProcess
+        # after the runner's grace period.
+        import signal
+        signal.signal(signal.SIGINT, signal.SIG_IGN)
     try:
         return RT(exe, expected, data_dir).run()
     except AssertionError as exc:
