@@ -147,7 +147,21 @@ def _verify_app_tree_at(path):
             if not os.path.exists(os.path.join(path, r))]
 
 
-def create_code_backup():
+def create_code_backup(prune=True):
+    # P2 (5 Dec 2026, phase 3, DSK-08): never back up a tree that
+    # fails _verify_app_tree — a broken tree backed up becomes the
+    # newest rollback target, and a retry after a failed restore
+    # would then "restore" the broken tree. Raises ValueError when
+    # the tree is incomplete; callers that can proceed without a
+    # backup (install over a broken tree) catch it, callers that
+    # must not lose the current tree (rollback) abort instead.
+    # `prune` is False only for the pre-restore snapshot in
+    # restore_code_backup (pruning first could delete the very
+    # backup being restored when three already exist).
+    missing = _verify_app_tree()
+    if missing:
+        raise ValueError("درخت فعلی کد ناقص است — پشتیبان گرفته نشد: "
+                         + ", ".join(missing))
     ensure_data_dir()
     os.makedirs(CODE_BACKUP_DIR, exist_ok=True)
     v = read_version()
@@ -174,7 +188,8 @@ def create_code_backup():
             json.dump(meta, f, ensure_ascii=False, indent=2)
     except Exception:
         pass
-    prune_code_backups()
+    if prune:
+        prune_code_backups()
     return meta
 
 
@@ -222,6 +237,25 @@ def restore_code_backup(name):
     missing = _verify_app_tree_at(src)
     if missing:
         return False, "پشتیبان کد ناقص است — این فایل‌ها نیستند: " + ", ".join(missing)
+    # P2 (5 Dec 2026, phase 3, DSK-08): snapshot the CURRENT tree
+    # before wiping it, so a rollback is reversible — a second
+    # rollback returns to the version we rolled back FROM instead of
+    # re-installing the same backup. A tree that already fails
+    # verification is not snapshotted (there is nothing valid to
+    # preserve); the restore then proceeds without a snapshot. The
+    # snapshot is created with prune=False and pruned only after the
+    # restore succeeds — pruning first could delete the very backup
+    # being restored when three already exist.
+    current_missing = _verify_app_tree()
+    if not current_missing:
+        try:
+            create_code_backup(prune=False)
+        except Exception as exc:
+            return False, "ساخت پشتیبان پیش از بازگشت ممکن نشد: " + str(exc)
+    else:
+        print("restore_code_backup: current tree is incomplete "
+              "({}); skipping pre-restore snapshot."
+              .format(", ".join(current_missing)))
     _wipe_app_folder()
 
     def _ignore(d, names):
@@ -234,6 +268,7 @@ def restore_code_backup(name):
     missing = _verify_app_tree()
     if missing:
         return False, "پس از بازگشت، این فایل‌ها پیدا نشدند: " + ", ".join(missing)
+    prune_code_backups()
     return True, None
 
 
@@ -241,7 +276,11 @@ def install_update_zip(zip_path):
     """Validate, back up current code, extract over the app folder.
     Returns (new_version_dict, backup_meta, error_str). On any failure
     after the wipe, the code backup is restored immediately — the server
-    is never left half-installed and never restarts into a broken tree."""
+    is never left half-installed and never restarts into a broken tree.
+    Exception (DSK-08): when the current tree is already incomplete
+    there is no valid backup to take, so the install proceeds without
+    one and a failure then has nothing to restore from (the error says
+    so); extracting the new zip is itself the repair for a broken tree."""
     version, err = validate_update_zip(zip_path)
     if err:
         return None, None, err
@@ -259,6 +298,13 @@ def install_update_zip(zip_path):
     backup = None
     try:
         backup = create_code_backup()
+    except ValueError as exc:
+        # P2 (5 Dec 2026, phase 3, DSK-08): the current tree is
+        # already incomplete — there is nothing valid to preserve, so
+        # the install proceeds WITHOUT a backup (extracting the new
+        # zip is itself the repair). A failure below then has no
+        # backup to restore from, and says so.
+        print("install_update_zip: {}".format(exc))
     except Exception as exc:
         return None, None, "ساخت پشتیبان کد ممکن نشد: " + str(exc)
     try:
@@ -274,12 +320,16 @@ def install_update_zip(zip_path):
                     continue  # never extract a data file into the app folder
                 zf.extract(info, BASE)
     except Exception as exc:
-        restore_code_backup(backup["name"])
-        return None, backup, "نصب ناتمام ماند و نسخه‌ی قبل برگردانده شد: " + str(exc)
+        if backup is not None:
+            restore_code_backup(backup["name"])
+            return None, backup, "نصب ناتمام ماند و نسخه‌ی قبل برگردانده شد: " + str(exc)
+        return None, backup, "نصب ناتمام ماند و پشتیبانی برای بازگشت نبود (درخت فعلی از پیش ناقص بود): " + str(exc)
     missing = _verify_app_tree()
     if missing:
-        restore_code_backup(backup["name"])
-        return None, backup, "پس از استخراج، این فایل‌ها پیدا نشدند: " + ", ".join(missing)
+        if backup is not None:
+            restore_code_backup(backup["name"])
+            return None, backup, "پس از استخراج، این فایل‌ها پیدا نشدند: " + ", ".join(missing)
+        return None, backup, "پس از استخراج، این فایل‌ها پیدا نشدند و پشتیبانی برای بازگشت نبود (درخت فعلی از پیش ناقص بود): " + ", ".join(missing)
     return version, backup, None
 
 
@@ -287,7 +337,11 @@ def schedule_restart():
     """Spawn a detached helper that waits for this process to exit, then
     re-launches the server (same interpreter, same data dir via the
     inherited environment). The current process exits ~1s later, after the
-    HTTP response has reached the browser."""
+    HTTP response has reached the browser.
+    P3 (5 Dec 2026, phase 3, DSK-24): the helper deletes itself after
+    launching the server, so a stale restart-helper.bat/.sh is not left
+    in the data dir; prune_update_leftovers() (server startup) removes
+    any that survive anyway."""
     ensure_data_dir()
     py = sys.executable or "python"
     if sys.platform == "win32":
@@ -295,7 +349,8 @@ def schedule_restart():
         content = ("@echo off\r\n"
                    "timeout /t 3 /nobreak >nul\r\n"
                    "cd /d \"" + BASE + "\"\r\n"
-                   "start \"\" /min \"" + py + "\" -u server.py\r\n")
+                   "start \"\" /min \"" + py + "\" -u server.py\r\n"
+                   "(goto) 2>nul & del \"%~f0\"\r\n")
         try:
             with open(helper, "w", encoding="utf-8", newline="") as f:
                 f.write(content)
@@ -313,7 +368,8 @@ def schedule_restart():
         helper = os.path.join(DATA_DIR, "restart-helper.sh")
         log_path = os.path.join(DATA_DIR, "server.log")
         content = ("#!/bin/sh\nsleep 3\ncd \"" + BASE + "\"\n"
-                   "nohup \"" + py + "\" -u server.py >> \"" + log_path + "\" 2>&1 &\n")
+                   "nohup \"" + py + "\" -u server.py >> \"" + log_path + "\" 2>&1 &\n"
+                   "rm -f \"$0\"\n")
         try:
             with open(helper, "w", encoding="utf-8") as f:
                 f.write(content)
@@ -331,6 +387,33 @@ def schedule_restart():
         os._exit(0)
 
     threading.Thread(target=_exit_later, daemon=True).start()
+
+
+def prune_update_leftovers():
+    """Remove stale update leftovers at server startup — P3 (5 Dec
+    2026, phase 3, DSK-24): a restart-helper from a previous update
+    (it only ever runs right after its own install, so one present at
+    startup is stale) and staged zips left by a download killed
+    mid-flight (the auto path removes its own staging in `finally`;
+    a kill leaves up to 50 MB behind). Only the known helper names
+    and files inside the staging dir are removed; the staging dir
+    itself is kept. Best effort — never raises."""
+    ensure_data_dir()
+    for name in ("restart-helper.bat", "restart-helper.sh"):
+        try:
+            os.remove(os.path.join(DATA_DIR, name))
+        except OSError:
+            pass
+    try:
+        for name in os.listdir(UPDATE_STAGING_DIR):
+            p = os.path.join(UPDATE_STAGING_DIR, name)
+            try:
+                if os.path.isfile(p):
+                    os.remove(p)
+            except OSError:
+                pass
+    except OSError:
+        pass
 
 
 # ---------- One-click auto-update (v1.10.0) ----------
@@ -518,11 +601,21 @@ def _auto_update_set(**kw):
         AUTO_UPDATE_STATE.update(kw)
 
 
-def auto_update_try_claim():
-    """Atomically claim the auto-update run (v1.11.29, PI-01). Returns
-    True when the caller owns the run, False when one is already running.
-    The lock stays private to this module — callers never import
-    AUTO_UPDATE_LOCK (BUG-033 re-export rule)."""
+def install_try_claim():
+    """Atomically claim the install run shared by ALL install paths
+    (upload / url / auto / rollback) — P2 (5 Dec 2026, phase 3,
+    DSK-10). Two installs (or an install and a rollback) used to run
+    install_update_zip / restore_code_backup concurrently and
+    interleave their wipe/extract. The claim is the same flag the
+    auto path already used (AUTO_UPDATE_ACTIVE); auto_update_try_claim
+    is now an alias for it. Returns True when the caller owns the run,
+    False when one is already running (the handler answers 409). A
+    successful install holds the claim until the process exits via
+    schedule_restart (~1 s later) — releasing it first would open a
+    window for a second install to start and be killed mid-extract
+    by the restart; a failed install releases it on its error path.
+    If schedule_restart itself fails, the claim stays held until the
+    server is restarted (in-memory only)."""
     with AUTO_UPDATE_LOCK:
         if AUTO_UPDATE_ACTIVE["running"]:
             return False
@@ -530,11 +623,22 @@ def auto_update_try_claim():
         return True
 
 
-def auto_update_release():
-    """Release a claim taken by auto_update_try_claim (no update to run —
-    the background thread's finally releases it on the success path)."""
+def install_release():
+    """Release a claim taken by install_try_claim (error paths only —
+    see install_try_claim)."""
     with AUTO_UPDATE_LOCK:
         AUTO_UPDATE_ACTIVE["running"] = False
+
+
+def auto_update_try_claim():
+    """Backwards-compatible alias: the auto path claims the same
+    shared install lock (DSK-10)."""
+    return install_try_claim()
+
+
+def auto_update_release():
+    """Backwards-compatible alias: release the shared install lock."""
+    install_release()
 
 
 def auto_update_status():
@@ -554,6 +658,7 @@ def download_and_install_auto(manifest):
     os.makedirs(UPDATE_STAGING_DIR, exist_ok=True)
     staged = os.path.join(UPDATE_STAGING_DIR, staging_zip_name("auto-update"))
     digest = hashlib.sha256()
+    installed = False
     try:
         req = urllib.request.Request(
             manifest["zip_url"],
@@ -591,6 +696,7 @@ def download_and_install_auto(manifest):
         _auto_update_set(phase="done", percent=100,
                          version=new_version["version"])
         schedule_restart()
+        installed = True
     except Exception as exc:
         _auto_update_set(phase="error", error=str(exc))
     finally:
@@ -598,15 +704,26 @@ def download_and_install_auto(manifest):
             os.remove(staged)
         except Exception:
             pass
-        # v1.11.29 (PI-01): release the flag under the same lock the
-        # install-auto handler claims it with.
-        with AUTO_UPDATE_LOCK:
-            AUTO_UPDATE_ACTIVE["running"] = False
+        # v1.11.29 (PI-01) + P2 (5 Dec 2026, phase 3, DSK-10): the
+        # claim is released here ONLY when the install failed — on
+        # success schedule_restart() already fired and the process
+        # exits in ~1 s, so releasing first would let a second
+        # install start and be killed mid-extract by the restart
+        # (see install_try_claim).
+        if not installed:
+            with AUTO_UPDATE_LOCK:
+                AUTO_UPDATE_ACTIVE["running"] = False
 
 
 def update_startup_check():
     """One manifest check shortly after server start. Records the result
-    only — installing always needs the user's click."""
+    only — installing always needs the user's click.
+    P0 (5 Dec 2026, desktop lifecycle): SKIPPED in frozen builds — a
+    manifest check there would only advertise an install the frozen
+    build must refuse (the update endpoints refuse when sys.frozen is
+    set). The web build is unaffected: sys.frozen is unset there."""
+    if getattr(sys, "frozen", False):
+        return
     time.sleep(10)
     try:
         run_update_check()

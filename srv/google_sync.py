@@ -436,6 +436,41 @@ def _expand_rrule(start_dt, end_dt, rrule, exdates, range_start, range_end):
     return out
 
 
+def _apply_thisandfuture(raw, exc):
+    """Apply a RECURRENCE-ID;RANGE=THISANDFUTURE exception ("edit this
+    and following events" in Google) onto the expanded instances: the
+    target instance AND every later instance of the same master are
+    rewritten. Moved instances shift by the same delta (new start -
+    rec_id) and keep their instance UIDs, so the merge updates the
+    same boxes instead of duplicating them; a cancelled exception
+    cancels the whole tail. Instances before rec_id are untouched.
+    P3 (5 Dec 2026, phase 3, APP-08)."""
+    delta = exc["start_dt"] - exc["rec_id"]
+    matched = False
+    for ev in raw:
+        base, sep, _inst = ev["uid"].partition("#")
+        if base != exc["uid"] or not sep:
+            continue
+        if ev["start_dt"] < exc["rec_id"]:
+            continue
+        matched = True
+        if exc["status"] == "cancelled":
+            ev["status"] = "cancelled"
+        else:
+            ev["start_dt"] = ev["start_dt"] + delta
+            ev["end_dt"] = ev["end_dt"] + delta
+            ev["title"] = exc["title"]
+            ev["all_day"] = exc["all_day"]
+    if not matched:
+        # No expanded instance at or after rec_id (master outside the
+        # programme range, or an unexpanded master): keep the exception
+        # itself under the instance UID so a moved instance is not lost.
+        target_uid = exc["uid"] + "#" + exc["rec_id"].strftime("%Y%m%dT%H%M")
+        raw.append({"uid": target_uid, "title": exc["title"],
+                    "start_dt": exc["start_dt"], "end_dt": exc["end_dt"],
+                    "status": exc["status"], "all_day": exc["all_day"]})
+
+
 def parse_ics(text):
     """Parse ICS text into raw events: {uid, title, start_dt, end_dt,
     status, all_day}. Recurring masters are expanded into instances
@@ -443,7 +478,10 @@ def parse_ics(text):
     all its instances. A VEVENT with RECURRENCE-ID is an exception for
     ONE instance of its master (moved or cancelled): it replaces that
     instance in place, keeping the instance UID, so the merge updates
-    (or deletes) the same box instead of duplicating it."""
+    (or deletes) the same box instead of duplicating it. A
+    RECURRENCE-ID with RANGE=THISANDFUTURE rewrites that instance
+    AND every later instance (same shift, UIDs kept) — see
+    _apply_thisandfuture."""
     raw = []
     exceptions = []
     rng = None  # programme range, read once (not per recurring master)
@@ -487,13 +525,18 @@ def parse_ics(text):
                             exdates.append(ed)
                 rrules = [v for _, v in props.get("RRULE", [])]
                 rec_id = None
+                rec_range = ""
                 for params, value in props.get("RECURRENCE-ID", []):
                     rec_id, _ = _parse_ics_dt(value, params)
+                    rec_range = str(params.get("RANGE") or "").strip().upper()
                     break
                 if rec_id is not None:
-                    # Exception for one instance of the master: apply it
-                    # after the masters are expanded (below).
+                    # Exception for one instance of the master (or, with
+                    # RANGE=THISANDFUTURE, for that instance and every
+                    # later one): apply it after the masters are
+                    # expanded (below).
                     exceptions.append({"uid": uid, "rec_id": rec_id,
+                                       "range": rec_range,
                                        "title": title, "start_dt": s_dt,
                                        "end_dt": e_dt, "status": status,
                                        "all_day": s_all})
@@ -517,7 +560,15 @@ def parse_ics(text):
             params, value = _ics_split(line)
             cur["props"].append((name, params, value))
     # Apply RECURRENCE-ID exceptions onto the expanded instances.
-    for exc in exceptions:
+    # RANGE=THISANDFUTURE first (it rewrites a whole tail of the
+    # series), then the single-instance exceptions — a single-instance
+    # exception wins over the shift for its own instance. The sort is
+    # stable, so file order is kept inside each group.
+    for exc in sorted(exceptions,
+                      key=lambda e: 0 if e.get("range") == "THISANDFUTURE" else 1):
+        if exc.get("range") == "THISANDFUTURE":
+            _apply_thisandfuture(raw, exc)
+            continue
         target_uid = exc["uid"] + "#" + exc["rec_id"].strftime("%Y%m%dT%H%M")
         replaced = False
         for ev in raw:
@@ -1015,17 +1066,38 @@ def revoke_google_tokens():
 
 
 def _api_event_date(part):
-    """Jalali-free date (YYYY-MM-DD) from a Calendar API start/end part."""
+    """Jalali-free date (YYYY-MM-DD) from a Calendar API start/end part.
+
+    P3 (5 Dec 2026, phase 3, APP-07): the date is read from the
+    Tehran-converted datetime, not from the raw string — an event
+    whose timeZone is not Asia/Tehran (edited in Google with another
+    zone, or created from outside) used to report the foreign zone's
+    date, so the live-vs-last_pushed comparison could misread a move.
+    An unparseable dateTime falls back to the raw slice (old
+    behaviour); all-day parts (no dateTime) are unchanged."""
     dt = str(part.get("dateTime") or "")
     if dt:
+        th = _iso_to_tehran(dt)
+        if th is not None:
+            return th.strftime("%Y-%m-%d")
         return dt[:10]
     return str(part.get("date") or "")
 
 
 def _api_event_time(part):
-    """HH:MM from a Calendar API start/end part ('' for all-day events)."""
+    """HH:MM from a Calendar API start/end part ('' for all-day events).
+
+    P3 (5 Dec 2026, phase 3, APP-07): same Tehran conversion as
+    _api_event_date — the raw string's HH:MM is the event zone's
+    time, not Tehran's. Unparseable input falls back to the raw
+    slice."""
     dt = str(part.get("dateTime") or "")
-    return dt[11:16] if dt else ""
+    if dt:
+        th = _iso_to_tehran(dt)
+        if th is not None:
+            return th.strftime("%H:%M")
+        return dt[11:16] if len(dt) >= 16 else ""
+    return ""
 
 
 def _api_event_done(item):
