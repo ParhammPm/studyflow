@@ -5016,6 +5016,30 @@ if __name__ == "__main__":
     push_thread.start()
     upd_check_thread = threading.Thread(target=update_startup_check, daemon=True)
     upd_check_thread.start()
+    # 1.11.98 (5 Dec 2026, RT4): pre-bind single-instance guard.
+    # On Windows, Python's HTTPServer sets allow_reuse_address=1
+    # and the OS permits a second listener on the same port with
+    # SO_REUSEADDR, so a second `--server` would bind successfully
+    # and two servers would share one state.json. Probe /api/health
+    # first: a healthy answer means a server is already running and
+    # this process must not start a second one. ANY other outcome
+    # (refused, non-200, bad JSON, timeout, any exception) falls
+    # through to the bind loop unchanged.
+    try:
+        import http.client
+        _probe = http.client.HTTPConnection("127.0.0.1", PORT, timeout=2)
+        _probe.request("GET", "/api/health")
+        _resp = _probe.getresponse()
+        _body = _resp.read()
+        _probe.close()
+        if _resp.status == 200 and json.loads(_body.decode("utf-8")).get("ok") is True:
+            print("A StudyFlow server is already running on port 8765 — "
+                  "not starting a second one.")
+            raise SystemExit(1)
+    except SystemExit:
+        raise
+    except Exception:
+        pass
     # Retry the bind: after a self-update restart the old process may still
     # be releasing the port when the new one starts.
     server = None
