@@ -96,6 +96,7 @@ Endpoints:
 import json
 import os
 import re
+import sys
 import threading
 import time
 import urllib.error
@@ -193,15 +194,19 @@ from srv.telegram import (
 from srv.update import (
     DEFAULT_MANIFEST_URL,
     MAX_UPDATE_ZIP_BYTES,
+    OFFICIAL_MANIFEST_PATH,
     UPDATE_STAGING_DIR,
     _auto_update_set,
     auto_update_release,
     auto_update_status,
     auto_update_try_claim,
     download_and_install_auto,
+    install_release,
+    install_try_claim,
     install_update_zip,
     list_code_backups,
     load_update_config,
+    prune_update_leftovers,
     restore_code_backup,
     run_update_check,
     save_update_config,
@@ -3169,6 +3174,26 @@ def _is_full_state_body(data):
     return present * 10 >= len(DEFAULT_STATE) * 9
 
 
+# P0 (5 Dec 2026, desktop lifecycle) — the in-app updater is
+# NEUTRALISED in frozen (PyInstaller) builds. install_update_zip()
+# wipes BASE (which is sys._MEIPASS in a frozen build) and
+# schedule_restart() re-launches via `python -u server.py`; neither
+# works without a python interpreter or a web tree. On 4 Dec 2026
+# exactly that destroyed the frozen bundle (pywebview files wiped)
+# and orphaned the --server child on port 8765. In a frozen build
+# every mutating update endpoint below refuses with this message, the
+# 10 s startup manifest check is skipped (srv/update.py
+# update_startup_check), and the Backup-tab update buttons are
+# disabled in the UI (public/app.js, gated on the `frozen` field of
+# /api/version). Desktop updates happen ONLY via the installer. The
+# web build (sys.frozen unset) is unaffected: each guard is a single
+# `if` that is False there, and the refusal text is never sent.
+FROZEN_UPDATE_REFUSAL = ("به‌روزرسانی درون‌برنامه‌ای در نسخه‌ی دسکتاپ "
+                         "(EXE) پشتیبانی نمی‌شود — برای به‌روزرسانی، "
+                         "نصب‌کننده‌ی جدید (StudyFlow-Setup.exe) را "
+                         "اجرا کنید.")
+
+
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=PUBLIC, **kwargs)
@@ -3389,7 +3414,44 @@ class Handler(SimpleHTTPRequestHandler):
         super().do_GET()
 
     def _get_api_health(self):
-        self._send_json(200, {"ok": True, "port": PORT})
+        payload = {"ok": True, "port": PORT}
+        # P2 (5 Dec 2026, phase 3, DSK-07): when the launcher started
+        # this server it passed a one-time token in the environment;
+        # echoing it back lets the launcher prove THIS process is its
+        # own child (a stranger on the port cannot know the token).
+        # Web / start.bat servers have no token and answer exactly as
+        # before (no `token` key).
+        token = os.environ.get("STUDYFLOW_HEALTH_TOKEN") or ""
+        if token:
+            payload["token"] = token
+        self._send_json(200, payload)
+        return
+
+    def _post_api_shutdown(self):
+        # P3 (5 Dec 2026, phase 3, APP-06): a clean stop for the app
+        # server — POST-only, and localhost-only by construction (the
+        # server binds 127.0.0.1, so nothing remote can reach it; no
+        # auth change — any local process could already kill this
+        # process). The response is sent first, then serve_forever()
+        # is stopped from a short-lived thread (shutdown() must not
+        # run on the serve thread itself). The launcher uses this
+        # before falling back to terminate/kill (desktop/launcher.py
+        # ServerProcess.stop). State writes are atomic, so an exit
+        # here cannot corrupt user data.
+        self._send_json(200, {"ok": True, "stopping": True})
+        try:
+            self.wfile.flush()
+        except Exception:
+            pass
+
+        def _stop():
+            time.sleep(0.2)
+            try:
+                self.server.shutdown()
+            except Exception:
+                pass
+
+        threading.Thread(target=_stop, daemon=True).start()
         return
 
     def _get_api_state(self):
@@ -3493,12 +3555,20 @@ class Handler(SimpleHTTPRequestHandler):
         return
 
     def _get_api_version(self):
-        self._send_json(200, read_version())
+        # P0 (5 Dec 2026): the additive `frozen` flag tells the
+        # launcher (health-check-attach identity) and the Backup tab
+        # (update UI gating) whether this server runs inside the
+        # PyInstaller bundle. In the web build it is False and nothing
+        # else changes.
+        payload = read_version()
+        payload["frozen"] = bool(getattr(sys, "frozen", False))
+        self._send_json(200, payload)
         return
 
     def _get_api_update_status(self):
         self._send_json(200, {"version": read_version(),
-                              "backups": list_code_backups()})
+                              "backups": list_code_backups(),
+                              "frozen": bool(getattr(sys, "frozen", False))})
         return
 
     def _get_api_update_auto(self):
@@ -3509,7 +3579,8 @@ class Handler(SimpleHTTPRequestHandler):
             "last_check": cfg.get("last_check"),
             "last_result": cfg.get("last_result"),
             "last_error": cfg.get("last_error"),
-            "state": auto_update_status()})
+            "state": auto_update_status(),
+            "frozen": bool(getattr(sys, "frozen", False))})
         return
 
     def _get_api_update_auto_progress(self):
@@ -4448,6 +4519,11 @@ class Handler(SimpleHTTPRequestHandler):
         except Exception:
             pass
         if err:
+            # P2 (DSK-10): a failed install releases the shared
+            # install lock; a successful one holds it until the
+            # process exits via schedule_restart (see
+            # install_try_claim in srv/update.py).
+            install_release()
             self._send_json(400, {"error": err})
             return
         self._send_json(200, {"ok": True, "version": version, "backup": backup})
@@ -4458,12 +4534,28 @@ class Handler(SimpleHTTPRequestHandler):
         schedule_restart()
 
     def _post_api_update_upload(self):
+        # P0 (5 Dec 2026): frozen builds refuse in-app installs (see
+        # FROZEN_UPDATE_REFUSAL above). Guard first, before staging.
+        if getattr(sys, "frozen", False):
+            self._send_json(400, {"error": FROZEN_UPDATE_REFUSAL})
+            return
+        # P2 (5 Dec 2026, phase 3, DSK-10): the shared install lock —
+        # upload / url / auto / rollback must never run
+        # install_update_zip / restore_code_backup concurrently (their
+        # wipe/extract would interleave). 409 when one is already
+        # running; every error path below releases the claim again.
+        # A successful install holds it until schedule_restart exits
+        # the process (see _finish_update_install).
+        if not install_try_claim():
+            self._send_json(409, {"error": "یک به‌روزرسانی در حال انجام است"})
+            return
         # Raw .zip bytes in the body (Content-Type: application/zip).
         try:
             length = int(self.headers.get("Content-Length") or 0)
         except Exception:
             length = 0
         if length <= 0 or length > MAX_UPDATE_ZIP_BYTES:
+            install_release()
             self._send_json(400, {"error": "فایل zip خالی است یا خیلی بزرگ است"})
             return
         ensure_data_dir()
@@ -4480,15 +4572,26 @@ class Handler(SimpleHTTPRequestHandler):
                     f.write(chunk)
                     remaining -= len(chunk)
         except Exception as exc:
+            install_release()
             self._send_json(400, {"error": "دریافت فایل ممکن نشد: " + str(exc)})
             return
         self._finish_update_install(staged)
         return
 
     def _post_api_update_url(self):
+        # P0 (5 Dec 2026): frozen builds refuse in-app installs.
+        if getattr(sys, "frozen", False):
+            self._send_json(400, {"error": FROZEN_UPDATE_REFUSAL})
+            return
+        # P2 (5 Dec 2026, phase 3, DSK-10): shared install lock — see
+        # _post_api_update_upload.
+        if not install_try_claim():
+            self._send_json(409, {"error": "یک به‌روزرسانی در حال انجام است"})
+            return
         data = self._read_json()
         url = str(data.get("url") or "").strip()
         if not url.startswith("https://"):
+            install_release()
             self._send_json(400, {"error": "لینک باید با https:// شروع شود"})
             return
         ensure_data_dir()
@@ -4511,25 +4614,44 @@ class Handler(SimpleHTTPRequestHandler):
                             raise ValueError("فایل zip خیلی بزرگ است")
                         f.write(chunk)
         except ValueError as exc:
+            install_release()
             self._send_json(400, {"error": str(exc)})
             return
         except Exception as exc:
+            install_release()
             self._send_json(502, {"error": "دانلود فایل ممکن نشد: " + str(exc)})
             return
         self._finish_update_install(staged)
         return
 
     def _post_api_update_rollback(self):
+        # P0 (5 Dec 2026): frozen builds refuse in-app rollback — a
+        # code backup is a WEB tree and must never be restored over
+        # the frozen bundle (see desktop/README.md "Updates").
+        if getattr(sys, "frozen", False):
+            self._send_json(400, {"error": FROZEN_UPDATE_REFUSAL})
+            return
+        # P2 (5 Dec 2026, phase 3, DSK-10): rollback wipes the app
+        # folder too, so it takes the same shared install lock as
+        # the install paths (the audit names the three install
+        # paths; rollback is the same machinery). 409 while an
+        # install runs; a successful rollback holds the lock until
+        # schedule_restart exits the process.
+        if not install_try_claim():
+            self._send_json(409, {"error": "یک به‌روزرسانی در حال انجام است"})
+            return
         data = self._read_json()
         backups = list_code_backups()
         name = str(data.get("backup") or "").strip()
         if not name:
             if not backups:
+                install_release()
                 self._send_json(400, {"error": "نسخه‌ی قبلی برای بازگشت وجود ندارد"})
                 return
             name = backups[0]["name"]
         ok, err = restore_code_backup(name)
         if not ok:
+            install_release()
             self._send_json(400, {"error": err})
             return
         restored = None
@@ -4549,6 +4671,12 @@ class Handler(SimpleHTTPRequestHandler):
         return
 
     def _post_api_update_check(self):
+        # P0 (5 Dec 2026): frozen builds do not check the manifest —
+        # a "new version available" result would only advertise an
+        # install this build must refuse.
+        if getattr(sys, "frozen", False):
+            self._send_json(400, {"error": FROZEN_UPDATE_REFUSAL})
+            return
         result = run_update_check()
         self._send_json(200 if result.get("ok") else 502, result)
         return
@@ -4561,6 +4689,17 @@ class Handler(SimpleHTTPRequestHandler):
         if not url.startswith("https://"):
             self._send_json(400, {"error": "آدرس مانیفست باید با https:// شروع شود"})
             return
+        # P3 (5 Dec 2026, phase 3, DSK-25): the manifest URL is pinned
+        # to the official release channel — fetch_manifest() refuses
+        # anything else, so saving a custom URL here only ever
+        # produced a dead config + the same error on every later
+        # check. Reject it at save time with a clear message instead.
+        # (The manual /api/update/url path is unaffected — that is
+        # the user's explicit choice, not an automatic trust decision.)
+        up = urllib.parse.urlparse(url)
+        if up.netloc != "raw.githubusercontent.com" or up.path != OFFICIAL_MANIFEST_PATH:
+            self._send_json(400, {"error": "آدرس مانیفست فقط کانال رسمی انتشار است (ParhammPm/studyflow) — آدرس دیگری ذخیره نمی‌شود"})
+            return
         cfg = load_update_config()
         cfg["manifest_url"] = url
         cfg["last_check"] = None
@@ -4571,6 +4710,12 @@ class Handler(SimpleHTTPRequestHandler):
         return
 
     def _post_api_update_install_auto(self):
+        # P0 (5 Dec 2026): frozen builds refuse the auto-install.
+        # Guard BEFORE auto_update_try_claim() so a refused call
+        # never takes the lock.
+        if getattr(sys, "frozen", False):
+            self._send_json(400, {"error": FROZEN_UPDATE_REFUSAL})
+            return
         # The manifest is re-fetched fresh here — the client never
         # supplies the zip URL or hash, so a stale or tampered claim
         # cannot steer the install.
@@ -4805,6 +4950,8 @@ POST_ROUTES = {
     '/api/telegram-send/': Handler._post_api_telegram_send,
     '/api/gemini-test': Handler._post_api_gemini_test,
     '/api/gemini-test/': Handler._post_api_gemini_test,
+    '/api/shutdown': Handler._post_api_shutdown,
+    '/api/shutdown/': Handler._post_api_shutdown,
     '/api/update/upload': Handler._post_api_update_upload,
     '/api/update/upload/': Handler._post_api_update_upload,
     '/api/update/url': Handler._post_api_update_url,
@@ -4854,6 +5001,13 @@ if __name__ == "__main__":
     ensure_data_dir()
     migrate_legacy_files()
     harden_credential_files()
+    # P3 (5 Dec 2026, phase 3, DSK-24): drop stale update leftovers
+    # (a restart-helper from a previous update, staged zips from a
+    # download killed mid-flight) before serving anything.
+    try:
+        prune_update_leftovers()
+    except Exception as exc:
+        print("Pruning stale update files failed (ignored): {}".format(exc))
     sync_thread = threading.Thread(target=CLOUD_SYNC.run, daemon=True)
     sync_thread.start()
     cal_thread = threading.Thread(target=calendar_sync_loop, daemon=True)
