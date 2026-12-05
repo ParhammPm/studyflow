@@ -377,6 +377,16 @@ class RT:
                        launcher.poll() is not None,
                        "launcher still running (taskkill rc=%r, "
                        "poll=%r)" % (rc, launcher.poll()))
+            # Release our handle to the dead launcher before the
+            # watchdog wait (run #15): on Windows a dead
+            # process's object lives until the last handle
+            # closes, and the child's watchdog (OpenProcess)
+            # would keep seeing it as alive — a real parent
+            # holds no handle after the launcher dies.
+            try:
+                launcher.close()
+            except Exception:
+                pass
         finally:
             if launcher.poll() is None:
                 taskkill_pid(launcher.pid)
