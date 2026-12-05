@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """StudyFlow desktop launcher (packaging layer, v1.11.95 + P0 desktop
-lifecycle, 5 Dec 2026).
+lifecycle, 5 Dec 2026; false-port fix 1.11.97, 5 Dec 2026 — five-state
+port probe, probe-error classification, one JSON probe-event line per
+final decision, unique first lines for the fatal dialogs, server-log
+tail in the startup-failure dialogs; see §5 of
+~/workspace/.scratch/studyflow-false-port-root-cause.md).
 
 Starts the EXISTING StudyFlow server (server.py, unchanged) as a child
 process, waits for its /api/health endpoint, then shows the app in a
@@ -135,6 +139,8 @@ as before.
 Exit codes: 0 clean exit, 1 startup/runtime error, 2 already running.
 """
 import atexit
+import datetime
+import errno
 import json
 import os
 import runpy
@@ -265,6 +271,76 @@ def _log_launcher_once(key, message):
         print(line, end="", file=sys.stderr)
     except Exception:
         pass
+
+
+def log_probe_event(event):
+    """Append ONE JSON decision line to studyflow-launcher.log (best
+    effort — never blocks startup, never raises).
+
+    False-port fix (1.11.97, §5.3 of the root-cause report): in
+    1.11.94/1.11.96 a "Port In Use" dialog was the ONLY record of
+    which branch fired, and its verbatim text was never stored, so
+    the next such report could not be judged afterwards. main()
+    calls this BEFORE showing any final dialog (and before spawning
+    on the free path), with these fields:
+      ts (local ISO), version, decision, port_in_use (bool, or None
+      when the port was not probed on this path), probe_error (short
+      error name such as ECONNREFUSED / timeout, or None),
+      health (the observed /api/health dict or None),
+      version_answer (the observed /api/version dict or None),
+      pid, process, child_pid, child_exit_code, detail (short text).
+    Decision values: free_spawn, studyflow_attach, foreign,
+    startup_failed, health_check_failed, spawn_failed,
+    already_running_mutex, ui_import_failed, boot_tree_missing,
+    server_down_mid_session, window_open_failed.
+    """
+    try:
+        record = {
+            "ts": datetime.datetime.now().astimezone().isoformat(),
+            "version": read_version(),
+            "decision": event.get("decision"),
+            "port_in_use": event.get("port_in_use"),
+            "probe_error": event.get("probe_error"),
+            "health": event.get("health"),
+            "version_answer": event.get("version_answer"),
+            "pid": event.get("pid"),
+            "process": event.get("process"),
+            "child_pid": event.get("child_pid"),
+            "child_exit_code": event.get("child_exit_code"),
+            "detail": event.get("detail"),
+        }
+        line = json.dumps(record, ensure_ascii=False) + "\n"
+        try:
+            with open(log_path(LAUNCHER_LOG_NAME), "a",
+                      encoding="utf-8", errors="replace") as f:
+                f.write(line)
+        except Exception:
+            pass
+        try:
+            print("StudyFlow launcher probe: {}".format(line),
+                  end="", file=sys.stderr)
+        except Exception:
+            pass
+    except Exception:
+        pass
+
+
+def tail_server_log(n=10):
+    """Last n lines of studyflow-server.log for Startup Failed /
+    Health Check Failed dialogs (false-port fix 1.11.97, §5.4): the
+    windowed exe user cannot easily reach %APPDATA%, so "check the
+    log" alone is not enough. Best effort; when the server never
+    wrote anything, the placeholder says so instead of failing."""
+    try:
+        with open(log_path(SERVER_LOG_NAME),
+                  encoding="utf-8", errors="replace") as f:
+            lines = f.read().splitlines()
+        tail = lines[-n:] if lines else []
+        if not tail:
+            return "(log empty — server never wrote anything)"
+        return "\n".join(tail)
+    except Exception:
+        return "(log empty — server never wrote anything)"
 
 
 # ---------------------------------------------------------------- errors
@@ -436,13 +512,71 @@ def focus_existing_window():
 # The platform branches are confined to find_port_owner_pid() and
 # describe_process(); everything above them is platform-independent.
 
-def port_in_use():
-    """True when something is already listening on 127.0.0.1:8765."""
+def _classify_probe_error(exc):
+    """Short stable name for a connect-probe failure (false-port fix
+    1.11.97, §5.1): "ECONNREFUSED" (nothing listens — the port is
+    free), "timeout" (a listener with a full backlog, or a black-holed
+    connect — NEVER read as "occupied"), or the errno name / exception
+    class for anything else."""
+    if isinstance(exc, socket.timeout):
+        return "timeout"
+    err = getattr(exc, "errno", None)
+    if err is not None:
+        if err == errno.ECONNREFUSED:
+            return "ECONNREFUSED"
+        name = errno.errorcode.get(err)
+        if name:
+            return name
+    return type(exc).__name__
+
+
+def _connect_probe():
+    """One TCP connect attempt to 127.0.0.1:8765.
+    Returns (connected, error): connected True on a successful
+    connect; otherwise False and error is the short name from
+    _classify_probe_error()."""
     try:
         with socket.create_connection((HOST, PORT), timeout=1.0):
-            return True
-    except OSError:
-        return False
+            return True, None
+    except OSError as exc:
+        return False, _classify_probe_error(exc)
+
+
+def port_in_use():
+    """True when something is already listening on 127.0.0.1:8765.
+    (Kept as the boolean view of _connect_probe() for the callers
+    that only need yes/no; probe_port() uses _connect_probe()
+    directly so it can tell "refused" apart from "timeout/other".)"""
+    connected, _error = _connect_probe()
+    return connected
+
+
+# False-port fix (1.11.97, §5.1): how many times an inconclusive
+# probe (anything but a clean connect or a clean refusal) is retried,
+# and how long to wait between attempts, before probe_port() treats
+# the port as spawnable. The spawn is self-correcting — a real
+# listener makes the child bind fail and surface as Startup Failed
+# with the real bind error — while a false "occupied" would block
+# the user forever.
+PROBE_RETRY_ATTEMPTS = 3
+PROBE_RETRY_DELAY_S = 1.0
+
+
+def _probe_connect():
+    """Connect probe with retries for inconclusive errors. Returns
+    (connected, error, attempts): a refusal settles immediately
+    (free); a timeout/other error is retried up to
+    PROBE_RETRY_ATTEMPTS times, 1 s apart, and still counts as
+    "not connected" — the caller decides what that means, but it is
+    NEVER "occupied"."""
+    error = None
+    for attempt in range(1, PROBE_RETRY_ATTEMPTS + 1):
+        connected, error = _connect_probe()
+        if connected or error == "ECONNREFUSED":
+            return connected, error, attempt
+        if attempt < PROBE_RETRY_ATTEMPTS:
+            time.sleep(PROBE_RETRY_DELAY_S)
+    return False, error, PROBE_RETRY_ATTEMPTS
 
 
 def fetch_json(url, timeout=2.0):
@@ -606,29 +740,41 @@ def describe_process(pid):
 
 
 def probe_port():
-    """Classify what (if anything) owns 127.0.0.1:8765.
+    """Classify what (if anything) owns 127.0.0.1:8765 — the
+    five-state machine of the false-port fix (1.11.97, §5.1).
 
     Returns a dict:
-      {"status": "free"} — nothing listening; safe to spawn.
+      {"status": "free", "probe_error": ..., "probe_attempts": N,
+       ...} — nothing listening (Connection Refused), OR the probe
+       stayed inconclusive (timeout/other) after retries: spawn our
+       own server either way. Spawn is the ONLY state that may spawn,
+       and it is self-correcting (a real listener makes the child
+       bind fail -> Startup Failed with the real bind error).
       {"status": "studyflow", "health": {...}, "version": {...},
-       "pid": int|None, "process": str} — a healthy StudyFlow
+       "pid": int|None, "process": str, ...} — a healthy StudyFlow
        backend; attach to it, spawn nothing.
       {"status": "foreign", "health": {...}|None,
-       "version": {...}|None, "pid": int|None, "process": str} —
+       "version": {...}|None, "pid": int|None, "process": str, ...} —
        something else owns the port; refuse, never kill, never
        attach.
 
     StudyFlow identity is the pair: /api/health answers {"ok": true}
     AND /api/version answers a dict with a non-empty "version"
-    string. A stranger would have to fake both endpoints.
+    string. A stranger would have to fake both endpoints. Each
+    fetch has a 2 s timeout; a timeout counts as "identity not
+    proven" (foreign), never as "free".
     """
-    if not port_in_use():
-        return {"status": "free"}
+    connected, probe_error, attempts = _probe_connect()
+    if not connected:
+        return {"status": "free", "probe_error": probe_error,
+                "probe_attempts": attempts, "health": None,
+                "version": None, "pid": None, "process": ""}
     health = fetch_json(HEALTH_URL, timeout=2.0)
     version = fetch_version(timeout=2.0)
     pid = find_port_owner_pid()
     info = {"health": health, "version": version, "pid": pid,
-            "process": describe_process(pid)}
+            "process": describe_process(pid),
+            "probe_error": None, "probe_attempts": attempts}
     if health is not None and health.get("ok") and isinstance(
             version, dict) and version.get("version"):
         info["status"] = "studyflow"
@@ -637,19 +783,40 @@ def probe_port():
     return info
 
 
+def _short_json(value, limit=120):
+    """One-line rendering of an observed health/version answer for
+    the foreign-port message (None -> "no answer")."""
+    if value is None:
+        return "no answer"
+    try:
+        text = json.dumps(value, ensure_ascii=False, sort_keys=True)
+    except Exception:
+        text = repr(value)
+    if len(text) > limit:
+        return text[:limit] + "…"
+    return text
+
+
 def foreign_port_message(info):
-    """The clear error for a foreign port occupant (never kill it)."""
+    """The clear error for a foreign port occupant (never kill it).
+    Names the owning PID/process AND the health/version answers
+    actually observed (false-port fix 1.11.97, §5.1/§5.4), so the
+    claim "something else owns the port" can be checked."""
     who = info.get("process") or (
-        "pid {}".format(info["pid"]) if info.get("pid") else "unknown process")
+        "pid {}".format(info["pid"]) if info.get("pid")
+        else "unknown process (PID not found)")
     detail = ("Port 8765 is already in use.\n\n"
               "Another program is listening on 127.0.0.1:8765 ({}), "
               "so StudyFlow cannot start its local server. That "
               "program does not answer as StudyFlow, so StudyFlow "
               "will not use its port and will not stop it.\n\n"
+              "What it answered: health {}; version {}.\n\n"
               "Close the program using port 8765 and try again. "
               "(To find it: in PowerShell, "
               "Get-Process -Id (Get-NetTCPConnection -LocalPort 8765 "
-              "-State Listen).OwningProcess)".format(who))
+              "-State Listen).OwningProcess)".format(
+                  who, _short_json(info.get("health")),
+                  _short_json(info.get("version"))))
     return detail
 
 
@@ -724,6 +891,13 @@ class ServerProcess:
         # until start()). The child echoes it in /api/health, so
         # wait_ready() can prove the answering process is ours.
         self.health_token = None
+        # False-port fix (1.11.97, §5.1): what wait_ready() found, so
+        # main() can tell Startup Failed apart from Health Check
+        # Failed and report the wrong-token sub-state. One of None
+        # (not run / still ok), "exited", "wrong_token", "no_answer".
+        self.wait_failure_kind = None
+        self.wait_child_exit_code = None
+        self.wait_saw_wrong_token = False
 
     def command(self):
         if is_frozen():
@@ -780,17 +954,53 @@ class ServerProcess:
         in the race window, its answer carries no (or a different)
         token, so wait_ready keeps waiting instead of attaching the
         window to the stranger — and the child then fails its bind
-        and this reports the real failure."""
+        and this reports the real failure.
+
+        False-port fix (1.11.97, §5.1): the failure kind is recorded
+        on the instance (wait_failure_kind: "exited" /
+        "wrong_token" / "no_answer") so main() can build the right
+        message and log event. A wrong-token answer is remembered
+        (wait_saw_wrong_token): the child is expected to die on its
+        bind shortly after, and the poll() check at the top of every
+        iteration converts that into Startup Failed promptly instead
+        of waiting out the full 60 s; only if the child is STILL
+        alive at the deadline does the wrong-token message appear."""
         deadline = time.time() + HEALTH_TIMEOUT_S
         while time.time() < deadline:
             if self.proc is not None and self.proc.poll() is not None:
+                self.wait_failure_kind = "exited"
+                self.wait_child_exit_code = self.proc.returncode
                 return False, ("The local server stopped unexpectedly "
                                "(exit code {}). Check {} for details."
                                .format(self.proc.returncode,
                                        log_path(SERVER_LOG_NAME)))
-            if health_ok(timeout=2.0, expected_token=self.health_token):
-                return True, ""
+            # Inline the health_ok() check (instead of calling it) so
+            # a healthy answer with the WRONG token is recorded, not
+            # just treated as "not ready".
+            data = fetch_json(HEALTH_URL, timeout=2.0)
+            if data is not None and data.get("ok"):
+                if self.health_token is not None and \
+                        data.get("token") == self.health_token:
+                    return True, ""
+                self.wait_saw_wrong_token = True
             time.sleep(HEALTH_POLL_S)
+        if self.proc is not None and self.proc.poll() is not None:
+            self.wait_failure_kind = "exited"
+            self.wait_child_exit_code = self.proc.returncode
+            return False, ("The local server stopped unexpectedly "
+                           "(exit code {}). Check {} for details."
+                           .format(self.proc.returncode,
+                                   log_path(SERVER_LOG_NAME)))
+        if self.wait_saw_wrong_token:
+            self.wait_failure_kind = "wrong_token"
+            return False, ("The local server did not answer within {} "
+                           "seconds. Another server answered on port 8765 instead "
+                           "(its /api/health reply did not carry this launch's "
+                           "token), so it may have taken the port before our "
+                           "server could bind. Check {} for details."
+                           .format(int(HEALTH_TIMEOUT_S),
+                                   log_path(SERVER_LOG_NAME)))
+        self.wait_failure_kind = "no_answer"
         return False, ("The local server did not answer within {} "
                        "seconds. It may have failed to bind port 8765 "
                        "or crashed during startup. Check {} for details."
@@ -963,10 +1173,19 @@ def _window_open_failed(exc):
     used to sit outside the try that maps failures to the friendly
     WebView2 message, so a missing pywebview (or a create_window
     failure) escaped as a raw traceback or silence. Both paths now
-    share this mapping with the webview.start() handler below."""
+    share this mapping with the webview.start() handler below.
+    False-port follow-up (1.11.97, O1): both fatal paths log one
+    JSON probe event (decision window_open_failed) BEFORE the
+    dialog, so a window that never opens is covered by the
+    "one JSON line per final decision" rule too. Dialog text is
+    unchanged."""
     msg = str(exc)
     if "WebView2" in msg or "edgechromium" in msg.lower() \
             or "runtime" in msg.lower():
+        log_probe_event({
+            "decision": "window_open_failed", "port_in_use": None,
+            "probe_error": None,
+            "detail": "WebView2 runtime missing: {}".format(msg[:300])})
         fatal("Microsoft Edge WebView2 Runtime is not installed.\n\n"
               "StudyFlow's window needs the free WebView2 runtime "
               "from Microsoft (it is not the Edge browser itself).\n\n"
@@ -976,6 +1195,10 @@ def _window_open_failed(exc):
               "Bootstrapper — a small download that fetches the "
               "current runtime. After installing it, start "
               "StudyFlow again.")
+    log_probe_event({
+        "decision": "window_open_failed", "port_in_use": None,
+        "probe_error": None,
+        "detail": "window open failed: {}".format(msg[:300])})
     fatal("Could not open the StudyFlow window.\n\n{}".format(msg))
 
 
@@ -1211,12 +1434,22 @@ def main(argv):
     mutex = acquire_single_instance()
     if mutex is None:
         focus_existing_window()
-        if not port_in_use():
+        # One probe for the log (false-port fix 1.11.97, §5.3): the
+        # DSK-29 branch below and the already-running branch share
+        # it, so the port state is not probed twice.
+        mutex_in_use, mutex_err = _connect_probe()
+        if not mutex_in_use:
             # P3 (5 Dec 2026, phase 3, DSK-29): the mutex is held but
             # nothing listens on 8765 — the first copy died between
             # taking the mutex and binding the port (or is still
             # starting). The plain "already running" message would be
             # wrong here; say so and ask for a retry.
+            # (Message text unchanged by the 1.11.97 fix.)
+            log_probe_event({
+                "decision": "already_running_mutex",
+                "port_in_use": False, "probe_error": mutex_err,
+                "detail": "DSK-29: mutex held but nothing listens "
+                          "on 8765"})
             fatal("StudyFlow is already running — or a previous start failed.\n\n"
                   "No StudyFlow server is listening on port 8765 right now, "
                   "so the other copy may still be starting up, or a previous "
@@ -1224,7 +1457,16 @@ def main(argv):
                   "lock. Wait a few seconds and try again; if it keeps "
                   "happening, close the other StudyFlow window first.",
                   code=2)
-        msg = ("StudyFlow is already running.\n\n"
+        log_probe_event({
+            "decision": "already_running_mutex",
+            "port_in_use": True, "probe_error": mutex_err,
+            "detail": "another StudyFlow window holds the "
+                      "single-instance lock"})
+        # False-port fix (1.11.97, §5.4): the first line is unique —
+        # "(another window)" — so this mutex dialog can no longer be
+        # confused with the old M2 port message, which shared the
+        # title "StudyFlow is already running."
+        msg = ("StudyFlow is already running (another window).\n\n"
                "Switch to the open StudyFlow window instead of "
                "starting a second copy.")
         if SINGLE_INSTANCE_SCOPE == "local":
@@ -1247,6 +1489,11 @@ def main(argv):
     #    child is spawned, so nothing is orphaned on port 8765.
     ui_ok, ui_err = check_ui_imports()
     if not ui_ok:
+        log_probe_event({
+            "decision": "ui_import_failed", "port_in_use": None,
+            "probe_error": None,
+            "detail": "pywebview import failed: {}".format(
+                ui_err or "unknown error")})
         fatal("StudyFlow could not start.\n\n"
               "The app window could not be loaded (pywebview import "
               "failed: {}).\n\n"
@@ -1265,6 +1512,10 @@ def main(argv):
     #     leaving a confusing "did not answer" error.
     missing = check_boot_tree()
     if missing:
+        log_probe_event({
+            "decision": "boot_tree_missing", "port_in_use": None,
+            "probe_error": None,
+            "detail": "missing files: {}".format(", ".join(missing))})
         fatal("StudyFlow could not start.\n\n"
               "Some files of the installation are missing:\n{}\n\n"
               "No server process was started. This usually means a "
@@ -1272,25 +1523,73 @@ def main(argv):
               "with the installer (StudyFlow-Setup.exe)."
               .format("\n".join("  - " + m for m in missing)))
 
-    # 3. Port probe with health-check-attach (P0). Three outcomes:
-    #    free -> spawn our own server; studyflow -> attach to the
-    #    healthy backend already there (spawn nothing, and never
-    #    terminate it on exit); foreign -> clear error, exit.
+    # 3. Port probe with health-check-attach (P0) — five-state
+    #    machine (false-port fix 1.11.97, §5.1):
+    #    free -> spawn our own server (the ONLY state that spawns);
+    #    studyflow -> attach to the healthy backend already there
+    #    (spawn nothing, and never terminate it on exit);
+    #    foreign -> clear error naming PID/process + the observed
+    #    health/version answers, exit 1, kill nothing.
+    #    Every branch logs one JSON probe event BEFORE acting (§5.3).
     probe = probe_port()
     server = None
     owns_server = False
     if probe["status"] == "foreign":
+        log_probe_event({
+            "decision": "foreign", "port_in_use": True,
+            "probe_error": probe.get("probe_error"),
+            "health": probe.get("health"),
+            "version_answer": probe.get("version"),
+            "pid": probe.get("pid"), "process": probe.get("process"),
+            "detail": "foreign occupant on 8765: health {}; "
+                      "version {}".format(
+                          _short_json(probe.get("health")),
+                          _short_json(probe.get("version")))})
         fatal(foreign_port_message(probe))
     if probe["status"] == "studyflow":
         version = (probe.get("version") or {}).get("version") or "?"
         who = probe.get("process") or "unknown process"
-        print("StudyFlow: attaching to the already-running backend "
-              "(version {}, {}) — no second server will be started."
-              .format(version, who), file=sys.stderr)
-        # NOTE: an attached backend may be an older version than this
-        # launcher (e.g. a leftover web-mode server). The window shows
-        # that backend's app; restart the other server to match.
+        launcher_version = read_version()
+        # False-port fix (1.11.97, §5.1): the attach line names the
+        # backend version AND the owning process/PID, in stderr and
+        # in the probe log. (The 1.11.96 wording "attaching to the
+        # already-running backend (version X, ...)" is replaced.)
+        attach_note = ("attaching to backend version {} ({})"
+                       .format(version, who))
+        if version != "?" and version != launcher_version:
+            # Warning, not an error — the behaviour is unchanged
+            # (attach anyway); the mismatch is only recorded.
+            attach_note += (" — WARNING: backend version {} differs "
+                            "from launcher version {}"
+                            .format(version, launcher_version))
+        print("StudyFlow: {} — no second server will be started."
+              .format(attach_note), file=sys.stderr)
+        log_probe_event({
+            "decision": "studyflow_attach", "port_in_use": True,
+            "probe_error": probe.get("probe_error"),
+            "health": probe.get("health"),
+            "version_answer": probe.get("version"),
+            "pid": probe.get("pid"), "process": probe.get("process"),
+            "detail": attach_note})
     else:
+        # Free — either a clean refusal, or an inconclusive probe
+        # after retries. The second case is logged explicitly: the
+        # spawn is self-correcting (a real listener makes the child
+        # bind fail -> Startup Failed with the real bind error).
+        if probe.get("probe_error") not in (None, "ECONNREFUSED"):
+            free_detail = (
+                "port probe inconclusive after {} attempts (last "
+                "error: {}); spawning — a real listener will make "
+                "the child bind fail and surface as Startup Failed"
+                .format(probe.get("probe_attempts"),
+                        probe.get("probe_error")))
+        else:
+            free_detail = "port free (probe: {})".format(
+                probe.get("probe_error") or "ECONNREFUSED")
+        log_probe_event({
+            "decision": "free_spawn", "port_in_use": False,
+            "probe_error": probe.get("probe_error"),
+            "detail": free_detail})
         # 4. Start the existing server, wait for /api/health.
         server = ServerProcess(dev_mode=dev_mode)
         owns_server = True
@@ -1298,11 +1597,56 @@ def main(argv):
         try:
             server.start()
         except Exception as exc:
+            log_probe_event({
+                "decision": "spawn_failed", "port_in_use": False,
+                "probe_error": probe.get("probe_error"),
+                "detail": "ServerProcess.start raised: {}".format(exc)})
             fatal("Could not start the StudyFlow server.\n\n{}".format(exc))
         ok, detail = server.wait_ready()
         if not ok:
+            child_pid = (server.proc.pid
+                         if server.proc is not None else None)
+            was_alive = (server.proc is not None
+                         and server.proc.poll() is None)
+            child_code = server.wait_child_exit_code
+            kind = server.wait_failure_kind or "no_answer"
             server.stop()
-            fatal("StudyFlow could not start.\n\n" + detail)
+            tail = tail_server_log(10)
+            # Port state at decision time (after the child was
+            # stopped): a fresh probe, so the log records reality.
+            after_in_use, after_err = _connect_probe()
+            if kind == "exited":
+                decision = "startup_failed"
+                first_line = "StudyFlow could not start — server exited."
+                body = ("The local server stopped unexpectedly "
+                        "(exit code {}).".format(child_code))
+            else:
+                decision = "health_check_failed"
+                first_line = "StudyFlow could not start — server did not answer."
+                body = detail
+                if was_alive:
+                    body += (" The server process (pid {}) was still "
+                             "running; it has been stopped."
+                             .format(child_pid))
+                else:
+                    body += (" The server process (pid {}) is no "
+                             "longer running.".format(child_pid))
+            # The tail is in the message verbatim, so a bind failure
+            # ("Could not bind port 8765: ...") shows up in the
+            # dialog itself, not only behind "check the log".
+            message = ("{}\n\n{}\n\nServer log (last 10 lines):\n{}"
+                       "\n\nFull log: {}"
+                       .format(first_line, body, tail,
+                               log_path(SERVER_LOG_NAME)))
+            log_probe_event({
+                "decision": decision, "port_in_use": after_in_use,
+                "probe_error": after_err,
+                "child_pid": child_pid, "child_exit_code": child_code,
+                "detail": "{} child pid {} exit {}; wrong token "
+                          "seen: {}".format(
+                              decision, child_pid, child_code,
+                              server.wait_saw_wrong_token)})
+            fatal(message)
 
     # 5. Native window. Blocks until the user closes it. The finally
     #    stops ONLY a server this launcher started: an attached
@@ -1313,6 +1657,11 @@ def main(argv):
     stop_event = threading.Event()
 
     def _server_down():
+        log_probe_event({
+            "decision": "server_down_mid_session",
+            "port_in_use": None, "probe_error": None,
+            "detail": "owned server child exited while the window "
+                      "was open"})
         show_error(APP_TITLE,
                    "The StudyFlow server stopped unexpectedly.\n\n"
                    "The app window can no longer load data. Close the "

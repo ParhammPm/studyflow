@@ -16,7 +16,7 @@ old files behind. Do this instead:
      StudyFlow server is still running — open http://localhost:8765
      in a browser: it must NOT answer).
   2. Extract the new ZIP into a FRESH folder, e.g.
-     StudyFlow-1.11.96 for version 1.11.96 (a new folder per version
+     StudyFlow-1.11.97 for version 1.11.97 (a new folder per version
      keeps old files from ever mixing with new ones).
   3. Run StudyFlow.exe from the new folder and check it opens.
   4. Only then delete the old folder.
