@@ -143,9 +143,10 @@ def pid_alive(pid):
 
 
 def taskkill_pid(pid):
-    subprocess.run(["taskkill", "/F", "/PID", str(pid)],
-                   stdout=subprocess.DEVNULL,
-                   stderr=subprocess.DEVNULL, check=False)
+    r = subprocess.run(["taskkill", "/F", "/PID", str(pid)],
+                       stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL, check=False)
+    return r.returncode
 
 
 def netstat_owner_pid(port=PORT):
@@ -361,14 +362,21 @@ class RT:
             # Hard-kill ONLY the launcher PID (never /IM: that would
             # kill the child outright and prove nothing about the
             # watchdog).
-            taskkill_pid(launcher.pid)
+            rc = taskkill_pid(launcher.pid)
             try:
                 launcher.wait(timeout=10)
             except Exception:
                 pass
+            # NB (run #14): on Windows os.kill(pid, 0) still
+            # reports a dead child as alive while the parent
+            # holds its handle, so pid_alive() cannot prove the
+            # launcher is gone here; the Popen exit status is
+            # the reliable signal. taskkill rc is reported so a
+            # real kill failure stays visible instead of silent.
             self.check("RT10 launcher is gone after taskkill",
-                       not pid_alive(launcher.pid),
-                       "launcher pid still alive")
+                       launcher.poll() is not None,
+                       "launcher still running (taskkill rc=%r, "
+                       "poll=%r)" % (rc, launcher.poll()))
         finally:
             if launcher.poll() is None:
                 taskkill_pid(launcher.pid)
