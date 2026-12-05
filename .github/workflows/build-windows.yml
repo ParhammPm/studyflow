@@ -13,10 +13,16 @@
 #      a version here).
 #   4. Runs desktop\build.bat (PyInstaller one-directory ->
 #      portable ZIP -> Inno Setup installer).
-#   5. GUARD STEP: FAILS the run if any user-data/secret filename is
+#   5. Validates the expected outputs exist.
+#   6. SMOKE STEP (P1, phase 2, DSK-05): runs the built
+#      StudyFlow.exe --server headless (desktop/smoke_test.py) —
+#      /api/health + /api/version + clean stop + port freed.
+#      A smoke failure fails the run BEFORE any upload/release.
+#   7. GUARD STEP: FAILS the run if any user-data/secret filename is
 #      present anywhere in dist\ (state.json, testbook.json, seq.json,
 #      *_config.json, google_oauth.json, gemini_key.txt, ...).
-#   6. Validates the expected outputs exist.
+#   8. Hashes both artifacts, uploads them, and (tag runs only)
+#      attaches them to the GitHub release.
 #   7. Uploads the portable ZIP + installer as build artifacts.
 #   8. (Tag runs only) Attaches both files to the GitHub release for
 #      that tag (softprops/action-gh-release).
@@ -77,17 +83,18 @@ permissions:
 jobs:
   build-windows:
     runs-on: windows-latest
+    timeout-minutes: 30
     steps:
       - name: Check out
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Set up Python 3.12
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
 
       - name: Install Inno Setup 6
-        run: choco install innosetup --yes --no-progress
+        run: choco install innosetup --version 6.7.1 --yes --no-progress
         shell: powershell
 
       - name: Read version from version.json (single source of truth)
@@ -97,6 +104,19 @@ jobs:
           if (-not $ver) { throw "version.json has no version" }
           "version=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           Write-Host "Version: $ver"
+        shell: powershell
+
+      # DSK-22 (P3, 5 Dec 2026, phase 3): a tag v1.11.95 on a commit
+      # whose version.json says 1.11.94 used to build and release
+      # artifacts under the wrong name. Fail the run when the tag and
+      # version.json disagree; manual (dispatch) runs skip this.
+      - name: Check tag matches version.json (tag runs only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          $tag = "${{ github.ref_name }}".TrimStart("v")
+          $ver = "${{ steps.version.outputs.version }}"
+          if ($tag -ne $ver) { throw "Tag v$tag does not match version.json ($ver) - fix the tag or version.json." }
+          Write-Host "Tag matches version.json: $ver"
         shell: powershell
 
       - name: Build (PyInstaller -> portable ZIP -> Inno Setup)
@@ -131,6 +151,7 @@ jobs:
             "dist\StudyFlow\_internal\srv\repository.py",
             "dist\StudyFlow\_internal\srv\google_sync.py",
             "dist\StudyFlow\_internal\srv\telegram.py",
+            "dist\StudyFlow\PORTABLE-README.txt",
             "dist\StudyFlow-Portable-v$ver.zip",
             "dist\StudyFlow-Setup-v$ver.exe"
           )
@@ -139,6 +160,27 @@ jobs:
             Write-Host "OK: $f"
           }
         shell: powershell
+
+      # SMOKE (P1, 5 Dec 2026, phase 2 — DSK-05): actually RUN the
+      # built exe, headless. Before this step the build only checked
+      # that 24 files exist — a bundle with an empty
+      # collect_all("webview"), a missing hidden import, or a broken
+      # spec would pass and go straight to the release. The script
+      # runs StudyFlow.exe --server with a throwaway KONKUR_DATA_DIR,
+      # polls /api/health, checks /api/version (version + frozen),
+      # then stops the process and checks port 8765 is freed.
+      # A smoke failure FAILS the run before any artifact is
+      # uploaded or attached to a release. --mode server needs no
+      # GUI/WebView2, so it is deterministic on the runner.
+      # --mode full (real launcher + window path) is NOT run here:
+      # it needs a working WebView2 runtime; run it by hand on a
+      # Windows machine instead (stage-3 checklist in the runbook).
+      # The installer itself is not smoked here either — a silent
+      # install + run + uninstall on the runner is future CI work.
+      - name: Smoke test the built EXE (headless, --server mode)
+        timeout-minutes: 5
+        run: python desktop\smoke_test.py --mode server --exe dist\StudyFlow\StudyFlow.exe --expected-version ${{ steps.version.outputs.version }}
+        shell: cmd
 
       # GUARD - fails the run if any user-data/secret file is present
       # in the packaged output. Keep this list in sync with build.bat
@@ -170,13 +212,18 @@ jobs:
         shell: powershell
 
       - name: Hash artifacts
+        id: hash
         run: |
-          Get-FileHash dist\StudyFlow-Portable-v${{ steps.version.outputs.version }}.zip -Algorithm SHA256
-          Get-FileHash dist\StudyFlow-Setup-v${{ steps.version.outputs.version }}.exe -Algorithm SHA256
+          $zipHash = (Get-FileHash dist\StudyFlow-Portable-v${{ steps.version.outputs.version }}.zip -Algorithm SHA256).Hash
+          $setupHash = (Get-FileHash dist\StudyFlow-Setup-v${{ steps.version.outputs.version }}.exe -Algorithm SHA256).Hash
+          Write-Host "ZIP SHA-256: $zipHash"
+          Write-Host "SETUP SHA-256: $setupHash"
+          "zip_sha256=$zipHash" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "setup_sha256=$setupHash" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
         shell: powershell
 
       - name: Upload artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: StudyFlow-Windows-v${{ steps.version.outputs.version }}
           path: |
@@ -187,7 +234,7 @@ jobs:
 
       - name: Attach to GitHub release (tag runs only)
         if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           files: |
             dist\StudyFlow-Portable-v${{ steps.version.outputs.version }}.zip
@@ -198,3 +245,6 @@ jobs:
             - StudyFlow-Portable-v${{ steps.version.outputs.version }}.zip - portable, no install
             User data lives in %APPDATA%\KonkurApp and is never touched by install/upgrade.
             Do NOT use the in-app auto-update buttons in the desktop build - update by running the new installer (see desktop/README.md).
+            SHA-256:
+            - StudyFlow-Portable-v${{ steps.version.outputs.version }}.zip: ${{ steps.hash.outputs.zip_sha256 }}
+            - StudyFlow-Setup-v${{ steps.version.outputs.version }}.exe: ${{ steps.hash.outputs.setup_sha256 }}
