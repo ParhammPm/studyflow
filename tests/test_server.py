@@ -2389,11 +2389,15 @@ class TestProductBatch3(unittest.TestCase):
         # P2-4: weighted by budget question count; unlinked topics
         # are explicit zeros; equal weights while every count is null.
         # v1.11.42 (UI-audit batch 2, item 12): with NO question count
-        # entered at all, pct is null (the UI shows «—») — a 0% would
+        # entered at all, pct was null (the UI showed «—») — a 0% would
         # read as "0% ready" when the denominator does not exist yet.
+        # v1.11.95 (Audit UI 1204, gap 3) SUPERSEDES the 1.11.42 rule:
+        # the equal-weight share (done / counted) is the honest number
+        # — pct is null ONLY for a budget-less exam (no topics at all,
+        # zb-1), where there is genuinely nothing to judge.
         src = self._app_js()
         self.assertIn("let doneW = 0, totalW = 0, nolink = 0;", src)
-        self.assertIn("pct: anyWeight ? Math.round(doneW / totalW * 100) : null,", src)
+        self.assertIn("pct: anyWeight ? Math.round(doneW / totalW * 100) : Math.round(done / counted * 100),", src)
         self.assertIn("weighted: anyWeight, unweighted: !anyWeight, "
                       "nolink, nolinkSubjects", src)
         self.assertIn("function examNoBookText(r) {", src)
@@ -2648,8 +2652,7 @@ class TestTestbookDrillDown(unittest.TestCase):
                   "exPlanNoWeak", "gmWeekTitle", "gmWeekEmpty", "gmWeekNoKey",
                   "gmWeekGoSettings", "gmWeekFull", "gmWeekGoGemini",
                   "anInsightGemini", "focusTitle", "focusNext", "focusDone",
-                  "focusExit", "focusNoBox", "navGroupDaily",
-                  "navGroupContent", "renderFailed"):
+                  "focusExit", "focusNoBox", "renderFailed"):
             self.assertIn(k, fa)
             self.assertIn(k, en)
         self.assertGreaterEqual(len(fa), 1393)
@@ -2813,22 +2816,19 @@ class TestProductBatch5(unittest.TestCase):
         # v1.11.66 (Batch 7, Group 13 item 2): the third badge.
         self.assertIn('document.getElementById("navAsgBadge")', src)
         html = self._read(os.path.join("public", "index.html"))
-        # v1.11.66 (Batch 7, Group 13 item 1): THREE groups now, in
-        # order: daily, content, analysis+system (تحلیل and سیستم
-        # merged into one «تحلیل و سیستم» group).
-        order = [html.index('data-i18n="navGroupDaily"'),
-                 html.index('data-i18n="navGroupContent"'),
-                 html.index('data-i18n="navGroupAnalysisSystem"')]
-        self.assertTrue(all(i >= 0 for i in order))
-        self.assertEqual(order, sorted(order))
-        self.assertNotIn('data-i18n="navAnalysis"', html)
-        self.assertNotIn('data-i18n="navGroupSystem"', html)
+        # v1.11.95 (Audit UI 1204, gap 16): Stitch has no nav group
+        # labels — the three .nav-label divs are gone (the tab order
+        # below is unchanged). The old merged-group keys are gone too.
+        for grp in ("navGroupDaily", "navGroupContent",
+                    "navGroupAnalysisSystem", "navAnalysis",
+                    "navGroupSystem"):
+            self.assertNotIn('data-i18n="%s"' % grp, html)
         # Tabs in the spec order (v1.11.57 IA: 12 -> 10 — gemini
         # lives inside Analytics, backup inside Settings): dashboard,
         # program, remaining, assignments, testbook, exams, analytics,
         # calendar, settings. ("today" leads the nav but is not in
         # this list, as before.) v1.11.66 (Batch 7, Group 13 item 1):
-        # assignments moved after remaining, into the محتوا group.
+        # assignments moved after remaining.
         tabs = ['data-tab="dashboard"', 'data-tab="program"',
                 'data-tab="remaining"', 'data-tab="assignments"',
                 'data-tab="testbook"', 'data-tab="exams"',
@@ -3147,7 +3147,7 @@ class TestProductBatch7(unittest.TestCase):
 
     def test_p3_10_router_tables(self):
         self.assertEqual(len(server.GET_ROUTES), 44)   # 22 routes x2 (v1.11.64: +/api/telegram-status)
-        self.assertEqual(len(server.POST_ROUTES), 72)  # 36 routes x2 (v1.11.64: +/api/telegram-token, +/api/telegram-send)
+        self.assertEqual(len(server.POST_ROUTES), 74)  # 37 routes x2 (phase 3, 5 Dec 2026: +/api/shutdown, APP-06)
         self.assertIs(server.GET_ROUTES["/api/state"],
                       server.Handler._get_api_state)
         self.assertIs(server.POST_ROUTES["/api/calendar/push"],
@@ -3699,9 +3699,13 @@ class TestUIAuditBatch2(unittest.TestCase):
         self.assertIn('t("anEmptyTrend")', an)
         self.assertIn('AN.range = isAll ? "4weeks" : "all";', an)
 
-    def test_readiness_null_when_unweighted(self):
+    def test_readiness_equal_share_when_unweighted(self):
+        # v1.11.42 pinned pct null while no question count existed.
+        # v1.11.95 (Audit UI 1204, gap 3) SUPERSEDES it: the
+        # equal-weight share is the honest number; null is reserved
+        # for a budget-less exam.
         app = self._read(os.path.join("public", "app.js"))
-        self.assertIn("pct: anyWeight ? Math.round(doneW / totalW * 100) : null,", app)
+        self.assertIn("pct: anyWeight ? Math.round(doneW / totalW * 100) : Math.round(done / counted * 100),", app)
         an = self._read(os.path.join("public", "analytics.js"))
         self.assertIn('(r0.pct == null ? "—" : FA_PCT(r0.pct))', an)
 
@@ -3751,11 +3755,13 @@ class TestUIAuditBatch2(unittest.TestCase):
         self.assertIn('id="calStep3Status"', html)
         self.assertIn('t.setAttribute("aria-current", "page")', app)
         self.assertIn('t.removeAttribute("aria-current")', app)
-        self.assertIn("border-inline-start-width: 4px;", css)
+        # v1.11.95 (Audit UI 1204, gap 17): the 4px nav-active bar is
+        # gone (Stitch has none) — the active row is a 10% tint only.
+        self.assertNotIn("border-inline-start-width: 4px;", css)
         i18n = self._read(os.path.join("public", "i18n.js"))
         # v1.11.66 (Batch 7, Group 13 item 5): «برنامه ماهانه» → «برنامه».
         self.assertIn('tabProgram: "برنامه"', i18n)
-        self.assertIn('tabCalendar: "همگام‌سازی گوگل"', i18n)
+        self.assertIn('tabCalendar: "تقویم"', i18n)
 
     def test_planned_bar_contrast_and_jalali_backup_dates(self):
         css = self._read(os.path.join("public", "styles.css"))
@@ -8883,7 +8889,9 @@ class TestBatch7_1166(unittest.TestCase):
         self.assertGreaterEqual(len(fa), 1438)
         self.assertGreaterEqual(len(en), 1438)
         self.assertEqual(fa, en)
-        for k in ("navGroupAnalysisSystem", "asgFirstRemaining",
+        # v1.11.95 (Audit UI 1204, gap 16): navGroupAnalysisSystem is
+        # gone with the nav group labels — the other 1.11.66 keys stay.
+        for k in ("asgFirstRemaining",
                   "gmKeyManage", "setDangerTitle"):
             self.assertIn(k, fa)
             self.assertIn(k, en)
@@ -9189,16 +9197,12 @@ class TestBatch7_1166(unittest.TestCase):
     # ---------- Group 13: sidebar, badge, theme/lang, key link, rename ----------
     def test_sidebar_grouping(self):
         html = self._read(os.path.join("public", "index.html"))
-        order = [html.index('data-i18n="navGroupDaily"'),
-                 html.index('data-i18n="navGroupContent"'),
-                 html.index('data-i18n="navGroupAnalysisSystem"')]
-        self.assertEqual(order, sorted(order))
-        self.assertNotIn('data-i18n="navAnalysis"', html)
-        self.assertNotIn('data-i18n="navGroupSystem"', html)
-        # Assignments sits inside محتوا: after the content label and
-        # after remaining, before testbook.
-        self.assertGreater(html.index('data-tab="assignments"'),
-                           html.index('data-i18n="navGroupContent"'))
+        # v1.11.95 (Audit UI 1204, gap 16): Stitch has no nav group
+        # labels — none of the group keys may appear in the nav.
+        for grp in ("navGroupDaily", "navGroupContent",
+                    "navGroupAnalysisSystem"):
+            self.assertNotIn('data-i18n="%s"' % grp, html)
+        # Assignments sits after remaining, before testbook.
         self.assertGreater(html.index('data-tab="assignments"'),
                            html.index('data-tab="remaining"'))
         self.assertLess(html.index('data-tab="assignments"'),
@@ -15067,11 +15071,11 @@ class TestUIAuditBatch4_1183(unittest.TestCase):
                          "نمایش {shown} از {total} نتیجه")
         self.assertEqual(self._i18n_val("en", "gsMoreResults"),
                          "Showing {shown} of {total} results")
-        # C11: appLocal carries a {port} placeholder in both languages.
-        self.assertEqual(self._i18n_val("fa", "appLocal"),
-                         "سایت لوکال — localhost:{port}")
-        self.assertEqual(self._i18n_val("en", "appLocal"),
-                         "Local site — localhost:{port}")
+        # v1.11.95 (Audit UI 1204, gap 16): the sidebar footer is gone
+        # (Stitch has none), so the appLocal key is gone too — no
+        # footer span, no port line, no key in either language.
+        self.assertNotIn("appLocal", fa)
+        self.assertNotIn("appLocal", en)
 
     # ---------- M12: no dropdown over the palette ----------
     def test_m12_no_dropdown_over_palette(self):
@@ -15160,11 +15164,12 @@ class TestUIAuditBatch4_1183(unittest.TestCase):
         self.assertIn("function setThemeMode(mode) {", app)
         self.assertIn('document.getElementById("themeBtn").addEventListener("click", () => {', app)
         self.assertIn('document.getElementById("langBtn").addEventListener("click", toggleLang);', app)
-        # The footer port comes from the live location, not a hardcode.
-        self.assertIn('if (lf) lf.textContent = t("appLocal", { port: window.location.port || "8765" });', app)
+        # v1.11.95 (Audit UI 1204, gap 16): the sidebar footer is gone
+        # (Stitch has none), so the C11 port wiring and the footer
+        # span are gone too — no appLocal anywhere.
+        self.assertNotIn('t("appLocal"', app)
         self.assertNotIn("localhost:8765", app)
-        # The static HTML keeps 8765 only as the pre-JS fallback.
-        self.assertIn('<span data-i18n="appLocal">سایت لوکال — localhost:8765</span>', html)
+        self.assertNotIn('data-i18n="appLocal"', html)
 
     # ---------- L27: intentional, no code change ----------
     def test_l27_dashboard_crumb_still_hidden_by_design(self):
@@ -16349,7 +16354,7 @@ class TestReminders_1190(unittest.TestCase):
                        "function newRemId() {",
                        "function renderReminders() {",
                        "function wireRemindersOnce() {",
-                       "async function remDelete(id) {",
+                       "async function remDelete(id, subjId) {",
                        "data-rem-open", "data-rem-back", "data-rem-add",
                        "data-rem-edit", "data-rem-del", "data-rem-done",
                        "data-rem-form", "data-rem-cancel",
@@ -16605,13 +16610,13 @@ class TestChemContent_1191(unittest.TestCase):
                        ".pt-scroll {",
                        ".pt-grid { display: grid; grid-template-columns: repeat(18, 1fr);",
                        ".pt-cell {", ".pt-name {", ".pt-marker {",
-                       ".pt-b-s {", ".pt-b-p {",
-                       ".pt-b-d {", ".pt-b-f {", ".pt-detail-card {",
+                       ".pt-f-metal {", ".pt-f-metalloid {",
+                       ".pt-f-nonmetal {", ".pt-detail-card {",
                        ".chem-table-wrap {", ".chem-val {",
                        ".chem-row-mono { grid-template-columns: 2fr 1fr 0.6fr;",
                        ".chem-row-poly { grid-template-columns: 1.4fr 1.2fr 0.6fr;",
-                       ".chem-table {", "--pt-s:", "--pt-p:",
-                       "--pt-d:", "--pt-f:"):
+                       ".chem-table {", "--pt-metal:", "--pt-metalloid:",
+                       "--pt-nonmetal:"):
             self.assertIn(marker, css, marker)
         # The chemistry block uses tokens only — no literal font sizes.
         start = css.index("/* ---------- Chemistry content (v1.11.91, grid fix v1.11.92) ---------- */")
@@ -16721,10 +16726,11 @@ class TestChemGrid_1192(unittest.TestCase):
     def test_fblock_markers_and_labels(self):
         js = self._read(os.path.join("public", "app.js"))
         # Marker cells in the main grid at the La/Ac positions, in the
-        # f-block family colour, plus the row labels on the f-rows.
-        self.assertIn('class="pt-flabel pt-marker pt-b-f" '
+        # metal family colour (lanthanides/actinides are metals), plus
+        # the row labels on the f-rows.
+        self.assertIn('class="pt-flabel pt-marker pt-f-metal" '
                       'style="grid-row:6;grid-column:3">۵۷–۷۱</div>', js)
-        self.assertIn('class="pt-flabel pt-marker pt-b-f" '
+        self.assertIn('class="pt-flabel pt-marker pt-f-metal" '
                       'style="grid-row:7;grid-column:3">۸۹–۱۰۳</div>', js)
         self.assertIn('class="pt-flabel pt-rowlabel" '
                       'style="grid-row:9;grid-column:3">\' + '
@@ -16828,7 +16834,7 @@ class TestChemGrid_1192(unittest.TestCase):
         ids = re.findall(r'id: "(\w+)"', m.group(1))
         self.assertEqual(ids, ["lit", "arb", "chem"])
         self.assertIn("function renderReminders() {", js)
-        self.assertIn("function remDelete(id) {", js)
+        self.assertIn("function remDelete(id, subjId) {", js)
         # The chemistry block still never saves state and never
         # touches state.reminders.
         start = js.index("const CHEM_CATS = [")
@@ -16862,14 +16868,18 @@ class TestDashboardRedesign_1194(unittest.TestCase):
         with open(os.path.join(TREE, "version.json"),
                   encoding="utf-8") as f:
             v = json.load(f)
-        self.assertTrue(_version_at_least(v["version"], "1.11.94"))
-        self.assertGreaterEqual(v["build_date"], "2026-12-03")
+        self.assertTrue(_version_at_least(v["version"], "1.11.95"))
+        self.assertGreaterEqual(v["build_date"], "2026-12-04")
         fa, en = self._i18n_keys()
         self.assertEqual(fa, en)
-        # 1564 + 124 new keys (full rollout of the remaining 11 tabs) = 1688.
-        self.assertGreaterEqual(len(fa), 1688)
-        self.assertGreaterEqual(len(en), 1688)
-        for marker in ("1.11.94", "dashboard-first", "canonical",
+        # 1688 + 18 net (21 new keys − 4 dead navGroup×3/appLocal) = 1706;
+        # P0 desktop lifecycle (5 Dec 2026) adds 1 key (updFrozenDesktop
+        # fa+en) = 1707. The assertions below are floors (>=), so the
+        # count grows without breaking; the exact 1707/1707 parity is
+        # pinned in verify1195.js §2 and the driver.
+        self.assertGreaterEqual(len(fa), 1706)
+        self.assertGreaterEqual(len(en), 1706)
+        for marker in ("1.11.95", "1.11.94", "dashboard-first", "canonical",
                        "Audit UI Batch 8", "LAST batch", "M02",
                        "one-viewport goal decision"):
             self.assertIn(marker, v["notes"])
@@ -16905,18 +16915,20 @@ class TestDashboardRedesign_1194(unittest.TestCase):
     def test_sidebar_dashboard_first_tint_active(self):
         css = self._read(os.path.join("public", "styles.css"))
         html = self._read(os.path.join("public", "index.html"))
-        # Dashboard leads the nav; group labels stay (test-pinned).
+        # Dashboard leads the nav; group labels are gone (v1.11.95,
+        # Audit UI 1204 gap 16 — Stitch has none).
         self.assertLess(html.index('data-tab="dashboard"'),
                         html.index('data-tab="today"'))
         for grp in ("navGroupDaily", "navGroupContent",
                     "navGroupAnalysisSystem"):
-            self.assertIn('data-i18n="%s"' % grp, html)
-        # Tint-10% active row, primary text — no filled pill.
+            self.assertNotIn('data-i18n="%s"' % grp, html)
+        # Tint-10% active row, primary text — no filled pill, no bar.
         m = re.search(r"\.nav-item\.active \{([^}]*)\}", css)
         self.assertIsNotNone(m)
-        self.assertIn("background: var(--accent-soft);", m.group(1))
+        self.assertIn("background: var(--nav-active-soft);", m.group(1))
         self.assertIn("color: var(--accent-text);", m.group(1))
         self.assertNotIn("background: var(--accent);", m.group(1))
+        self.assertNotIn("border-inline-start", m.group(1))
         # Collapse button keeps its id; the icon is a ligature now.
         self.assertIn('id="sideCollapseBtn"', html)
         self.assertIn("dock_to_right", html)
@@ -16994,7 +17006,7 @@ class TestDashboardRedesign_1194(unittest.TestCase):
             "data.json": "fe48ce53f7afabd4fb6c932aae8c6f0bdbd8219ccf5392e8f76edcfa058e683a",
             "public/testbook-seed.json": "bcf9a26e82a9900ce8e729f2f9f7dc87eada5996fcb67fe36ba9732d1c2f92c8",
             "public/testbook.json": "bcf9a26e82a9900ce8e729f2f9f7dc87eada5996fcb67fe36ba9732d1c2f92c8",
-            "server.py": "daa112b4098eac51f14bb86f5321c91124987cf265c483775cd6dcfcbab01e87",
+            "server.py": "557065126813ef6c378bbbbada4fb2d9a83d19ca83281eb9274fbf526b872b7b",  # Phase 3 P2/P3 (5 Dec 2026): +POST /api/shutdown (APP-06), health token echo (DSK-07), shared install lock (DSK-10), auto-config URL gate (DSK-25), prune_update_leftovers() at startup (DSK-24); data files unchanged
         }
         for rel, h in expect.items():
             got = hashlib.sha256(open(os.path.join(TREE, rel), "rb").read()).hexdigest()
@@ -17127,6 +17139,8 @@ class TestRollout1194(unittest.TestCase):
                   "exStatusNear", "exStatusPlanned", "exStatusDone", "exScore",
                   "remRemaining", "remDoneCount", "remOpenChem",
                   "chemLegendS", "chemLegendP", "chemLegendD", "chemLegendF",
+                  "chemLegendMetal", "chemLegendMetalloid",
+                  "chemLegendNonmetal",
                   "calStripIcs", "calStripOAuth", "calStripLast", "calStripNever",
                   "setSyncTitle", "setSyncOpen", "setSyncIcs", "setSyncLast",
                   "anSumTotal", "anSumTotalSub", "anSumUseful",
@@ -17163,7 +17177,7 @@ class TestRollout1194(unittest.TestCase):
             "public/testbook-seed.json": "bcf9a26e82a9900ce8e729f2f9f7dc87eada5996fcb67fe36ba9732d1c2f92c8",
             "public/testbook.json": "bcf9a26e82a9900ce8e729f2f9f7dc87eada5996fcb67fe36ba9732d1c2f92c8",
             "exams.json": "4c9161071ef4b8cd30839782c18249abda9a5ade39c5ccb4e206b231eb54fb46",
-            "server.py": "daa112b4098eac51f14bb86f5321c91124987cf265c483775cd6dcfcbab01e87",
+            "server.py": "557065126813ef6c378bbbbada4fb2d9a83d19ca83281eb9274fbf526b872b7b",  # Phase 3 P2/P3 (5 Dec 2026): +POST /api/shutdown (APP-06), health token echo (DSK-07), shared install lock (DSK-10), auto-config URL gate (DSK-25), prune_update_leftovers() at startup (DSK-24); data files unchanged
         }
         for rel, h in expect.items():
             got = hashlib.sha256(open(os.path.join(TREE, rel), "rb").read()).hexdigest()
@@ -17186,3 +17200,446 @@ class TestRollout1194(unittest.TestCase):
         self.assertEqual(got, "5f52279a1f94bfe051dc2e4252f4ed85a8eb4257b0c4067cd20075b8d171b7fd")
         css = self._read(os.path.join("public", "styles.css"))
         self.assertIn("--fs-md: 16px;", css)
+
+
+class TestTodayTable_1195(unittest.TestCase):
+    """v1.11.95 — Audit UI 1204 gaps 1-3 (critical): the real Today
+    table, chapter name + test-readiness badge on box cards, and real
+    exam readiness percentages.
+    """
+
+    def _read(self, rel):
+        with open(os.path.join(TREE, rel), encoding="utf-8") as f:
+            return f.read()
+
+    def test_today_table_markers(self):
+        app = self._read(os.path.join("public", "app.js"))
+        # The real table, built in renderToday.
+        self.assertIn("function todayTableRow(b, idx) {", app)
+        self.assertIn('table.className = "td-table";', app)
+        self.assertIn("todayTableRow(b, i)", app)
+        # The card loop is gone from Today (partCard still serves the
+        # Program day list — its other call site stays).
+        self.assertNotIn("el.appendChild(partCard(b, i));", app)
+        # Status + recorded-time helpers.
+        self.assertIn("function todayBoxStatus(b) {", app)
+        self.assertIn("function todayRecordedTimesHtml(b) {", app)
+        self.assertIn("function isBoxOverdueToday(b) {", app)
+        # The shared card builders (the table reuses them).
+        self.assertIn("function partCardTopHtml(b, idx) {", app)
+        self.assertIn("function partCardCompactHtml(b) {", app)
+        self.assertIn("function partCardDetailsHtml(b, idx) {", app)
+
+    def test_today_table_head_removed(self):
+        html = self._read(os.path.join("public", "index.html"))
+        self.assertNotIn("td-table-head", html)
+        css = self._read(os.path.join("public", "styles.css"))
+        self.assertNotIn("td-table-head", css)
+
+    def test_today_table_css(self):
+        css = self._read(os.path.join("public", "styles.css"))
+        for sel in (".td-table {", ".td-row > td {",
+                    ".td-details-row.hidden {", ".td-c-timer {",
+                    ".td-ready {", ".td-row.next-focus {"):
+            self.assertIn(sel, css, sel)
+
+    def test_readiness_badge_markers(self):
+        app = self._read(os.path.join("public", "app.js"))
+        self.assertIn("function testReadinessState(b) {", app)
+        self.assertIn("function testReadinessBadgeHtml(b) {", app)
+        self.assertIn('esc(t("tdReadyLabel"))', app)
+        src = self._read(os.path.join("public", "i18n.js"))
+        for key in ("tdReadyLabel", "tdReadyReady", "tdReadyPartial",
+                    "tdReadyNot", "tdColRealUseful", "tdColTimer",
+                    "tdStatusActive", "tdStatusOverdue", "tdStatusQueued",
+                    "tdStatusDone", "tdEffWord", "tdTypeTest",
+                    "tdTypeHomework", "tdTypeStudy", "tdTypeReview"):
+            self.assertIn(key + ":", src, key)
+
+    def test_exam_readiness_equal_share(self):
+        app = self._read(os.path.join("public", "app.js"))
+        # 5th param + box-tick fallback for nolink topics.
+        self.assertIn("function budgetTopicProgress(subject, topicName, subtopics, links, ex) {", app)
+        self.assertIn("function examWindowBoxState(ex, subject) {", app)
+        self.assertIn("function examSubjectMatches(budgetSubject, boxSubject) {", app)
+        self.assertIn('bs.split(" و ")[0].trim() === xs', app)
+        # Equal-weight share when no question count exists; null only
+        # for a budget-less exam (the early `if (!topics.length)
+        # return null;` above the return).
+        self.assertIn("pct: anyWeight ? Math.round(doneW / totalW * 100) : Math.round(done / counted * 100),", app)
+
+
+class TestPhase3_1205(unittest.TestCase):
+    """Phase 3 (5 Dec 2026) — P2/P3 fixes from the two 1205 audits
+    (app + desktop). All server tests run against a port-0 server on
+    throwaway data (KONKUR_DATA_DIR set at module import); the fake
+    app tree used for DSK-08 lives in a temp dir and update_mod.BASE
+    is restored in `finally`."""
+
+    def _serve(self):
+        from http.server import ThreadingHTTPServer
+        httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
+        port = httpd.server_address[1]
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        return httpd, "http://127.0.0.1:%d" % port
+
+    def _req(self, base, method, path, obj=None, raw=None, headers=None):
+        if raw is not None:
+            data = raw
+        elif obj is not None:
+            data = json.dumps(obj, ensure_ascii=False).encode()
+        else:
+            data = None
+        h = {"Content-Type": "application/json"}
+        if headers:
+            h.update(headers)
+        req = urllib.request.Request(base + path, data=data, method=method,
+                                     headers=h)
+        try:
+            with urllib.request.urlopen(req, timeout=20) as r:
+                return r.status, json.loads(r.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            body = exc.read().decode("utf-8")
+            try:
+                return exc.code, json.loads(body)
+            except Exception:
+                return exc.code, {"_raw": body}
+
+    def _make_zip(self, names, version="1.11.96"):
+        bio = io.BytesIO()
+        with zipfile.ZipFile(bio, "w") as zf:
+            for n in names:
+                body = ('{"version": "%s", "build_date": "2026-12-05"}'
+                        % version if n == "version.json" else "x")
+                zf.writestr(n, body)
+        path = os.path.join(tempfile.mkdtemp(), "t.zip")
+        with open(path, "wb") as f:
+            f.write(bio.getvalue())
+        return path
+
+    # -- APP-07 (P3): event date/time converted to Tehran ----------
+    def test_app07_api_event_tehran_conversion(self):
+        # 10:00 UTC -> 13:30 Tehran, same date.
+        self.assertEqual(
+            google_sync._api_event_date({"dateTime": "2026-12-04T10:00:00+00:00"}),
+            "2026-12-04")
+        self.assertEqual(
+            google_sync._api_event_time({"dateTime": "2026-12-04T10:00:00+00:00"}),
+            "13:30")
+        # 23:30 in New York (-05:00) -> 08:00 NEXT day in Tehran:
+        # the foreign zone's date (Dec 4) must NOT be reported.
+        self.assertEqual(
+            google_sync._api_event_date({"dateTime": "2026-12-04T23:30:00-05:00"}),
+            "2026-12-05")
+        self.assertEqual(
+            google_sync._api_event_time({"dateTime": "2026-12-04T23:30:00-05:00"}),
+            "08:00")
+        # 01:00 at +02:00 -> 02:30 Tehran, same date.
+        self.assertEqual(
+            google_sync._api_event_time({"dateTime": "2026-12-04T01:00:00+02:00"}),
+            "02:30")
+        # All-day parts are unchanged.
+        self.assertEqual(google_sync._api_event_date({"date": "2026-12-04"}),
+                         "2026-12-04")
+        self.assertEqual(google_sync._api_event_time({"date": "2026-12-04"}), "")
+        # Unparseable input falls back to the raw slice (old behaviour).
+        self.assertEqual(google_sync._api_event_date({"dateTime": "not-a-date"}),
+                         "not-a-date")
+        self.assertEqual(google_sync._api_event_time({"dateTime": "not-a-date"}), "")
+
+    # -- APP-08 (P3): RECURRENCE-ID;RANGE=THISANDFUTURE -------------
+    def _ics_master(self):
+        return ("BEGIN:VCALENDAR\r\nVERSION:2.0\r\n"
+                "BEGIN:VEVENT\r\nUID:master1\r\nSUMMARY:Weekly class\r\n"
+                "DTSTART:20261124T090000\r\nDTEND:20261124T100000\r\n"
+                "RRULE:FREQ=WEEKLY;COUNT=4\r\nEND:VEVENT\r\n")
+
+    def test_app08_thisandfuture_move(self):
+        ics = (self._ics_master()
+               + "BEGIN:VEVENT\r\nUID:master1\r\n"
+               "SUMMARY:Weekly class (moved)\r\n"
+               "DTSTART:20261201T110000\r\nDTEND:20261201T120000\r\n"
+               "RECURRENCE-ID;RANGE=THISANDFUTURE:20261201T090000\r\n"
+               "END:VEVENT\r\nEND:VCALENDAR\r\n")
+        evs = {e["uid"]: e for e in google_sync.parse_ics(ics)}
+        self.assertEqual(len(evs), 4)
+        # Instance before the exception is untouched.
+        self.assertEqual(evs["master1#20261124T0900"]["start_dt"].strftime("%H:%M"), "09:00")
+        # Target + every later instance shift by +2h and KEEP their
+        # instance UIDs (the merge updates the same boxes).
+        for uid in ("master1#20261201T0900", "master1#20261208T0900",
+                    "master1#20261215T0900"):
+            self.assertEqual(evs[uid]["start_dt"].strftime("%H:%M"), "11:00")
+            self.assertEqual(evs[uid]["title"], "Weekly class (moved)")
+
+    def test_app08_thisandfuture_cancelled_tail(self):
+        ics = (self._ics_master()
+               + "BEGIN:VEVENT\r\nUID:master1\r\nSUMMARY:Weekly class\r\n"
+               "DTSTART:20261201T090000\r\nDTEND:20261201T100000\r\n"
+               "STATUS:CANCELLED\r\n"
+               "RECURRENCE-ID;RANGE=THISANDFUTURE:20261201T090000\r\n"
+               "END:VEVENT\r\nEND:VCALENDAR\r\n")
+        evs = {e["uid"]: e for e in google_sync.parse_ics(ics)}
+        self.assertEqual(len(evs), 4)
+        self.assertEqual(evs["master1#20261124T0900"]["status"], "confirmed")
+        for uid in ("master1#20261201T0900", "master1#20261208T0900",
+                    "master1#20261215T0900"):
+            self.assertEqual(evs[uid]["status"], "cancelled")
+
+    def test_app08_single_exception_wins_over_thisandfuture(self):
+        ics = (self._ics_master()
+               + "BEGIN:VEVENT\r\nUID:master1\r\n"
+               "SUMMARY:Weekly class (moved)\r\n"
+               "DTSTART:20261201T110000\r\nDTEND:20261201T120000\r\n"
+               "RECURRENCE-ID;RANGE=THISANDFUTURE:20261201T090000\r\n"
+               "END:VEVENT\r\n"
+               "BEGIN:VEVENT\r\nUID:master1\r\nSUMMARY:S special\r\n"
+               "DTSTART:20261208T150000\r\nDTEND:20261208T160000\r\n"
+               "RECURRENCE-ID:20261208T090000\r\n"
+               "END:VEVENT\r\nEND:VCALENDAR\r\n")
+        evs = {e["uid"]: e for e in google_sync.parse_ics(ics)}
+        self.assertEqual(evs["master1#20261201T0900"]["start_dt"].strftime("%H:%M"), "11:00")
+        self.assertEqual(evs["master1#20261215T0900"]["start_dt"].strftime("%H:%M"), "11:00")
+        # The single-instance exception wins for its own instance.
+        self.assertEqual(evs["master1#20261208T0900"]["start_dt"].strftime("%H:%M"), "15:00")
+        self.assertEqual(evs["master1#20261208T0900"]["title"], "S special")
+
+    # -- APP-06 (P3): POST /api/shutdown ---------------------------
+    def test_app06_shutdown_endpoint(self):
+        httpd, base = self._serve()
+        try:
+            status, body = self._req(base, "GET", "/api/health")
+            self.assertEqual(status, 200)
+            status, body = self._req(base, "POST", "/api/shutdown", raw=b"")
+            self.assertEqual(status, 200)
+            self.assertEqual(body, {"ok": True, "stopping": True})
+            # The serve thread must actually exit (shutdown is called
+            # from the handler's daemon thread, not serve_forever's):
+            # a second health probe must fail within 5 s.
+            deadline = time.time() + 5
+            while time.time() < deadline:
+                try:
+                    with urllib.request.urlopen(base + "/api/health", timeout=1) as r:
+                        r.read()
+                except Exception:
+                    break
+                time.sleep(0.1)
+            else:
+                self.fail("server still answering 5s after /api/shutdown")
+        finally:
+            try:
+                httpd.server_close()
+            except Exception:
+                pass
+
+    # -- DSK-07 (P2): health token ---------------------------------
+    def test_dsk07_health_token_echo(self):
+        httpd, base = self._serve()
+        old = os.environ.get("STUDYFLOW_HEALTH_TOKEN")
+        try:
+            if "STUDYFLOW_HEALTH_TOKEN" in os.environ:
+                del os.environ["STUDYFLOW_HEALTH_TOKEN"]
+            status, body = self._req(base, "GET", "/api/health")
+            self.assertEqual(status, 200)
+            self.assertNotIn("token", body)
+            os.environ["STUDYFLOW_HEALTH_TOKEN"] = "test-token-123"
+            status, body = self._req(base, "GET", "/api/health")
+            self.assertEqual(status, 200)
+            self.assertEqual(body.get("token"), "test-token-123")
+        finally:
+            if old is None:
+                os.environ.pop("STUDYFLOW_HEALTH_TOKEN", None)
+            else:
+                os.environ["STUDYFLOW_HEALTH_TOKEN"] = old
+            try:
+                httpd.server_close()
+            except Exception:
+                pass
+
+    # -- DSK-08 (P2): backup / restore ------------------------------
+    def _fake_tree(self, root, marker):
+        for rel in update_mod.UPDATE_REQUIRED:
+            p = os.path.join(root, rel)
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, "w", encoding="utf-8") as f:
+                f.write(marker + "\n")
+        with open(os.path.join(root, "version.json"), "w",
+                  encoding="utf-8") as f:
+            json.dump({"version": "1.11.95", "build_date": "2026-12-04"}, f)
+
+    def _tree_marker(self, root):
+        with open(os.path.join(root, "server.py"), encoding="utf-8") as f:
+            return f.read().strip()
+
+    def test_dsk08_broken_tree_backup_and_restore_snapshot(self):
+        fake = tempfile.mkdtemp(prefix="sf-faketree-")
+        self._fake_tree(fake, "v1")
+        old_base = update_mod.BASE
+        update_mod.BASE = fake
+        try:
+            meta = update_mod.create_code_backup()
+            self.assertIn(meta["name"],
+                          [b["name"] for b in update_mod.list_code_backups()])
+            # Rewrite the tree to v2, then restore v1: a pre-restore
+            # snapshot of v2 must appear, so the rollback is reversible.
+            before = {b["name"] for b in update_mod.list_code_backups()}
+            self._fake_tree(fake, "v2")
+            ok, err = update_mod.restore_code_backup(meta["name"])
+            self.assertTrue(ok, err)
+            self.assertEqual(self._tree_marker(fake), "v1")
+            after = {b["name"] for b in update_mod.list_code_backups()}
+            new_names = after - before
+            self.assertEqual(len(new_names), 1)
+            snapshot = new_names.pop()
+            # Restoring the snapshot returns the tree to v2.
+            ok, err = update_mod.restore_code_backup(snapshot)
+            self.assertTrue(ok, err)
+            self.assertEqual(self._tree_marker(fake), "v2")
+            # A broken tree is never backed up, and a restore over it
+            # proceeds WITHOUT a snapshot (nothing valid to preserve).
+            os.remove(os.path.join(fake, "srv", "common.py"))
+            with self.assertRaises(ValueError):
+                update_mod.create_code_backup()
+            before = {b["name"] for b in update_mod.list_code_backups()}
+            ok, err = update_mod.restore_code_backup(meta["name"])
+            self.assertTrue(ok, err)
+            self.assertEqual(self._tree_marker(fake), "v1")
+            after = {b["name"] for b in update_mod.list_code_backups()}
+            self.assertEqual(after - before, set())
+        finally:
+            update_mod.BASE = old_base
+
+    def test_dsk08_install_over_broken_tree_proceeds_without_backup(self):
+        fake = tempfile.mkdtemp(prefix="sf-faketree-")
+        self._fake_tree(fake, "v1")
+        old_base = update_mod.BASE
+        update_mod.BASE = fake
+        try:
+            os.remove(os.path.join(fake, "srv", "common.py"))
+            names = list(update_mod.UPDATE_REQUIRED) + ["version.json"]
+            version, backup, err = update_mod.install_update_zip(
+                self._make_zip(names, version="1.11.96"))
+            self.assertIsNone(err, err)
+            self.assertIsNone(backup)
+            self.assertEqual(version["version"], "1.11.96")
+            self.assertTrue(os.path.exists(os.path.join(fake, "srv", "common.py")))
+        finally:
+            update_mod.BASE = old_base
+
+    # -- DSK-10 (P2): shared install lock ---------------------------
+    def test_dsk10_install_lock_unit(self):
+        self.assertTrue(update_mod.install_try_claim())
+        try:
+            self.assertFalse(update_mod.install_try_claim())
+        finally:
+            update_mod.install_release()
+        self.assertTrue(update_mod.install_try_claim())
+        update_mod.install_release()
+
+    def test_dsk10_install_lock_http_upload_and_rollback(self):
+        httpd, base = self._serve()
+        old_install = server.install_update_zip
+        old_restore = server.restore_code_backup
+        old_restart = server.schedule_restart
+        zip_path = self._make_zip(
+            list(update_mod.UPDATE_REQUIRED) + ["version.json"])
+        with open(zip_path, "rb") as f:
+            zip_bytes = f.read()
+        try:
+            def slow_install(path):
+                time.sleep(0.5)
+                return ({"version": "1.11.96", "build_date": "2026-12-05"},
+                        {"name": "fake"}, None)
+            server.install_update_zip = slow_install
+            server.schedule_restart = lambda: None
+            results = []
+
+            def post_upload():
+                results.append(self._req(
+                    base, "POST", "/api/update/upload", raw=zip_bytes,
+                    headers={"Content-Type": "application/zip"})[0])
+
+            threads = [threading.Thread(target=post_upload) for _ in range(2)]
+            for t in threads:
+                t.start()
+            for t in threads:
+                t.join(timeout=20)
+            self.assertEqual(sorted(results), [200, 409])
+            # A successful install HOLDS the lock until the process
+            # exits (schedule_restart) — release it here so later
+            # tests are not wedged.
+            update_mod.install_release()
+
+            def slow_restore(name):
+                time.sleep(0.5)
+                return True, None
+            server.restore_code_backup = slow_restore
+            results = []
+
+            def post_rollback():
+                results.append(self._req(
+                    base, "POST", "/api/update/rollback",
+                    obj={"backup": "whatever"})[0])
+
+            threads = [threading.Thread(target=post_rollback) for _ in range(2)]
+            for t in threads:
+                t.start()
+            for t in threads:
+                t.join(timeout=20)
+            self.assertEqual(sorted(results), [200, 409])
+        finally:
+            server.install_update_zip = old_install
+            server.restore_code_backup = old_restore
+            server.schedule_restart = old_restart
+            update_mod.install_release()
+            try:
+                httpd.server_close()
+            except Exception:
+                pass
+
+    # -- DSK-24 (P3): prune stale update leftovers ------------------
+    def test_dsk24_prune_update_leftovers(self):
+        os.makedirs(update_mod.UPDATE_STAGING_DIR, exist_ok=True)
+        stale_bat = os.path.join(update_mod.DATA_DIR, "restart-helper.bat")
+        stale_sh = os.path.join(update_mod.DATA_DIR, "restart-helper.sh")
+        staged = os.path.join(update_mod.UPDATE_STAGING_DIR, "stale.zip")
+        for p in (stale_bat, stale_sh, staged):
+            with open(p, "w", encoding="utf-8") as f:
+                f.write("stale")
+        update_mod.prune_update_leftovers()
+        self.assertFalse(os.path.exists(stale_bat))
+        self.assertFalse(os.path.exists(stale_sh))
+        self.assertFalse(os.path.exists(staged))
+        # The staging directory itself is kept.
+        self.assertTrue(os.path.isdir(update_mod.UPDATE_STAGING_DIR))
+        # Idempotent: a second run with nothing stale is a no-op.
+        update_mod.prune_update_leftovers()
+
+    # -- DSK-25 (P3): auto-config manifest URL pinned to official ---
+    def test_dsk25_auto_config_url_gate(self):
+        httpd, base = self._serve()
+        orig = update_mod.load_update_config()
+        try:
+            status, _ = self._req(base, "POST", "/api/update/auto-config",
+                                  obj={"manifest_url": "https://example.com/evil.json"})
+            self.assertEqual(status, 400)
+            status, _ = self._req(base, "POST", "/api/update/auto-config",
+                                  obj={"manifest_url": "http://raw.githubusercontent.com/ParhammPm/studyflow/main/latest.json"})
+            self.assertEqual(status, 400)
+            status, _ = self._req(base, "POST", "/api/update/auto-config",
+                                  obj={"manifest_url": "https://raw.githubusercontent.com/Other/repo/main/latest.json"})
+            self.assertEqual(status, 400)
+            status, body = self._req(base, "POST", "/api/update/auto-config",
+                                     obj={"manifest_url": update_mod.DEFAULT_MANIFEST_URL})
+            self.assertEqual(status, 200)
+            self.assertEqual(body.get("manifest_url"), update_mod.DEFAULT_MANIFEST_URL)
+            status, body = self._req(base, "POST", "/api/update/auto-config",
+                                     obj={"manifest_url": ""})
+            self.assertEqual(status, 200)
+            self.assertEqual(body.get("manifest_url"), update_mod.DEFAULT_MANIFEST_URL)
+        finally:
+            update_mod.save_update_config(orig)
+            try:
+                httpd.server_close()
+            except Exception:
+                pass
