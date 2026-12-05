@@ -17006,7 +17006,7 @@ class TestDashboardRedesign_1194(unittest.TestCase):
             "data.json": "fe48ce53f7afabd4fb6c932aae8c6f0bdbd8219ccf5392e8f76edcfa058e683a",
             "public/testbook-seed.json": "bcf9a26e82a9900ce8e729f2f9f7dc87eada5996fcb67fe36ba9732d1c2f92c8",
             "public/testbook.json": "bcf9a26e82a9900ce8e729f2f9f7dc87eada5996fcb67fe36ba9732d1c2f92c8",
-            "server.py": "557065126813ef6c378bbbbada4fb2d9a83d19ca83281eb9274fbf526b872b7b",  # Phase 3 P2/P3 (5 Dec 2026): +POST /api/shutdown (APP-06), health token echo (DSK-07), shared install lock (DSK-10), auto-config URL gate (DSK-25), prune_update_leftovers() at startup (DSK-24); data files unchanged
+            "server.py": "bc6950300eca003a9b69017326971a577b8475a8ba5e6642cc19e104b1371dfb",  # 1.11.98 (5 Dec 2026, RT4): pre-bind single-instance guard in __main__ (probe /api/health, exit 1 if a server is already running); data files unchanged
         }
         for rel, h in expect.items():
             got = hashlib.sha256(open(os.path.join(TREE, rel), "rb").read()).hexdigest()
@@ -17177,7 +17177,7 @@ class TestRollout1194(unittest.TestCase):
             "public/testbook-seed.json": "bcf9a26e82a9900ce8e729f2f9f7dc87eada5996fcb67fe36ba9732d1c2f92c8",
             "public/testbook.json": "bcf9a26e82a9900ce8e729f2f9f7dc87eada5996fcb67fe36ba9732d1c2f92c8",
             "exams.json": "4c9161071ef4b8cd30839782c18249abda9a5ade39c5ccb4e206b231eb54fb46",
-            "server.py": "557065126813ef6c378bbbbada4fb2d9a83d19ca83281eb9274fbf526b872b7b",  # Phase 3 P2/P3 (5 Dec 2026): +POST /api/shutdown (APP-06), health token echo (DSK-07), shared install lock (DSK-10), auto-config URL gate (DSK-25), prune_update_leftovers() at startup (DSK-24); data files unchanged
+            "server.py": "bc6950300eca003a9b69017326971a577b8475a8ba5e6642cc19e104b1371dfb",  # 1.11.98 (5 Dec 2026, RT4): pre-bind single-instance guard in __main__ (probe /api/health, exit 1 if a server is already running); data files unchanged
         }
         for rel, h in expect.items():
             got = hashlib.sha256(open(os.path.join(TREE, rel), "rb").read()).hexdigest()
@@ -17643,3 +17643,89 @@ class TestPhase3_1205(unittest.TestCase):
                 httpd.server_close()
             except Exception:
                 pass
+
+
+class TestSingleInstanceGuard_1198(unittest.TestCase):
+    """1.11.98 (RT4): a second `server.py` process must not start
+    while one is already healthy on 8765. On Windows a second bind
+    succeeds (SO_REUSEADDR) and two servers would share one
+    state.json, so the pre-bind /api/health probe must stop the
+    second process fast — well under the 12 s bind-retry loop."""
+
+    def _port_free(self):
+        try:
+            with socket.create_connection(("127.0.0.1", 8765), timeout=1.0):
+                return False
+        except OSError:
+            return True
+
+    def _wait_health(self, timeout=30):
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            try:
+                conn = http.client.HTTPConnection("127.0.0.1", 8765, timeout=2)
+                conn.request("GET", "/api/health")
+                resp = conn.getresponse()
+                body = resp.read()
+                conn.close()
+                if resp.status == 200 and json.loads(body.decode("utf-8")).get("ok") is True:
+                    return True
+            except Exception:
+                pass
+            time.sleep(0.5)
+        return False
+
+    def _wait_port_free(self, timeout=10):
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            if self._port_free():
+                return True
+            time.sleep(0.5)
+        return False
+
+    def test_second_server_exits_fast_with_guard_message(self):
+        import subprocess
+        self.assertTrue(self._wait_port_free(10),
+                        "port 8765 busy before the guard test")
+        data_dir = tempfile.mkdtemp(prefix="sf-guard-")
+        env = dict(os.environ, KONKUR_DATA_DIR=data_dir)
+        first = subprocess.Popen(
+            [sys.executable, server.__file__], env=env,
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            text=True)
+        try:
+            self.assertTrue(self._wait_health(30),
+                            "first server did not become healthy")
+            t0 = time.time()
+            second = subprocess.Popen(
+                [sys.executable, server.__file__], env=env,
+                stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                text=True)
+            try:
+                out, _ = second.communicate(timeout=30)
+            except subprocess.TimeoutExpired:
+                second.kill()
+                out, _ = second.communicate()
+                self.fail("second server did not exit within 30 s")
+            elapsed = time.time() - t0
+            self.assertEqual(second.returncode, 1,
+                             "second server exit=%s (expected 1)\n%s"
+                             % (second.returncode, out))
+            self.assertLess(elapsed, 10,
+                            "second server took %.1f s to exit — the "
+                            "guard probe should stop it in ~2 s, not "
+                            "via the 12 s bind-retry loop" % elapsed)
+            self.assertIn("already running", out,
+                          "second server printed no guard message:\n%s" % out)
+            self.assertTrue(self._wait_health(5),
+                            "first server lost health after the second exit")
+        finally:
+            if first.poll() is None:
+                first.terminate()
+                try:
+                    first.wait(timeout=15)
+                except Exception:
+                    first.kill()
+                    first.wait(timeout=10)
+        self.assertTrue(self._wait_port_free(10),
+                        "port 8765 still busy after the first server stopped")
