@@ -95,20 +95,41 @@ def spec_datas_sources():
 def required_files():
     """Every on-disk code/data file the frozen app needs from srv/
     and public/ (root files are covered by build.bat's existence
-    check instead)."""
+    check instead). Recursive: a new subdirectory of srv/ or public/
+    is covered too. public/*.json is covered (DSK-20: exams.json and
+    testbook-seed.json were in the spec but invisible to this check).
+    public/data.json and public/testbook.json are DELIBERATELY
+    excluded: they are not bundled (forbidden basenames, never read
+    at runtime — see the spec) and must never be added here."""
     req = set()
     srv = os.path.join(TREE_ROOT, "srv")
-    for name in os.listdir(srv):
-        if name.endswith(".py"):
-            req.add(os.path.join("srv", name))
+    for root, dirs, files in os.walk(srv):
+        dirs[:] = [d for d in dirs if d != "__pycache__"]
+        for name in files:
+            if name.endswith(".py"):
+                req.add(os.path.relpath(os.path.join(root, name),
+                                       TREE_ROOT))
     pub = os.path.join(TREE_ROOT, "public")
-    for name in os.listdir(pub):
-        if name.endswith((".js", ".css", ".html")):
-            req.add(os.path.join("public", name))
+    for root, dirs, files in os.walk(pub):
+        dirs[:] = [d for d in dirs if d != "__pycache__"]
+        for name in files:
+            if name.endswith((".js", ".css", ".html", ".json")):
+                if root == pub and name in EXCLUDED_PUBLIC_JSON:
+                    continue
+                req.add(os.path.relpath(os.path.join(root, name),
+                                       TREE_ROOT))
     fonts = os.path.join(pub, "fonts")
     for name in os.listdir(fonts):
         req.add(os.path.join("public", "fonts", name))
     return req
+
+
+# public/*.json files that are deliberately NOT in the frozen bundle
+# (see required_files()): the shipped programme seed is root
+# data.json, and testbook.json is legacy user data — neither is read
+# at runtime, and both basenames are on the build guard's forbidden
+# list, so including them in the spec would trip the guard.
+EXCLUDED_PUBLIC_JSON = {"data.json", "testbook.json"}
 
 
 def main():

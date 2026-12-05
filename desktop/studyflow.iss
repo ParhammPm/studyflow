@@ -171,7 +171,7 @@ begin
   { P2 (5 Dec 2026, phase 3, DSK-11): the installer used to be blind
     to a running web-mode server (python.exe from the chat zip) or a
     portable exe from another folder - Restart Manager only tracks
-    processes holding files under {app}, so the upgrade succeeded
+    processes holding files under the install folder, so the upgrade succeeded
     and the next launch hit M2 ("port already in use"). Probe the
     port first: if anything answers /api/health on 127.0.0.1:8765,
     warn and let the user close it before upgrading. Best effort -
