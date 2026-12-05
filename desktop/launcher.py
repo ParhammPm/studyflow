@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""StudyFlow desktop launcher (packaging layer, v1.11.94).
+"""StudyFlow desktop launcher (packaging layer, v1.11.95 + P0 desktop
+lifecycle, 5 Dec 2026).
 
 Starts the EXISTING StudyFlow server (server.py, unchanged) as a child
 process, waits for its /api/health endpoint, then shows the app in a
@@ -10,6 +11,34 @@ This file contains NO application logic: it does not reimplement the
 server, the data layer, sync or updates. It only launches, watches and
 shuts down the server process. The app itself is server.py + srv/ +
 public/, exactly as shipped in the web zip.
+
+Startup order (P0, 5 Dec 2026 — the order is the fix)
+-----------------------------------------------------
+1. Single-instance mutex.
+2. UI imports FIRST (``import webview`` and anything else the window
+   needs): if the UI cannot even be imported, the launcher dies with
+   a clear message BEFORE any server child exists. The 4 Dec failure
+   was exactly this order inverted — a server child was spawned, then
+   the launcher died on ``import webview`` (pywebview files wiped by
+   the in-app updater), leaving an orphan server holding port 8765.
+   No code path in this file spawns a child and then dies on a UI
+   error.
+2b. Boot-integrity pre-check (P1, phase 2, DSK-03 mitigation): the
+   files without which the server cannot start at all are verified
+   before any spawn, so a half-wiped tree fails with the missing
+   filenames instead of a generic "server did not answer".
+3. Port probe with health-check-attach (see below).
+4. Spawn the server child only when the port is free — telling it
+   the launcher PID so the child can exit by itself if the launcher
+   is hard-killed (parent watchdog, P1, DSK-01) and a one-time health
+   token so wait_ready() can prove the answering process is our child
+   (P2, DSK-07); wait for /api/health.
+5. Native window. While it is up, a watcher thread reports it if the
+   owned server child dies mid-session (P2, DSK-06). On every exit
+   path the owned server child is stopped: first asked to shut down
+   cleanly (POST /api/shutdown, P3, APP-06), then terminated
+   (terminate -> grace -> kill); a backend the launcher did NOT start
+   is never terminated.
 
 Modes
 -----
@@ -36,9 +65,16 @@ Safety rules (do not weaken them)
   The Google OAuth redirect is http://127.0.0.1:8765/oauth/callback
   (srv/google_sync.py GOOGLE_REDIRECT_URI) and depends on that port.
 * Port already occupied: the launcher probes the port BEFORE starting
-  anything. If something answers on 127.0.0.1:8765 it shows an error
-  and exits. It NEVER kills another process and NEVER silently
-  attaches to an unrelated service answering on that port.
+  anything and asks the occupant WHO it is (GET /api/health +
+  GET /api/version, plus the owning process PID). If it is a healthy
+  StudyFlow backend, the launcher ATTACHES to it — opens the window
+  on the existing backend and starts no second server (this is what
+  makes a leftover orphan server recoverable instead of fatal). If
+  it is anything else, the launcher shows a clear error naming the
+  PID/process and exits. It NEVER kills another process and NEVER
+  silently attaches to an unrelated service answering on that port.
+  A backend the launcher attached to is never terminated on exit —
+  it was not started by this launcher.
 * Single instance: a named Windows mutex (``Global\\StudyFlowSingleInstance``
   — version-independent on purpose, so a second copy of ANY version
   is caught; a session-local mutex of the same name is the fallback
@@ -54,9 +90,21 @@ Safety rules (do not weaken them)
   the server exchanges the code server-side and shows its plain
   result page in the browser; the user closes that tab and returns
   to the app. Known limitation, see _EXTERNAL_LINK_JS note below.
-* Clean shutdown: closing the window terminates the server child
-  (terminate, 5 s grace, then kill) so no orphan python/StudyFlow
-  process is left behind. atexit + finally both enforce it.
+* Clean shutdown: closing the window first asks the server to stop
+  cleanly (POST /api/shutdown — the only graceful path on Windows,
+  where terminate() is an immediate TerminateProcess, DSK-17), then
+  terminates it (terminate, 5 s grace, then kill) so no orphan
+  python/StudyFlow process is left behind. atexit + finally both
+  enforce it. A hard kill of the launcher itself (Task Manager "End
+  task", a crash, power loss) runs no cleanup in this process — but
+  the child now watches the launcher PID and exits by itself within
+  ~5 s (parent watchdog, P1, DSK-01; see run_server_process()).
+  Residual: the milliseconds before the watchdog arms, and PID reuse
+  (if the dead launcher's PID is recycled before the next check, the
+  child stays — the next launch still recovers via
+  health-check-attach). A child that dies on its own mid-session is
+  reported by the watcher thread (DSK-06), which shows a dialog
+  instead of leaving a dead window.
 * No console in production: the frozen exe is built windowed
   (console=False in the .spec); the server child is started with
   CREATE_NO_WINDOW and its output goes to a log file in the data dir.
@@ -71,12 +119,18 @@ extracts a web release zip over it, and schedule_restart() re-launches
 via ``python -u server.py``. Under PyInstaller BASE is the temporary
 ``sys._MEIPASS`` extraction dir and there is no ``python`` on the
 machine, so an in-app install would destroy the running extraction
-and then fail to restart. The launcher deliberately does NOT work
-around this (it cannot: server.py must stay untouched). Until the app
-gains a frozen-aware update path, desktop updates happen ONLY via the
-installer (run the new StudyFlow-Setup.exe; see desktop/README.md
-"Updates" and the rollback section). Do NOT click the in-app
-"download and install" button in the desktop build.
+and then fail to restart. Since the P0 desktop-lifecycle fix (5 Dec
+2026) the updater is NEUTRALISED in frozen builds instead of merely
+documented as "do not use": the server refuses the update
+install/rollback/check endpoints when ``sys.frozen`` is set
+(server.py), the 10 s startup manifest check is skipped
+(srv/update.py update_startup_check), and the Backup-tab update
+buttons are disabled in the UI (public/app.js, gated on the
+``frozen`` field of /api/version). Desktop updates happen ONLY via
+the installer (run the new StudyFlow-Setup.exe; see desktop/README.md
+"Updates" and the rollback section). The web build is unaffected:
+when ``sys.frozen`` is not set, every update path behaves exactly
+as before.
 
 Exit codes: 0 clean exit, 1 startup/runtime error, 2 already running.
 """
@@ -84,6 +138,7 @@ import atexit
 import json
 import os
 import runpy
+import secrets
 import socket
 import subprocess
 import sys
@@ -96,7 +151,11 @@ import webbrowser
 HOST = "127.0.0.1"
 PORT = 8765
 HEALTH_URL = "http://127.0.0.1:8765/api/health"
-HEALTH_TIMEOUT_S = 30.0
+# P3 (5 Dec 2026, phase 3, DSK-18): 30 s -> 60 s. A first launch on a
+# slow/cold machine (Defender scanning the ~30 MB bundle) could take
+# longer than 30 s, and the launcher then killed a healthy but slow
+# server as "did not answer". 60 s is still a bounded wait.
+HEALTH_TIMEOUT_S = 60.0
 HEALTH_POLL_S = 0.5
 SERVER_STOP_GRACE_S = 5.0
 APP_TITLE = "StudyFlow"
@@ -167,6 +226,47 @@ def log_path(name):
         return os.path.join(os.path.expanduser("~"), name)
 
 
+def _rotate_server_log():
+    """P3 (5 Dec 2026, phase 3, DSK-27): studyflow-server.log is
+    append-only and never rotated. Before opening it for a new run,
+    move a log over 1 MB aside to studyflow-server.log.1 (one
+    generation kept). Best effort — a failure never blocks startup."""
+    try:
+        path = log_path(SERVER_LOG_NAME)
+        if os.path.exists(path) and os.path.getsize(path) > 1024 * 1024:
+            try:
+                os.replace(path, path + ".1")
+            except OSError:
+                pass
+    except Exception:
+        pass
+
+
+_LOGGED_ONCE = set()
+
+
+def _log_launcher_once(key, message):
+    """Append one warning line to the launcher log (best effort, once
+    per key per process) and to stderr. Never raises. Used for
+    non-fatal problems the user would otherwise never see (the frozen
+    build has no console) — e.g. a link guard that failed to install
+    (DSK-15)."""
+    if key in _LOGGED_ONCE:
+        return
+    _LOGGED_ONCE.add(key)
+    line = "StudyFlow launcher: {}\n".format(message)
+    try:
+        with open(log_path(LAUNCHER_LOG_NAME), "a",
+                  encoding="utf-8", errors="replace") as f:
+            f.write(line)
+    except Exception:
+        pass
+    try:
+        print(line, end="", file=sys.stderr)
+    except Exception:
+        pass
+
+
 # ---------------------------------------------------------------- errors
 
 def show_error(title, message):
@@ -211,7 +311,11 @@ def acquire_single_instance():
     denied — a standard (non-admin) user normally lacks the
     privilege to create Global\\ objects, and this installer is
     per-user). Other platforms (dev only):
-    an flock'd lock file in the temp dir."""
+    an flock'd lock file in the temp dir.
+    Sets SINGLE_INSTANCE_SCOPE ("global" / "local" / "file" /
+    "unavailable") so the exit-2 message can say where the other
+    copy may live (DSK-31)."""
+    global SINGLE_INSTANCE_SCOPE
     if sys.platform == "win32":
         try:
             import ctypes
@@ -223,12 +327,17 @@ def acquire_single_instance():
                 handle = kernel32.CreateMutexW(None, False,
                                                LOCAL_MUTEX_NAME)
                 if not handle:
+                    SINGLE_INSTANCE_SCOPE = "unavailable"
                     return "unavailable"
+                SINGLE_INSTANCE_SCOPE = "local"
+            else:
+                SINGLE_INSTANCE_SCOPE = "global"
             if kernel32.GetLastError() == 183:  # ERROR_ALREADY_EXISTS
                 kernel32.CloseHandle(handle)
                 return None
             return handle
         except Exception:
+            SINGLE_INSTANCE_SCOPE = "unavailable"
             return "unavailable"  # never block startup on a mutex failure
     try:
         import fcntl
@@ -237,9 +346,29 @@ def acquire_single_instance():
                             "studyflow-single-instance.lock")
         f = open(path, "w")
         fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        SINGLE_INSTANCE_SCOPE = "file"
         return f
     except Exception:
+        SINGLE_INSTANCE_SCOPE = "unavailable"
         return "unavailable"
+
+
+# DSK-31: which mutex actually guards this run — the main() exit-2
+# message names it, so a user with two signed-in Windows accounts is
+# not told to "close the other window" when the other copy lives in
+# another session. Set by acquire_single_instance().
+SINGLE_INSTANCE_SCOPE = "unknown"
+
+
+def _title_matches_studyflow(title):
+    """True for this app's window titles: "StudyFlow" or
+    "StudyFlow <version>". DSK-32: the old code matched the exact
+    title of THIS launcher's version, so a running 1.11.94 window was
+    invisible to a 1.11.95 launcher and focus silently failed. Pure
+    (testable on Linux); the EnumWindows walk below is Windows-only."""
+    if not title:
+        return False
+    return title == "StudyFlow" or title.startswith("StudyFlow ")
 
 
 def _window_title():
@@ -251,15 +380,37 @@ def _window_title():
 def focus_existing_window():
     """Best-effort: bring the already-running StudyFlow window to the
     front. Windows only; failures are silent (the caller still shows
-    its message). Returns True when a window was found and raised."""
+    its message). Returns True when a window was found and raised.
+    P3 (5 Dec 2026, phase 3, DSK-32): EnumWindows + a "StudyFlow"
+    prefix match, not FindWindowW on this launcher's exact versioned
+    title — a running older-version window is found too."""
     if sys.platform != "win32":
         return False
     try:
         import ctypes
+        from ctypes import wintypes
         user32 = ctypes.windll.user32
-        hwnd = user32.FindWindowW(None, _window_title())
-        if not hwnd:
+        found = []
+        cmpfunc = ctypes.WINFUNCTYPE(ctypes.c_bool, wintypes.HWND,
+                                     wintypes.LPARAM)
+
+        def _cb(hwnd, lparam):  # noqa: ARG001
+            try:
+                if not user32.IsWindowVisible(hwnd):
+                    return True
+                buf = ctypes.create_unicode_buffer(256)
+                if user32.GetWindowTextW(hwnd, buf, 256) > 0 and \
+                        _title_matches_studyflow(buf.value):
+                    found.append(hwnd)
+                    return False  # stop enumerating
+            except Exception:
+                pass
+            return True
+
+        user32.EnumWindows(cmpfunc(_cb), 0)
+        if not found:
             return False
+        hwnd = found[0]
         user32.ShowWindow(hwnd, 9)  # SW_RESTORE: un-minimize
         user32.SetForegroundWindow(hwnd)
         return True
@@ -268,6 +419,22 @@ def focus_existing_window():
 
 
 # ------------------------------------------------------------ port probe
+#
+# P0 (5 Dec 2026) — health-check-attach. The old code only asked
+# "is the port busy?" and then errored. The 4 Dec failure showed why
+# that is wrong: a healthy StudyFlow backend can legitimately own the
+# port with no launcher window attached to it (orphan --server child
+# left behind by the in-app updater's os._exit, or a web-mode
+# `python server.py` the user started). Erroring out strands the
+# user; the right behaviour is to ATTACH to a backend that proves it
+# is StudyFlow, and to refuse — with the owning PID named — only a
+# stranger. Identity is the /api/health + /api/version pair (a
+# stranger would have to fake both), corroborated by the owning
+# process's command line. Nothing here needs a GUI, so the whole
+# probe is unit-testable headless on Linux and Windows alike
+# (see ~/workspace/.scratch/test_launcher_p0.py).
+# The platform branches are confined to find_port_owner_pid() and
+# describe_process(); everything above them is platform-independent.
 
 def port_in_use():
     """True when something is already listening on 127.0.0.1:8765."""
@@ -278,41 +445,270 @@ def port_in_use():
         return False
 
 
-def health_ok(timeout=2.0):
-    """True when /api/health answers {"ok": true}."""
+def fetch_json(url, timeout=2.0):
+    """GET a JSON object from the local server, or None on any failure
+    (connection refused, timeout, non-200, bad JSON, not a dict)."""
     try:
-        req = urllib.request.Request(HEALTH_URL, method="GET")
+        req = urllib.request.Request(url, method="GET")
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             if resp.status != 200:
-                return False
+                return None
             data = json.loads(resp.read().decode("utf-8"))
-            return bool(isinstance(data, dict) and data.get("ok"))
+            return data if isinstance(data, dict) else None
     except Exception:
+        return None
+
+
+def health_ok(timeout=2.0, expected_token=None):
+    """True when /api/health answers {"ok": true} — and, when
+    expected_token is given, the answer carries that exact token
+    (P2, 5 Dec 2026, phase 3, DSK-07: proves the process answering
+    is OUR child, not a stranger StudyFlow server that took the port
+    in the race window between the port probe and the child bind).
+    Without a token (the attach probe) any healthy StudyFlow backend
+    counts, as before."""
+    data = fetch_json(HEALTH_URL, timeout=timeout)
+    if not (data is not None and data.get("ok")):
         return False
+    if expected_token is not None:
+        return data.get("token") == expected_token
+    return True
 
 
-def check_port_free():
-    """Fail fast with a clear message when the port is occupied.
-    Never kill anything, never attach to an unknown service."""
+def fetch_version(timeout=2.0):
+    """GET /api/version ({"version", "build_date", "frozen"}) or None."""
+    return fetch_json("http://127.0.0.1:8765/api/version", timeout=timeout)
+
+
+def _linux_port_owner_pid(port):
+    """PID owning a 127.0.0.1:port LISTEN socket, via /proc. Best
+    effort: None when /proc is unavailable or the socket is not
+    found (e.g. owned by another user)."""
+    try:
+        inodes = set()
+        for fname in ("/proc/net/tcp", "/proc/net/tcp6"):
+            try:
+                with open(fname, encoding="utf-8") as f:
+                    lines = f.readlines()[1:]
+            except OSError:
+                continue
+            for line in lines:
+                parts = line.split()
+                if len(parts) < 10 or parts[3] != "0A":  # LISTEN
+                    continue
+                local = parts[1]
+                try:
+                    ip_hex, port_hex = local.rsplit(":", 1)
+                    if int(port_hex, 16) != port:
+                        continue
+                    # 127.0.0.1 is 0100007F little-endian; tcp6 uses
+                    # the 128-bit form — accept either loopback form.
+                    if ip_hex.upper() not in (
+                            "0100007F",
+                            "00000000000000000000000001000000"):
+                        continue
+                except ValueError:
+                    continue
+                inodes.add(parts[9])
+        if not inodes:
+            return None
+        for pid in os.listdir("/proc"):
+            if not pid.isdigit():
+                continue
+            fd_dir = os.path.join("/proc", pid, "fd")
+            try:
+                fds = os.listdir(fd_dir)
+            except OSError:
+                continue
+            for fd in fds:
+                try:
+                    target = os.readlink(os.path.join(fd_dir, fd))
+                except OSError:
+                    continue
+                if target.startswith("socket:[") and \
+                        target[8:-1] in inodes:
+                    return int(pid)
+    except Exception:
+        return None
+    return None
+
+
+def _windows_port_owner_pid(port):
+    """PID owning a 127.0.0.1:port LISTEN socket, via netstat -ano.
+    Best effort: None when netstat is unavailable or finds nothing."""
+    try:
+        out = subprocess.run(
+            ["netstat", "-ano"], capture_output=True, text=True,
+            timeout=10).stdout or ""
+    except Exception:
+        return None
+    for line in out.splitlines():
+        parts = line.split()
+        # TCP    127.0.0.1:8765    0.0.0.0:0    LISTENING    1234
+        if len(parts) != 5 or parts[0] != "TCP":
+            continue
+        if parts[3] != "LISTENING":
+            continue
+        if parts[1] not in ("127.0.0.1:{}".format(port),
+                            "[::1]:{}".format(port)):
+            continue
+        try:
+            return int(parts[4])
+        except ValueError:
+            return None
+    return None
+
+
+def find_port_owner_pid(port=PORT):
+    """Owning PID of the 127.0.0.1:port listener, or None (best
+    effort — callers must work without it)."""
+    if sys.platform == "win32":
+        return _windows_port_owner_pid(port)
+    if sys.platform.startswith("linux"):
+        return _linux_port_owner_pid(port)
+    return None
+
+
+def describe_process(pid):
+    """One-line description of a PID for error messages
+    ("python3 server.py (pid 1234)"), or "" when it cannot be read.
+    Never raises."""
+    if pid is None:
+        return ""
+    try:
+        if sys.platform == "win32":
+            out = subprocess.run(
+                ["tasklist", "/FI", "PID eq {}".format(pid),
+                 "/FO", "CSV", "/NH"],
+                capture_output=True, text=True, timeout=10).stdout or ""
+            for line in out.splitlines():
+                line = line.strip().strip('"')
+                if not line:
+                    continue
+                # "Image Name","PID",... — first field is the exe name.
+                name = line.split('","')[0].strip('"')
+                if name:
+                    return "{} (pid {})".format(name, pid)
+            return "pid {}".format(pid)
+        cmdline = os.path.join("/proc", str(pid), "cmdline")
+        with open(cmdline, "rb") as f:
+            raw = f.read()
+        args = [a for a in raw.split(b"\x00") if a]
+        if args:
+            text = b" ".join(args).decode("utf-8", "replace")
+            return "{} (pid {})".format(text, pid)
+        with open(os.path.join("/proc", str(pid), "comm"),
+                  encoding="utf-8") as f:
+            return "{} (pid {})".format(f.read().strip(), pid)
+    except Exception:
+        pass
+    return "pid {}".format(pid)
+
+
+def probe_port():
+    """Classify what (if anything) owns 127.0.0.1:8765.
+
+    Returns a dict:
+      {"status": "free"} — nothing listening; safe to spawn.
+      {"status": "studyflow", "health": {...}, "version": {...},
+       "pid": int|None, "process": str} — a healthy StudyFlow
+       backend; attach to it, spawn nothing.
+      {"status": "foreign", "health": {...}|None,
+       "version": {...}|None, "pid": int|None, "process": str} —
+       something else owns the port; refuse, never kill, never
+       attach.
+
+    StudyFlow identity is the pair: /api/health answers {"ok": true}
+    AND /api/version answers a dict with a non-empty "version"
+    string. A stranger would have to fake both endpoints.
+    """
     if not port_in_use():
-        return
-    if health_ok(timeout=2.0):
-        focus_existing_window()
-        fatal("StudyFlow is already running.\n\n"
-              "Another StudyFlow is already using port 8765 on this "
-              "computer. Switch to that window instead of starting a "
-              "second copy.\n\n"
-              "If no StudyFlow window is visible, open Task Manager, "
-              "end the leftover StudyFlow / python (server.py) process, "
-              "and try again.")
-    fatal("Port 8765 is already in use.\n\n"
-          "Another program is listening on 127.0.0.1:8765, so StudyFlow "
-          "cannot start its local server. StudyFlow will not stop the "
-          "other program and will not use its port.\n\n"
-          "Close the program using port 8765 and try again. (To find "
-          "it: in PowerShell, "
-          "Get-Process -Id (Get-NetTCPConnection -LocalPort 8765 "
-          "-State Listen).OwningProcess)")
+        return {"status": "free"}
+    health = fetch_json(HEALTH_URL, timeout=2.0)
+    version = fetch_version(timeout=2.0)
+    pid = find_port_owner_pid()
+    info = {"health": health, "version": version, "pid": pid,
+            "process": describe_process(pid)}
+    if health is not None and health.get("ok") and isinstance(
+            version, dict) and version.get("version"):
+        info["status"] = "studyflow"
+    else:
+        info["status"] = "foreign"
+    return info
+
+
+def foreign_port_message(info):
+    """The clear error for a foreign port occupant (never kill it)."""
+    who = info.get("process") or (
+        "pid {}".format(info["pid"]) if info.get("pid") else "unknown process")
+    detail = ("Port 8765 is already in use.\n\n"
+              "Another program is listening on 127.0.0.1:8765 ({}), "
+              "so StudyFlow cannot start its local server. That "
+              "program does not answer as StudyFlow, so StudyFlow "
+              "will not use its port and will not stop it.\n\n"
+              "Close the program using port 8765 and try again. "
+              "(To find it: in PowerShell, "
+              "Get-Process -Id (Get-NetTCPConnection -LocalPort 8765 "
+              "-State Listen).OwningProcess)".format(who))
+    return detail
+
+
+# ------------------------------------------------- boot integrity check
+#
+# P1 (5 Dec 2026, phase 2 — DSK-03 mitigation): the updater is not
+# atomic — a failed install can leave a half-wiped tree, and the
+# server does not validate its own tree at boot. The full fix
+# (staging/swap + boot recovery) is an architecture change that needs
+# the user's decision (see the phase-2 build log, DSK-03). This check
+# is the harmless half: BEFORE spawning anything, the launcher
+# verifies the handful of files without which the server cannot start
+# at all, and fails with their names instead of a generic "server did
+# not answer". When the tree is complete the behaviour is identical
+# (no spawn order, timing or message changes). Minimal subset of
+# srv/update.py UPDATE_REQUIRED — the full list lives there; this is
+# a diagnostic pre-check, not a replacement for the drift check
+# (desktop/check_drift.py).
+
+BOOT_REQUIRED_FILES = (
+    "server.py",
+    "version.json",
+    "public/index.html",
+    "public/app.js",
+    "srv/__init__.py",
+    "srv/common.py",
+    "srv/update.py",
+)
+
+
+def check_boot_tree():
+    """Missing boot-critical files under app_root(), or [] when the
+    tree is complete."""
+    root = app_root()
+    return [rel for rel in BOOT_REQUIRED_FILES
+            if not os.path.exists(os.path.join(root, rel))]
+
+
+# ------------------------------------------------------- UI import check
+#
+# P0 (5 Dec 2026): the UI imports run BEFORE any server child is
+# spawned (see main()). A missing/broken pywebview used to kill the
+# launcher only AFTER the child existed, orphaning it on port 8765.
+# This check is the gate: import webview here; start_ui() imports it
+# again (from sys.modules — no second import) when it builds the
+# window.
+
+def check_ui_imports():
+    """(ok, error). True when every import the window needs succeeds.
+    Deliberately import-only: creating a window (and the WebView2
+    runtime check that comes with it) still happens in start_ui(),
+    after the server child exists — a missing WebView2 runtime is
+    caught there with its own message, and the child is stopped by
+    main()'s finally."""
+    try:
+        import webview  # noqa: F401  (import check only)
+        return True, ""
+    except Exception as exc:
+        return False, str(exc)
 
 
 # ---------------------------------------------------------- server child
@@ -324,6 +720,10 @@ class ServerProcess:
         self.dev_mode = dev_mode
         self.proc = None
         self.log_file = None
+        # P2 (DSK-07): one-time identity token for this child (None
+        # until start()). The child echoes it in /api/health, so
+        # wait_ready() can prove the answering process is ours.
+        self.health_token = None
 
     def command(self):
         if is_frozen():
@@ -335,6 +735,19 @@ class ServerProcess:
     def start(self):
         cmd = self.command()
         env = dict(os.environ)
+        # P1 (5 Dec 2026, phase 2 — DSK-01): tell the child the
+        # launcher PID so the --server child can exit by itself if
+        # this launcher is hard-killed (parent watchdog in
+        # run_server_process()). Harmless in dev mode: a plain
+        # `python server.py` child ignores the variable.
+        env["STUDYFLOW_LAUNCHER_PID"] = str(os.getpid())
+        # P2 (5 Dec 2026, phase 3, DSK-07): one-time health token —
+        # the child echoes it in /api/health (server.py
+        # _get_api_health) and wait_ready() requires the match, so a
+        # stranger StudyFlow server on the port cannot be mistaken
+        # for our child. Random per launch; never written anywhere.
+        self.health_token = secrets.token_hex(16)
+        env["STUDYFLOW_HEALTH_TOKEN"] = self.health_token
         # The server resolves its data dir from KONKUR_DATA_DIR /
         # %APPDATA% itself; pass the environment through unchanged.
         if self.dev_mode:
@@ -345,6 +758,9 @@ class ServerProcess:
         kwargs = {}
         if sys.platform == "win32":
             kwargs["creationflags"] = subprocess.CREATE_NO_WINDOW
+        # P3 (5 Dec 2026, phase 3, DSK-27): rotate the server log
+        # before opening it (see _rotate_server_log).
+        _rotate_server_log()
         try:
             self.log_file = open(log_path(SERVER_LOG_NAME), "a",
                                  encoding="utf-8", errors="replace")
@@ -359,7 +775,12 @@ class ServerProcess:
 
     def wait_ready(self):
         """Poll /api/health until it answers or the child dies or the
-        timeout expires. Returns (ok, detail)."""
+        timeout expires. Returns (ok, detail). The health check
+        requires OUR token (DSK-07): if another server took the port
+        in the race window, its answer carries no (or a different)
+        token, so wait_ready keeps waiting instead of attaching the
+        window to the stranger — and the child then fails its bind
+        and this reports the real failure."""
         deadline = time.time() + HEALTH_TIMEOUT_S
         while time.time() < deadline:
             if self.proc is not None and self.proc.poll() is not None:
@@ -367,7 +788,7 @@ class ServerProcess:
                                "(exit code {}). Check {} for details."
                                .format(self.proc.returncode,
                                        log_path(SERVER_LOG_NAME)))
-            if health_ok(timeout=2.0):
+            if health_ok(timeout=2.0, expected_token=self.health_token):
                 return True, ""
             time.sleep(HEALTH_POLL_S)
         return False, ("The local server did not answer within {} "
@@ -377,13 +798,35 @@ class ServerProcess:
                                log_path(SERVER_LOG_NAME)))
 
     def stop(self):
-        """Terminate the child, with a grace period, then kill. Never
-        leaves an orphan server behind on a clean exit."""
+        """Stop the child: ask it to shut down cleanly first (POST
+        /api/shutdown, APP-06), then terminate, with a grace period,
+        then kill. Never leaves an orphan server behind on a clean
+        exit. NOTE (DSK-17): on Windows Popen.terminate() IS
+        TerminateProcess — immediate, no SIGTERM grace — so the
+        endpoint is the only graceful path there; the 5 s grace below
+        only waits for a terminate that already happened."""
         proc = self.proc
         if proc is None:
             return
         self.proc = None
         try:
+            if proc.poll() is None:
+                # APP-06 / DSK-17: ask first — a clean shutdown lets
+                # in-flight requests finish instead of being cut off
+                # mid-push by TerminateProcess. Best effort: any
+                # failure falls through to terminate/kill below.
+                try:
+                    req = urllib.request.Request(
+                        "http://127.0.0.1:8765/api/shutdown",
+                        method="POST", data=b"{}")
+                    with urllib.request.urlopen(req, timeout=2.0):
+                        pass
+                except Exception:
+                    pass
+                try:
+                    proc.wait(timeout=SERVER_STOP_GRACE_S)
+                except subprocess.TimeoutExpired:
+                    pass
             if proc.poll() is None:
                 proc.terminate()
                 try:
@@ -483,10 +926,57 @@ class JsApi:
 
 
 def _install_link_guard(window):
+    """Install the external-link guard JS; return True when the guard
+    reports itself installed. P2 (5 Dec 2026, phase 3, DSK-15): the
+    old code swallowed every failure, so a pywebview API change could
+    silently leave external links opening inside the app window (the
+    user loses the app view). A failed install now logs one warning
+    (launcher log + stderr) instead of failing silently — the app
+    itself still works."""
     try:
         window.evaluate_js(_EXTERNAL_LINK_JS)
+    except Exception as exc:
+        _log_launcher_once(
+            "link-guard",
+            "external-link guard FAILED to install (evaluate_js "
+            "raised: {}) — external links may open inside the app "
+            "window".format(exc))
+        return False
+    try:
+        installed = window.evaluate_js(
+            "window.__studyflowLinksInstalled === true")
     except Exception:
-        pass  # the app still works; links just open inside the view
+        installed = None
+    if installed is not True:
+        _log_launcher_once(
+            "link-guard",
+            "external-link guard did not report itself installed "
+            "(probe returned {!r}) — external links may open inside "
+            "the app window".format(installed))
+        return False
+    return True
+
+
+def _window_open_failed(exc):
+    """Fatal error for a window that cannot be created or started.
+    P3 (5 Dec 2026, phase 3, DSK-16): import webview / create_window
+    used to sit outside the try that maps failures to the friendly
+    WebView2 message, so a missing pywebview (or a create_window
+    failure) escaped as a raw traceback or silence. Both paths now
+    share this mapping with the webview.start() handler below."""
+    msg = str(exc)
+    if "WebView2" in msg or "edgechromium" in msg.lower() \
+            or "runtime" in msg.lower():
+        fatal("Microsoft Edge WebView2 Runtime is not installed.\n\n"
+              "StudyFlow's window needs the free WebView2 runtime "
+              "from Microsoft (it is not the Edge browser itself).\n\n"
+              "Install it from:\n"
+              + WEBVIEW2_DOWNLOAD_URL + "\n\n"
+              "That page is the official Microsoft Evergreen "
+              "Bootstrapper — a small download that fetches the "
+              "current runtime. After installing it, start "
+              "StudyFlow again.")
+    fatal("Could not open the StudyFlow window.\n\n{}".format(msg))
 
 
 # ------------------------------------------------------------- webview UI
@@ -494,23 +984,36 @@ def _install_link_guard(window):
 def start_ui(dev_mode):
     """Create the native window and block until it is closed.
     Imported lazily so `--server` mode and the Linux test harness
-    never need pywebview installed."""
-    import webview
+    never need pywebview installed. main() already ran
+    check_ui_imports() before spawning the server child, so this
+    import is expected to succeed; if the WebView2 runtime itself is
+    missing, webview.start() raises and main()'s finally stops the
+    child — no orphan, no blank window."""
+    try:
+        import webview
+    except Exception as exc:
+        # DSK-16: the import used to escape as a raw traceback.
+        _window_open_failed(exc)
 
     title = _window_title()
     api = JsApi()
-    window = webview.create_window(
-        title,
-        HEALTH_URL.replace("/api/health", "/"),
-        width=WINDOW_WIDTH,
-        height=WINDOW_HEIGHT,
-        min_size=WINDOW_MIN_SIZE,
-        resizable=True,
-        # Text selection stays enabled (copy/paste, selecting in
-        # inputs), exactly as in the browser.
-        text_select=True,
-        js_api=api,
-    )
+    try:
+        window = webview.create_window(
+            title,
+            HEALTH_URL.replace("/api/health", "/"),
+            width=WINDOW_WIDTH,
+            height=WINDOW_HEIGHT,
+            min_size=WINDOW_MIN_SIZE,
+            resizable=True,
+            # Text selection stays enabled (copy/paste, selecting in
+            # inputs), exactly as in the browser.
+            text_select=True,
+            js_api=api,
+        )
+    except Exception as exc:
+        # DSK-16: create_window used to sit outside the friendly
+        # WebView2 mapping too.
+        _window_open_failed(exc)
 
     def on_loaded():
         _install_link_guard(window)
@@ -526,19 +1029,80 @@ def start_ui(dev_mode):
         # WebView2 Evergreen runtime: pywebview cannot create the
         # Edge Chromium backend and raises here. Never show a blank
         # window and never fail silently.
-        msg = str(exc)
-        if "WebView2" in msg or "edgechromium" in msg.lower() \
-                or "runtime" in msg.lower():
-            fatal("Microsoft Edge WebView2 Runtime is not installed.\n\n"
-                  "StudyFlow's window needs the free WebView2 runtime "
-                  "from Microsoft (it is not the Edge browser itself).\n\n"
-                  "Install it from:\n"
-                  + WEBVIEW2_DOWNLOAD_URL + "\n\n"
-                  "That page is the official Microsoft Evergreen "
-                  "Bootstrapper — a small download that fetches the "
-                  "current runtime. After installing it, start "
-                  "StudyFlow again.")
-        fatal("Could not open the StudyFlow window.\n\n{}".format(msg))
+        _window_open_failed(exc)
+
+
+# ------------------------------------------------------- parent watchdog
+#
+# P1 (5 Dec 2026, phase 2 — DSK-01): a hard kill of the launcher
+# (Task Manager "End task", a crash, power loss) runs no cleanup in
+# the launcher process, so the old code always orphaned the --server
+# child on port 8765 (reproduced in the DSK audit, E2/E3). The fix is
+# a watchdog INSIDE the child: the launcher tells the child its own
+# PID (STUDYFLOW_LAUNCHER_PID, set in ServerProcess.start), and the
+# child exits by itself when that PID stops existing. A Windows Job
+# Object would do the same thing from the launcher side, but it is
+# not testable on this Linux VM and is NOT built here (see the
+# phase-2 build log, DSK-01). The watchdog changes nothing while the
+# launcher is alive, and it only runs in --server mode (the frozen
+# child); a dev-mode `python server.py` never reads the variable.
+# os._exit is deliberate: the server main thread is blocked in
+# serve_forever() and there is no shutdown handle to call from here;
+# all state writes are atomic, so an abrupt exit cannot corrupt user
+# data (same reasoning as the launcher's kill path).
+
+PARENT_WATCHDOG_INTERVAL_S = 5.0
+
+
+def _parent_alive(pid):
+    """True when the process `pid` still exists. A permission error
+    means it exists (we just cannot signal it); only "no such
+    process" means dead. Windows: OpenProcess fails with
+    ERROR_INVALID_PARAMETER (87) for a dead PID; ACCESS_DENIED (5)
+    means the process exists, so it counts as alive. A checker error
+    never kills the server: it counts as alive."""
+    if not pid or pid <= 0:
+        return False
+    try:
+        if sys.platform == "win32":
+            import ctypes
+            kernel32 = ctypes.windll.kernel32
+            # PROCESS_QUERY_LIMITED_INFORMATION
+            handle = kernel32.OpenProcess(0x1000, False, pid)
+            if handle:
+                kernel32.CloseHandle(handle)
+                return True
+            return kernel32.GetLastError() != 87
+        os.kill(pid, 0)
+        return True
+    except PermissionError:
+        return True
+    except OSError:
+        return False
+    except Exception:
+        return True
+
+
+def _watch_parent_and_exit(pid, interval=PARENT_WATCHDOG_INTERVAL_S):
+    """Daemon thread: when the launcher PID disappears, stop this
+    --server process so it never becomes an orphan holding port
+    8765. The message goes to the server log (stderr is redirected
+    there in --server mode) before exiting."""
+    def _watch():
+        while True:
+            time.sleep(interval)
+            if not _parent_alive(pid):
+                try:
+                    print("StudyFlow --server: launcher process (pid {}) "
+                          "is gone; stopping this server so port 8765 is "
+                          "freed.".format(pid), file=sys.stderr, flush=True)
+                except Exception:
+                    pass
+                os._exit(0)
+    t = threading.Thread(target=_watch, daemon=True,
+                         name="studyflow-parent-watchdog")
+    t.start()
+    return t
 
 
 # ------------------------------------------------------------ --server mode
@@ -556,6 +1120,20 @@ def run_server_process():
         sys.stderr = logf
     except Exception:
         pass
+    # P1 (DSK-01): arm the parent watchdog when the launcher told us
+    # its PID. Without it, a hard-killed launcher orphans this child.
+    launcher_pid = None
+    try:
+        launcher_pid = int(os.environ.get("STUDYFLOW_LAUNCHER_PID") or 0)
+    except ValueError:
+        launcher_pid = None
+    if launcher_pid and launcher_pid != os.getpid():
+        _watch_parent_and_exit(launcher_pid)
+        try:
+            print("StudyFlow --server: parent watchdog armed for "
+                  "launcher pid {}.".format(launcher_pid), flush=True)
+        except Exception:
+            pass
     server_py = os.path.join(app_root(), "server.py")
     # runpy.run_path does NOT put the script's directory on sys.path
     # (only `python server.py` does), so insert the tree root first —
@@ -569,6 +1147,55 @@ def run_server_process():
 
 
 # ------------------------------------------------------------------ main
+
+def watch_server_child(server, on_down, stop_event):
+    """Daemon thread (P2, 5 Dec 2026, phase 3, DSK-06): after start,
+    nobody watched the child — if the server died mid-session the
+    window stayed open on a dead page with no message and no way back
+    (the mutex still said "already running"). This thread polls the
+    owned child; if it exits while the UI is still up (stop_event not
+    set), it calls on_down(). A clean shutdown sets stop_event before
+    stopping the child, so no dialog appears then. Polling (not
+    proc.wait()) so the watcher never races ServerProcess.stop()."""
+    proc = server.proc
+    if proc is None:
+        return
+    while True:
+        if stop_event.is_set():
+            return
+        try:
+            if proc.poll() is not None:
+                break
+        except Exception:
+            return
+        stop_event.wait(1.0)
+    if stop_event.is_set():
+        return
+    try:
+        on_down()
+    except Exception:
+        pass
+
+
+def _install_signal_handlers():
+    """Best-effort POSIX graceful shutdown: SIGTERM/SIGINT raise
+    SystemExit in the main thread so main()'s finally (and atexit)
+    still stop the owned server child. On Windows there are no POSIX
+    signals and the window-close path already covers shutdown; a
+    failure to install a handler never blocks startup."""
+    if sys.platform == "win32":
+        return
+    try:
+        import signal
+
+        def _handler(signum, frame):  # noqa: ARG001
+            raise SystemExit(0)
+
+        signal.signal(signal.SIGTERM, _handler)
+        signal.signal(signal.SIGINT, _handler)
+    except Exception:
+        pass
+
 
 def main(argv):
     if "--server" in argv:
@@ -584,33 +1211,126 @@ def main(argv):
     mutex = acquire_single_instance()
     if mutex is None:
         focus_existing_window()
-        fatal("StudyFlow is already running.\n\n"
-              "Switch to the open StudyFlow window instead of "
-              "starting a second copy.", code=2)
+        if not port_in_use():
+            # P3 (5 Dec 2026, phase 3, DSK-29): the mutex is held but
+            # nothing listens on 8765 — the first copy died between
+            # taking the mutex and binding the port (or is still
+            # starting). The plain "already running" message would be
+            # wrong here; say so and ask for a retry.
+            fatal("StudyFlow is already running — or a previous start failed.\n\n"
+                  "No StudyFlow server is listening on port 8765 right now, "
+                  "so the other copy may still be starting up, or a previous "
+                  "start may have failed after taking the single-instance "
+                  "lock. Wait a few seconds and try again; if it keeps "
+                  "happening, close the other StudyFlow window first.",
+                  code=2)
+        msg = ("StudyFlow is already running.\n\n"
+               "Switch to the open StudyFlow window instead of "
+               "starting a second copy.")
+        if SINGLE_INSTANCE_SCOPE == "local":
+            # P3 (5 Dec 2026, phase 3, DSK-31): a session-local mutex
+            # cannot see a copy in another Windows session — say so
+            # instead of sending the user to a window that is not
+            # in this session.
+            msg += ("\n\nNote: the lock is session-local on this machine, "
+                    "so the other copy may be running under a different "
+                    "Windows user account (fast user switching) — check "
+                    "the other signed-in accounts.")
+        fatal(msg, code=2)
     if mutex == "unavailable":
         print("StudyFlow: single-instance lock unavailable; continuing.",
               file=sys.stderr)
 
-    # 2. Port must be free (never kill, never attach to a stranger).
-    check_port_free()
+    # 2. UI imports BEFORE any server child exists (P0, 5 Dec 2026).
+    #    If pywebview cannot be imported (e.g. its files were wiped
+    #    by a bad update), die here with a clear message — NO server
+    #    child is spawned, so nothing is orphaned on port 8765.
+    ui_ok, ui_err = check_ui_imports()
+    if not ui_ok:
+        fatal("StudyFlow could not start.\n\n"
+              "The app window could not be loaded (pywebview import "
+              "failed: {}).\n\n"
+              "No server process was started. This usually means the "
+              "installed files are damaged — reinstall StudyFlow with "
+              "the installer (StudyFlow-Setup.exe); do not use the "
+              "in-app update button. If the install is fresh, check "
+              "%APPDATA%\\KonkurApp\\studyflow-launcher.log for "
+              "details.".format(ui_err or "unknown error"))
 
-    # 3. Start the existing server, wait for /api/health.
-    server = ServerProcess(dev_mode=dev_mode)
-    atexit.register(server.stop)
-    try:
-        server.start()
-    except Exception as exc:
-        fatal("Could not start the StudyFlow server.\n\n{}".format(exc))
-    ok, detail = server.wait_ready()
-    if not ok:
-        server.stop()
-        fatal("StudyFlow could not start.\n\n" + detail)
+    _install_signal_handlers()
 
-    # 4. Native window. Blocks until the user closes it.
+    # 2b. Boot-integrity pre-check (P1, DSK-03 mitigation): a
+    #     half-wiped tree fails here with the missing filenames,
+    #     instead of spawning a child that dies on ImportError and
+    #     leaving a confusing "did not answer" error.
+    missing = check_boot_tree()
+    if missing:
+        fatal("StudyFlow could not start.\n\n"
+              "Some files of the installation are missing:\n{}\n\n"
+              "No server process was started. This usually means a "
+              "previous update was interrupted — reinstall StudyFlow "
+              "with the installer (StudyFlow-Setup.exe)."
+              .format("\n".join("  - " + m for m in missing)))
+
+    # 3. Port probe with health-check-attach (P0). Three outcomes:
+    #    free -> spawn our own server; studyflow -> attach to the
+    #    healthy backend already there (spawn nothing, and never
+    #    terminate it on exit); foreign -> clear error, exit.
+    probe = probe_port()
+    server = None
+    owns_server = False
+    if probe["status"] == "foreign":
+        fatal(foreign_port_message(probe))
+    if probe["status"] == "studyflow":
+        version = (probe.get("version") or {}).get("version") or "?"
+        who = probe.get("process") or "unknown process"
+        print("StudyFlow: attaching to the already-running backend "
+              "(version {}, {}) — no second server will be started."
+              .format(version, who), file=sys.stderr)
+        # NOTE: an attached backend may be an older version than this
+        # launcher (e.g. a leftover web-mode server). The window shows
+        # that backend's app; restart the other server to match.
+    else:
+        # 4. Start the existing server, wait for /api/health.
+        server = ServerProcess(dev_mode=dev_mode)
+        owns_server = True
+        atexit.register(server.stop)
+        try:
+            server.start()
+        except Exception as exc:
+            fatal("Could not start the StudyFlow server.\n\n{}".format(exc))
+        ok, detail = server.wait_ready()
+        if not ok:
+            server.stop()
+            fatal("StudyFlow could not start.\n\n" + detail)
+
+    # 5. Native window. Blocks until the user closes it. The finally
+    #    stops ONLY a server this launcher started: an attached
+    #    backend belongs to someone else and is left running.
+    #    P2 (5 Dec 2026, phase 3, DSK-06): while the window is up, a
+    #    watcher thread reports it if the owned child dies — without
+    #    it the window would sit on a dead page with no message.
+    stop_event = threading.Event()
+
+    def _server_down():
+        show_error(APP_TITLE,
+                   "The StudyFlow server stopped unexpectedly.\n\n"
+                   "The app window can no longer load data. Close the "
+                   "window and start StudyFlow again. If this keeps "
+                   "happening, check {} for details."
+                   .format(log_path(SERVER_LOG_NAME)))
+
+    if owns_server and server is not None:
+        threading.Thread(target=watch_server_child,
+                         args=(server, _server_down, stop_event),
+                         daemon=True,
+                         name="studyflow-child-watch").start()
     try:
         start_ui(dev_mode)
     finally:
-        server.stop()
+        stop_event.set()
+        if owns_server and server is not None:
+            server.stop()
     return 0
 
 

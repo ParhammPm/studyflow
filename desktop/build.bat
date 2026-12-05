@@ -21,9 +21,16 @@ REM      the packaged output (state.json, testbook.json, seq.json,
 REM      testbook_tombstones.json, *_config.json, google_oauth.json,
 REM      gemini_key.txt, ...). Keep this list in sync with the CI
 REM      workflow guard (.github/workflows/build-windows.yml).
-REM   5. Portable ZIP  -> dist\StudyFlow-Portable-v<VERSION>.zip
-REM   6. Inno Setup    -> dist\StudyFlow-Setup-v<VERSION>.exe
-REM   7. Print SHA-256 hashes of both deliverables and write
+REM   5. Smoke test (headless, --server mode): run the built
+REM      dist\StudyFlow\StudyFlow.exe with a throwaway data dir
+REM      (desktop\smoke_test.py) — /api/health + /api/version +
+REM      clean stop + port freed. FAILS the build before packaging.
+REM      Needs no GUI/WebView2. The full launcher+window path is
+REM      tested by hand (runbook stage 3), not here.
+REM   6. Portable ZIP (+ PORTABLE-README.txt upgrade notes, DSK-12)
+REM      -> dist\StudyFlow-Portable-v<VERSION>.zip
+REM   7. Inno Setup    -> dist\StudyFlow-Setup-v<VERSION>.exe
+REM   8. Print SHA-256 hashes of both deliverables and write
 REM      dist\BUILD-INFO.txt (version + resolved dependency versions).
 REM
 REM Prerequisites (see desktop\README.md and the Windows runbook):
@@ -63,20 +70,20 @@ if errorlevel 1 (
   echo Install Python 3.12 from python.org and tick Add Python to PATH.
   exit /b 1
 )
-echo [1/7] Installing build dependencies (PyInstaller, pywebview)...
-python -m pip install --quiet --upgrade "pyinstaller>=6.10" "pywebview>=5.1" "tzdata"
+echo [1/8] Installing build dependencies (PyInstaller, pywebview)...
+python -m pip install --quiet --upgrade "pyinstaller>=6.10,<7" "pywebview>=5.1,<6" "tzdata>=2024.1,<2027"
 if errorlevel 1 (
   echo [ERROR] pip install failed — check the network connection and retry.
   exit /b 1
 )
 
 REM --- 2. Spec-drift check (audit B7) -------------------------------------
-echo [2/7] Spec-drift check (desktop\studyflow.spec vs tree)...
+echo [2/8] Spec-drift check (desktop\studyflow.spec vs tree)...
 python desktop\check_drift.py
 if errorlevel 1 exit /b 1
 
 REM --- 3. PyInstaller ----------------------------------------------------
-echo [3/7] PyInstaller (one-directory, desktop\studyflow.spec)...
+echo [3/8] PyInstaller (one-directory, desktop\studyflow.spec)...
 if exist dist rmdir /s /q dist
 if exist build rmdir /s /q build
 python -m PyInstaller desktop\studyflow.spec --noconfirm --clean --distpath dist --workpath build
@@ -97,12 +104,36 @@ for %%F in ("dist\StudyFlow\_internal\server.py" "dist\StudyFlow\_internal\b2.py
 echo        PyInstaller output OK: dist\StudyFlow\StudyFlow.exe
 
 REM --- 4. User-data / secret guard (FAILS the build on any hit) ---------
-echo [4/7] Guard: no user data or secrets in the packaged output...
+echo [4/8] Guard: no user data or secrets in the packaged output...
 python -c "import os,sys; BAD={'state.json','testbook.json','testbook_tombstones.json','seq.json','gemini_key.txt','gemini_model.txt','b2_config.json','calendar_config.json','calendar_data.json','google_oauth.json','google_push_state.json','backup_meta.json','code-backup-meta.json','telegram_token.txt','update_config.json'}; hits=[]; [hits.append(os.path.join(r,f)) for r,_,fs in os.walk('dist') for f in fs if f.lower() in BAD or (f.lower().endswith('_config.json'))]; print('GUARD FAIL — forbidden files in dist:'); [print('  '+h) for h in hits]; sys.exit(1) if hits else print('GUARD OK — no user-data/secret files in dist.')"
 if errorlevel 1 exit /b 1
 
-REM --- 5. Portable ZIP ---------------------------------------------------
-echo [5/7] Portable ZIP...
+REM --- 5. Smoke test the built EXE (headless, --server mode) ----------
+REM P1 (5 Dec 2026, phase 2 — DSK-05): the file-existence checks in
+REM step 3 cannot catch a bundle that fails at runtime (empty
+REM collect_all, missing hidden import, broken spec). Run the real
+REM exe headless before packaging: if the port is busy (StudyFlow is
+REM running), the script fails with a clear message — close the app
+REM and re-run; it never kills another process.
+echo [5/8] Smoke test (headless, desktop\smoke_test.py)...
+python desktop\smoke_test.py --mode server --exe "dist\StudyFlow\StudyFlow.exe"
+if errorlevel 1 (
+  echo [ERROR] EXE smoke test failed — see the output above.
+  exit /b 1
+)
+
+REM --- 6. Portable ZIP ---------------------------------------------------
+echo [6/8] Portable ZIP...
+REM P2 (5 Dec 2026, phase 3, DSK-12): the portable ZIP had no
+REM upgrade protection at all - extracting over a running folder fails
+REM on locked files, and extracting over an old folder leaves stale
+REM files behind. The readme below ships INSIDE the zip (next to the
+REM exe) with the close-first / fresh-folder procedure.
+copy /y desktop\portable-readme.txt "dist\StudyFlow\PORTABLE-README.txt" >nul
+if errorlevel 1 (
+  echo [ERROR] Could not copy desktop\portable-readme.txt into dist\StudyFlow.
+  exit /b 1
+)
 set "ZIPNAME=StudyFlow-Portable-v%VERSION%.zip"
 if exist "dist\%ZIPNAME%" del "dist\%ZIPNAME%"
 powershell -NoProfile -Command "Compress-Archive -Path 'dist\StudyFlow' -DestinationPath 'dist\%ZIPNAME%'"
@@ -117,7 +148,7 @@ if not exist "dist\%ZIPNAME%" (
 echo        Portable ZIP OK: dist\%ZIPNAME%
 
 REM --- 6. Inno Setup ------------------------------------------------------
-echo [6/7] Inno Setup installer...
+echo [7/8] Inno Setup installer...
 set "ISCC=iscc.exe"
 where iscc.exe >nul 2>&1
 if errorlevel 1 (
@@ -137,10 +168,10 @@ if not exist "dist\StudyFlow-Setup-v%VERSION%.exe" (
 echo        Installer OK: dist\StudyFlow-Setup-v%VERSION%.exe
 
 REM --- 7. Hashes + build info ---------------------------------------------
-echo [7/7] SHA-256 and build info:
+echo [8/8] SHA-256 and build info:
 echo StudyFlow %VERSION% > dist\BUILD-INFO.txt
 echo Built %DATE% %TIME% >> dist\BUILD-INFO.txt
-python -m pip show pyinstaller pywebview >> dist\BUILD-INFO.txt 2>&1
+python -m pip show pyinstaller pywebview tzdata >> dist\BUILD-INFO.txt 2>&1
 powershell -NoProfile -Command "Get-FileHash 'dist\%ZIPNAME%' -Algorithm SHA256 | ForEach-Object { '  ZIP: ' + $_.Hash }; Get-FileHash 'dist\StudyFlow-Setup-v%VERSION%.exe' -Algorithm SHA256 | ForEach-Object { '  SETUP: ' + $_.Hash }"
 echo        Build info: dist\BUILD-INFO.txt (resolved dependency versions)
 echo(

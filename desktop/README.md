@@ -1,13 +1,21 @@
 # StudyFlow — Desktop (Windows EXE) packaging
 
-Packaging layer for StudyFlow **v1.11.94**. This directory (`desktop/`)
-contains **only packaging**: a launcher, a PyInstaller spec, a build
-script, an Inno Setup installer script, a proposed icon, and this
-README. **The application itself is not changed by anything here.**
-`server.py`, `srv/`, `public/`, `version.json`, `start.bat` and
-`tools/make_release.py` are untouched, and must stay that way — if a
-packaging need ever seems to require an app change, STOP and report it
-instead of editing app code.
+Packaging layer for StudyFlow **v1.11.95 + P0 desktop lifecycle (5 Dec
+2026)**. This directory (`desktop/`) contains **only packaging**: a
+launcher, a PyInstaller spec, a build script, an Inno Setup installer
+script, a proposed icon, and this README. **The application itself is
+not changed by anything here** — with ONE approved exception: the P0
+desktop-lifecycle fix (5 Dec 2026) needed a minimal, `sys.frozen`-
+gated change in the app itself (server.py, srv/update.py,
+public/app.js, public/i18n.js — see "Updates" below), because the
+frozen build cannot be made safe from the launcher side alone. That
+exception is documented file-by-file in the build log
+(`~/workspace/.scratch/studyflow-desktop-p0-build-log.md`) and the
+web build is byte-for-byte unaffected when not frozen. For anything
+else, the rule still holds: `server.py`, `srv/`, `public/`,
+`version.json`, `start.bat` and `tools/make_release.py` are untouched,
+and must stay that way — if a packaging need ever seems to require an
+app change, STOP and report it instead of editing app code.
 
 > **Windows-only build.** This VM is Linux. Nothing here can build or
 > test a Windows EXE on Linux, and no step below is marked passed
@@ -28,7 +36,7 @@ instead of editing app code.
 |---|---|
 | `launcher.py` | Starts the existing `server.py` as a child process, waits for `/api/health`, shows the app in a native pywebview window (WebView2). No app logic lives here. |
 | `studyflow.spec` | PyInstaller **one-directory** build: `dist\StudyFlow\StudyFlow.exe` + its files. No console window. |
-| `build.bat` | The whole pipeline in one script: PyInstaller → guard → portable ZIP → Inno Setup installer. Version read from `version.json`. |
+| `build.bat` | The whole pipeline in one script: PyInstaller → guard → smoke test (headless run of the built EXE) → portable ZIP → Inno Setup installer. Version read from `version.json`. |
 | `studyflow.iss` | Inno Setup 6 installer (install / upgrade / uninstall). Never touches `%APPDATA%\KonkurApp`. |
 | `icon.ico` | **Proposed** icon (see "Icon" below). |
 | `README.md` | This file. |
@@ -37,14 +45,44 @@ instead of editing app code.
 
 ```
 StudyFlow.exe  (windowed, no console)
+  ├─ single-instance mutex (second copy focuses the window, exits 2)
+  ├─ UI imports FIRST (import webview) — if the UI cannot be
+  │   imported, the launcher dies here with a clear message and NO
+  │   server child is ever spawned (P0, 5 Dec 2026)
+  ├─ boot-integrity pre-check (P1, 5 Dec 2026): the files without
+  │   which the server cannot start at all (server.py, public/*,
+  │   srv/*, version.json) are verified before any spawn — a
+  │   half-wiped tree fails here naming the missing files instead
+  │   of a generic "server did not answer"
+  ├─ port probe with health-check-attach: if 127.0.0.1:8765 is free,
+  │   spawn the server child; if a healthy StudyFlow backend already
+  │   answers there (/api/health + /api/version), ATTACH to it and
+  │   spawn nothing; if a stranger owns the port, error naming its
+  │   PID and exit — never kill, never attach to a stranger
   └─ re-execs itself as:  StudyFlow.exe --server
        └─ executes server.py as __main__ (runpy), exactly as
           `python server.py` does — same startup block, same
           127.0.0.1:8765 bind, same %APPDATA%\KonkurApp data dir.
+          The --server child watches the launcher PID and exits by
+          itself if the launcher is hard-killed (parent watchdog,
+          P1, 5 Dec 2026 — no more orphan server on port 8765).
   └─ polls http://127.0.0.1:8765/api/health (up to 30 s)
   └─ pywebview window (WebView2) at http://127.0.0.1:8765/
-  └─ on window close: terminate server child (5 s grace, then kill)
+  └─ on window close: terminate the OWNED server child (5 s grace,
+     then kill). An ATTACHED backend (started by someone else) is
+     never terminated on exit.
 ```
+
+Why the order matters (4 Dec 2026 failure): the old launcher spawned
+the server child FIRST and then died on `import webview` (the in-app
+updater had wiped the pywebview files), leaving an orphan server
+holding port 8765 — and the next launch then failed with "already
+running" even after a Windows restart. Two fixes, both in this P0:
+(1) the UI import check runs before any spawn, so a broken UI can no
+longer orphan a server; (2) a healthy backend on the port is attached
+to instead of reported as an error, so a leftover orphan is
+recoverable. Full diagnosis:
+`~/workspace/.scratch/studyflow-launch-failure-diagnosis.md`.
 
 Dev mode (`python desktop\launcher.py`, or `--dev`) runs the same
 flow with `[python, -u, server.py]` as the child and server logs on
@@ -132,8 +170,8 @@ prints SHA-256 hashes. Outputs (all under `dist\`):
 
 ```
 dist\StudyFlow\StudyFlow.exe        (one-directory bundle)
-dist\StudyFlow-Portable-v1.11.94.zip
-dist\StudyFlow-Setup-v1.11.94.exe
+dist\StudyFlow-Portable-v1.11.95.zip
+dist\StudyFlow-Setup-v1.11.95.exe
 ```
 
 Re-runnable: each run deletes the previous `dist\` and `build\`
@@ -162,6 +200,11 @@ Short version:
 
 1. **Portable first:** unzip `StudyFlow-Portable-v<V>.zip` to a scratch
    folder, run `StudyFlow.exe`. No install, no Python needed.
+   **Upgrading a portable copy:** close StudyFlow first, then extract
+   into a FRESH folder (a new folder per version) — never over the
+   folder a running copy lives in; Windows locks the exe/DLLs and the
+   old files would mix with the new ones. `PORTABLE-README.txt`
+   inside the ZIP says the same thing (P3, DSK-12).
 2. **Health:** `http://127.0.0.1:8765/api/health` answers
    `{"ok": true}`; the window shows the app.
 3. **Data safety test (mandatory):** copy `%APPDATA%\KonkurApp` to a
@@ -171,7 +214,7 @@ Short version:
    only because you used the app. **Never test against the real
    `%APPDATA%\KonkurApp` until the copy test passes.**
 4. **Installer:** run the Setup exe, then the upgrade path (install
-   v1.11.94 over the previous install), then uninstall — data dir
+   v1.11.95 over the previous install), then uninstall — data dir
    must be byte-identical afterwards (compare hashes).
 5. **Offline:** launch with Wi-Fi off — the app must open (only
    Google Calendar sync / Gemini / B2 need the network, as before).
@@ -223,33 +266,69 @@ bug in this packaging:**
    points at a **web zip** (`releases/studyflow-v*.zip`) whose
    contents and layout are the web build, not the frozen bundle.
 
-Consequences, enforced by documentation (the app code is untouched,
-so nothing here can disable the buttons):
+On 4 Dec 2026 this stopped being theoretical: the in-app updater was
+used in a frozen 1.11.94 build, wiped `_internal` (including the
+pywebview files), and left an orphan `--server` child holding port
+8765, so no launch worked afterwards — not even after a Windows
+restart. **Since the P0 desktop-lifecycle fix (5 Dec 2026) the
+updater is NEUTRALISED in frozen builds — enforced in code, not just
+in documentation:**
 
-* **Do NOT use the in-app "download and install" / auto-update
-  buttons in the desktop build.** The Backup tab will still show an
-  update notice (the startup manifest check only records a result);
-  treat it as a notice only.
+* **Server-side (the real enforcement):** when `sys.frozen` is set,
+  the update install/rollback/check endpoints
+  (`/api/update/upload`, `/api/update/url`, `/api/update/rollback`,
+  `/api/update/install-auto`, `/api/update/check`) answer 400 with
+  "به‌روزرسانی درون‌برنامه‌ای در نسخه‌ی دسکتاپ (EXE) پشتیبانی
+  نمی‌شود — برای به‌روزرسانی، نصب‌کننده‌ی جدید
+  (StudyFlow-Setup.exe) را اجرا کنید." (`server.py`,
+  `FROZEN_UPDATE_REFUSAL`). The 10 s startup manifest check is
+  skipped entirely in frozen builds (`srv/update.py`,
+  `update_startup_check` returns early).
+* **UI-side (the visible half):** `/api/version` (and
+  `/api/update/status`, `/api/update/auto`) carry an additive
+  `frozen` field. The Backup tab reads it and disables every update
+  control (install from file/URL, rollback, check, auto-install,
+  manifest save), hides the auto-install button, and shows the
+  installer-only notice on both status lines (`public/app.js`,
+  `updApplyFrozenMode()`; the notice text is the `updFrozenDesktop`
+  i18n key, fa+en).
+* **The web build is unaffected:** when `sys.frozen` is not set,
+  every guard is a single `if` that is False, the `frozen` fields
+  read `false`, and all update paths behave byte-for-byte as before
+  (verified by the in-repo suite, the verify1195 driver §P0 live
+  checks, and the harness §31).
+
+Consequences:
+
 * **Desktop updates happen ONLY via the installer:** download the new
   `StudyFlow-Setup-v<VERSION>.exe`, close StudyFlow, run it. Inno
   replaces the program files in place; `%APPDATA%\KonkurApp` is
   untouched, so progress/books/exams/tasks/backups survive.
 * The in-app **code-backup / rollback** (`/api/update/rollback`,
   `code-backups/` in the data dir) is likewise a web-build mechanism:
-  it restores a previous *web tree* over `BASE`. It must not be used
-  in the desktop build.
+  it restores a previous *web tree* over `BASE`. It is refused in the
+  desktop build and must not be used there.
+* The "do not click the in-app update button" warning from before
+  still applies to any OLD desktop build (1.11.94) that predates
+  this fix — those builds have no neutralisation. Upgrade them with
+  the installer.
 
-### Proposed safe desktop update mechanism (future work, needs an app change — NOT built here)
+### Proposed safe desktop update mechanism (future work — step 1 DONE in P0, steps 2–4 still design-only)
 
-A frozen-aware updater would need a small, explicit app change
-(currently out of scope — do not implement without a separate
-decision):
+A frozen-aware updater would need a small, explicit app change.
+Step 1 of that change is DONE since the P0 desktop-lifecycle fix
+(5 Dec 2026): the server detects frozen mode (`sys.frozen`) and
+refuses the `/api/update/*` install/rollback/check endpoints with a
+clear "use the installer" message, skips the startup manifest check,
+and the UI disables the update buttons. Steps 2–4 below are NOT
+built — they are design only, documented in
+`~/workspace/.scratch/studyflow-desktop-update-architecture.md`. Do
+not implement them without a separate decision:
 
-1. Server detects frozen mode (`getattr(sys, "frozen", False)` in the
-   launcher is not enough — the *server* must know) and disables the
-   `/api/update/*` install/rollback endpoints (or answers them with a
-   clear "use the installer" message), while keeping the *check*
-   endpoint as a notice.
+1. ~~Server detects frozen mode ... and disables the `/api/update/*`
+   install/rollback endpoints~~ — **DONE (P0)**. The *check*
+   endpoint is refused too (a notice would only advertise an install
+   the build must refuse); the read-only status endpoints stay.
 2. New desktop releases ship as **signed installer + portable ZIP**
    (the artifacts `build.bat` already produces), with a separate
    desktop manifest (e.g. `latest-desktop.json`) carrying the
@@ -356,11 +435,100 @@ Executed on this Linux VM, 4 Dec 2026 (stage 1 only):
   `~/workspace/.scratch/studyflow-exe-sha256-before.txt` are
   byte-identical (only `desktop/` + `.scratch` files were added).
 
+### P0 desktop lifecycle (5 Dec 2026, app version still 1.11.95)
+
+Full log: `~/workspace/.scratch/studyflow-desktop-p0-build-log.md`.
+
+* `python3 -m py_compile` on every changed Python file — passes.
+* `python3 desktop/check_drift.py` — OK.
+* In-repo suite `python3 tests/run_tests.py` — **761/761 OK** (two
+  server.py hash pins updated to the P0 build's hash, documented in
+  the build log; data-file hashes unchanged).
+* `verify1195.js` harness — **226/226** (217 baseline + 9 new §31
+  P0 checks: frozen gating static + live).
+* `verify1195_driver.py` — **93/93** (82 baseline + 11 new P0 live
+  checks, incl. toggling `sys.frozen` on the real server).
+* `smoke1195.py` — tree + zip OK (1.11.95, 318 boxes).
+* `dey-compare-1162.js` — plain + f6 byte-identical (44 boxes,
+  26 days). The 6 FAILs it prints are the known stale 1.11.61 pins,
+  obsolete since 1.11.95.
+* Headless launcher tests (`~/workspace/.scratch/test_launcher_p0.py`)
+  — **5/5**: (1) port free → child spawned + health answers;
+  (2) healthy StudyFlow backend → attach, no second server, backend
+  survives; (3) foreign server → clear error naming its PID, foreign
+  untouched; (4) webview import fails → exit 1, no orphan child,
+  port free; (5) shutdown (window close + SIGTERM) → owned child
+  terminated, port freed.
+* Drift vs the hash-verified 1.11.95 backup: only the 8 intended
+  files differ (`desktop/launcher.py`, `server.py`, `srv/update.py`,
+  `public/app.js`, `public/i18n.js`, `tests/test_server.py`,
+  `version.json`, `desktop/README.md`); all data-file hashes
+  byte-identical.
+* NOT TESTED on Linux (needs Windows): the real pywebview window,
+  WebView2 detection, the named-mutex single instance, netstat-based
+  PID lookup, the PyInstaller build, the Inno installer, and any
+  runtime behaviour of the frozen EXE itself. Stages 2–3 are still
+  UNVERIFIED until the runbook is executed on Windows.
+
+### P1 phase 2 (5 Dec 2026, app version still 1.11.95)
+
+Full log: `~/workspace/.scratch/studyflow-phase2-build-log.md`.
+
+* Regression gate re-run, all green: in-repo suite **761/761**,
+  `verify1195.js` **226/226**, `verify1195_driver.py` **93/93**,
+  `smoke1195.py` tree + zip OK, `dey-compare-1162.js` plain + f6
+  byte-identical (6 known stale 1.11.61 pins), headless launcher
+  tests `test_launcher_p0.py` **5/5**.
+* DSK-01 (parent watchdog): new `test_launcher_p2.py` **5/5** —
+  (W1) `--server` with a dead parent PID exits by itself, port
+  freed, watchdog message in the server log; (W2) `--server` with a
+  live parent stays up + healthy for 11 s; (W3) frozen-mode launcher
+  killed with SIGKILL → the child exits by itself (the DSK-01 repro,
+  now fixed); (W4) frozen-mode normal close → exit 0, child gone;
+  (B1) boot check with a tree missing server.py → exit 1 naming the
+  file, no child spawned. Linux only: the frozen mode is simulated
+  by a fake-exe shim (sys.frozen + sys._MEIPASS + sys.executable);
+  the Windows Job Object alternative was NOT built (not testable on
+  Linux — see the phase-2 build log).
+* DSK-05 (EXE smoke test): new `desktop/smoke_test.py` + a CI step
+  (workflow) + `build.bat` step 5 — runs the built exe `--server`
+  headless, polls `/api/health`, checks `/api/version`, stops the
+  process, checks the port is freed; a failure fails the build
+  before any upload/release. Tested on Linux against a shim exe
+  (`--mode server` PASS, `--mode full` PASS incl. `frozen=True`,
+  missing-exe and busy-port paths FAIL cleanly). The Windows CI run
+  and the `--mode full` run on a real Windows machine are still
+  NOT TESTED. The installer is not smoked in CI (future work).
+* DSK-04 (close mid-update): CLOSED with evidence — in a frozen
+  build no install can ever be in progress (all five mutating update
+  endpoints refuse 400, the only install-thread spawn site sits
+  behind the frozen guard, the startup manifest check returns
+  immediately when frozen); probe `probe_dsk04.py` **12/12**.
+  In the web build closing a tab never kills the server, so the
+  scenario does not exist there either.
+* DSK-03 (non-atomic install): NOT fixed — needs a user decision
+  (staging/swap + boot recovery). Only the harmless mitigation
+  shipped: the launcher's boot-integrity pre-check (B1 above).
+  Problem statement + architecture proposal are in the phase-2
+  build log.
+* Drift vs the hash-verified 1.11.95 backup after phase 2: the 8
+  P0 files plus `desktop/smoke_test.py` (new),
+  `.github/workflows/build-windows.yml`, `desktop/build.bat`
+  (smoke step); all data-file hashes byte-identical.
+  `version.json` keeps version 1.11.95 — only its notes gained one
+  P1 sentence.
+
 ## Known limitations (honest list)
 
-1. **In-app auto-update incompatible** — see "Updates" above. This
-   is the biggest one; the in-app buttons remain visible in the
-   desktop build and must not be used there.
+1. **In-app auto-update incompatible — now NEUTRALISED in frozen
+   builds (P0, 5 Dec 2026), not just documented.** The server
+   refuses the install/rollback/check endpoints when frozen, the
+   startup manifest check is skipped, and the Backup-tab update
+   buttons are disabled with an installer-only notice. The old
+   1.11.94 desktop build predates this fix and still shows working
+   update buttons — upgrade it with the installer, never with the
+   in-app updater. A frozen-aware updater (latest-desktop.json) is
+   design-only; see "Updates" above and the architecture doc.
 2. **External-link interception is JS-based** (see `launcher.py`).
    `window.open()` and `target="_blank"` clicks are routed to the
    default browser; a direct `window.location.href = <external>` in
@@ -373,5 +541,31 @@ Executed on this Linux VM, 4 Dec 2026 (stage 1 only):
 4. **Unsigned binaries** — expect a SmartScreen prompt on first run
    (see "Code signing").
 5. **One-file mode deliberately not used** — see the `.spec` header.
-6. **No Windows testing has been done yet** — stages 2–3 are
+6. **A hard kill of the launcher no longer orphans the server
+   child (P1, 5 Dec 2026 — parent watchdog).** Closing the window,
+   X, Taskbar/Exit, a UI-start error and a launcher exception all
+   terminate the owned child (atexit + finally + SIGTERM handler).
+   Task Manager "End task", a launcher crash, or power loss still
+   cannot run any cleanup in the launcher — but the --server child
+   now watches the launcher PID (`STUDYFLOW_LAUNCHER_PID`) and exits
+   by itself within ~5 s, freeing port 8765. Residual: the
+   milliseconds before the watchdog arms, and PID reuse (if the dead
+   launcher's PID is recycled before the next check, the child stays
+   — the next launch still recovers via health-check-attach). A
+   Windows Job Object (`KILL_ON_JOB_CLOSE`) would cover the same
+   case from the launcher side; it was deliberately NOT built — it
+   is not testable on Linux (see the phase-2 build log, DSK-01).
+7. **Attach can show an older backend's app.** If the healthy
+   backend on port 8765 is an older version than the launcher (e.g.
+   a leftover web-mode server), the window shows that backend's app
+   version. The launcher logs the attached version + process to
+   stderr; restart the other server to match.
+8. **Health-check-attach identity is the /api/health +
+   /api/version pair.** A foreign service that faked both endpoints
+   would be misidentified as StudyFlow; the owning process's
+   command line is shown in the log/message as corroboration, but
+   the attach decision itself trusts the two endpoints. On a
+   localhost-only port this is the practical trade-off (a stricter
+   token handshake would need an app change).
+9. **No Windows testing has been done yet** — stages 2–3 are
    UNVERIFIED until the runbook is executed on the laptop.

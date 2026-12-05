@@ -76,6 +76,15 @@ DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
+; P3 (5 Dec 2026, phase 3, DSK-26): WebView2 does not exist below
+; Windows 10, so installing there only ends in a confusing first
+; launch. Refuse older Windows here with a clear message instead.
+; (ARM64 needs no change: ArchitecturesAllowed=x64compatible already
+; matches Arm64 Windows 11 via x64 emulation - the audit's claim
+; that it "throws out ARM64 completely" is wrong, see the Inno
+; Setup 6.3 "Architecture Identifiers" help topic. A native ARM64
+; build would still be a separate decision.)
+MinVersion=10.0
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 ; All paths below are anchored to {#SourcePath} (the desktop\ folder
@@ -132,26 +141,53 @@ const
   { EdgeUpdate registration for the WebView2 Evergreen runtime. }
   WebView2ClientKey =
     'SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}';
-  WebView2ClientKeyWow64 =
-    'SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}';
 
 function IsWebView2Installed(): Boolean;
 var
   Version: string;
 begin
   Result := False;
-  { Per-machine or per-user registration, either node. The runtime
-    counts as installed only when "pv" (product version) is a
-    version greater than 0.0.0.0 (per Microsoft's docs); a bare
-    0.0.0.0 registration does not count. }
+  { Per-machine or per-user registration, 64-bit node only.
+    P3 (5 Dec 2026, phase 3, DSK-19): the old code also accepted the
+    WOW6432Node (32-bit) node - a 32-bit-only runtime made the check
+    say "installed", but the 64-bit loader of the app cannot use a
+    32-bit runtime, so the install passed and the first launch died
+    with M6. The installer runs in 64-bit mode, so both registry
+    reads below already use the 64-bit view; no Wow64 node is read.
+    The runtime counts as installed only when "pv" (product version)
+    is greater than 0.0.0.0 (per Microsoft's docs); a bare 0.0.0.0
+    registration does not count. }
   if RegQueryStringValue(HKLM, WebView2ClientKey, 'pv', Version) then
-    Result := (Version <> '') and (Version <> '0.0.0.0');
-  if (not Result) and
-     RegQueryStringValue(HKLM, WebView2ClientKeyWow64, 'pv', Version) then
     Result := (Version <> '') and (Version <> '0.0.0.0');
   if (not Result) and
      RegQueryStringValue(HKCU, WebView2ClientKey, 'pv', Version) then
     Result := (Version <> '') and (Version <> '0.0.0.0');
+end;
+
+function IsStudyFlowServerRunning(): Boolean;
+var
+  Req: Variant;
+begin
+  { P2 (5 Dec 2026, phase 3, DSK-11): the installer used to be blind
+    to a running web-mode server (python.exe from the chat zip) or a
+    portable exe from another folder - Restart Manager only tracks
+    processes holding files under {app}, so the upgrade succeeded
+    and the next launch hit M2 ("port already in use"). Probe the
+    port first: if anything answers /api/health on 127.0.0.1:8765,
+    warn and let the user close it before upgrading. Best effort -
+    any failure (no WinHttp, no listener, non-HTTP service) means
+    "proceed": the launcher's own port probe is the backstop, and a
+    stalled installer here would be worse than a missed warning. }
+  Result := False;
+  try
+    Req := CreateOleObject('WinHttp.WinHttpRequest.5.1');
+    Req.SetTimeouts(2000, 2000, 2000, 2000);
+    Req.Open('GET', 'http://127.0.0.1:8765/api/health', False);
+    Req.Send;
+    Result := (Req.Status = 200);
+  except
+    Result := False;
+  end;
 end;
 
 function InitializeSetup(): Boolean;
@@ -161,6 +197,26 @@ var
   NL: string;
 begin
   Result := True;
+  NL := Chr(13) + Chr(10);
+  { DSK-11: a running copy (web server or portable exe) holds port
+    8765 and the upgrade would strand it. Warn first; Yes stops
+    setup so the user can close the other copy, No installs anyway
+    (the launcher will report the port conflict at first launch). }
+  if IsStudyFlowServerRunning() then
+  begin
+    Answer := MsgBox(
+      'A StudyFlow server is already running on this computer (port 8765).' + NL + NL +
+      'It may be the web version (start.bat) or a portable copy running from another folder. ' +
+      'If you upgrade now, the running copy keeps the port and the new version cannot start until it is closed.' + NL + NL +
+      'Click Yes to stop setup now so you can close the running copy first, then run this installer again.' + NL +
+      'Click No to install anyway (you will have to close the running copy before launching the new version).',
+      mbConfirmation, MB_YESNO);
+    if Answer = IDYES then
+    begin
+      Result := False;
+      Exit;
+    end;
+  end;
   if IsWebView2Installed() then
     Exit;
   { Missing runtime: no silent failure, no blank window later.
