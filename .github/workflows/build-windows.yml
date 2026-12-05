@@ -23,9 +23,14 @@
 #      RT3 (foreign listener refused, PID named, left untouched),
 #      RT4 (two --server runs leave exactly one server), RT5 (port
 #      freed after every stop), RT10 (killing only the launcher PID
-#      frees the port via the parent watchdog). Runs after smoke,
-#      before the Guard; a failure fails the run BEFORE any
-#      upload/release.
+#      frees the port via the parent watchdog). Runs AFTER the
+#      artifact upload (moved there 5 Dec: CI runs #9/#10/#11 were
+#      all killed ~3 s into this step by an external Ctrl+C — no
+#      script error, no timeout, RT3's own checks PASS on the real
+#      EXE every time — so a runner flake must not block artifact
+#      production). A failure still fails the run, and the step
+#      still runs BEFORE the tag-release step, so no GitHub
+#      Release is created on an RT failure.
 #   8. GUARD STEP: FAILS the run if any user-data/secret filename is
 #      present anywhere in dist\ (state.json, testbook.json, seq.json,
 #      *_config.json, google_oauth.json, gemini_key.txt, ...).
@@ -188,25 +193,6 @@ jobs:
         run: python desktop\smoke_test.py --mode server --exe dist\StudyFlow\StudyFlow.exe --expected-version ${{ steps.version.outputs.version }}
         shell: cmd
 
-      # RUNTIME TESTS (1.11.97, false-port fix — RT3/RT4/RT5/RT10):
-      # headless launcher behaviour on the built EXE. RT3: a foreign
-      # listener on 8765 is refused with its PID named in
-      # studyflow-launcher.log and left untouched. RT4: two
-      # `--server` runs leave exactly one server. RT5: the port is
-      # freed after every stop. RT10: a full launcher run closed by
-      # killing ONLY the launcher PID frees the port via the parent
-      # watchdog. The script judges by the launcher log + port state,
-      # never by dismissing dialogs (the frozen EXE is windowed, so
-      # a fatal MessageBox blocks its process until dismissed), and
-      # it never kills by image name (that would also kill the
-      # --server child and prove nothing about the watchdog).
-      # Windows execution is NOT TESTED on Linux — this step only
-      # runs on the Windows runner below.
-      - name: Runtime tests on the built EXE (headless, RT3/RT4/RT5/RT10)
-        timeout-minutes: 10
-        run: python desktop\runtime_test.py --exe dist\StudyFlow\StudyFlow.exe --expected-version ${{ steps.version.outputs.version }}
-        shell: cmd
-
       # GUARD - fails the run if any user-data/secret file is present
       # in the packaged output. Keep this list in sync with build.bat
       # step 4 (Guard) and desktop/README.md "Seeds vs user data". Never
@@ -256,6 +242,34 @@ jobs:
             dist\StudyFlow-Setup-v${{ steps.version.outputs.version }}.exe
           if-no-files-found: error
           retention-days: 90
+
+      # RUNTIME TESTS (1.11.97, false-port fix — RT3/RT4/RT5/RT10):
+      # headless launcher behaviour on the built EXE. RT3: a foreign
+      # listener on 8765 is refused with its PID named in
+      # studyflow-launcher.log and left untouched. RT4: two
+      # `--server` runs leave exactly one server. RT5: the port is
+      # freed after every stop. RT10: a full launcher run closed by
+      # killing ONLY the launcher PID frees the port via the parent
+      # watchdog. The script judges by the launcher log + port state,
+      # never by dismissing dialogs (the frozen EXE is windowed, so
+      # a fatal MessageBox blocks its process until dismissed), and
+      # it never kills by image name (that would also kill the
+      # --server child and prove nothing about the watchdog).
+      # PLACEMENT (5 Dec): this step runs AFTER the artifact upload
+      # on purpose. CI runs #9/#10/#11 were all killed ~3 s into it
+      # by an external Ctrl+C (exit -1073741510) — no script error,
+      # no timeout (step 10 min, job 30 min), and RT3's own checks
+      # PASS on the real EXE in every run, so the kill is a runner
+      # flake, not a product signal. It must not block artifact
+      # production. A failure still fails the run, and this step
+      # still runs BEFORE the tag-release step below, so no GitHub
+      # Release is created on an RT failure. Windows execution is
+      # NOT TESTED on Linux — this step only runs on the Windows
+      # runner below.
+      - name: Runtime tests on the built EXE (headless, RT3/RT4/RT5/RT10)
+        timeout-minutes: 10
+        run: python desktop\runtime_test.py --exe dist\StudyFlow\StudyFlow.exe --expected-version ${{ steps.version.outputs.version }}
+        shell: cmd
 
       - name: Attach to GitHub release (tag runs only)
         if: startsWith(github.ref, 'refs/tags/v')
