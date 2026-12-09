@@ -3147,7 +3147,7 @@ class TestProductBatch7(unittest.TestCase):
 
     def test_p3_10_router_tables(self):
         self.assertEqual(len(server.GET_ROUTES), 44)   # 22 routes x2 (v1.11.64: +/api/telegram-status)
-        self.assertEqual(len(server.POST_ROUTES), 74)  # 37 routes x2 (phase 3, 5 Dec 2026: +/api/shutdown, APP-06)
+        self.assertEqual(len(server.POST_ROUTES), 78)  # 39 routes x2 (1.11.100, 9 Dec 2026: +/api/calendar/cleanup-preview + /api/calendar/cleanup-delete)
         self.assertIs(server.GET_ROUTES["/api/state"],
                       server.Handler._get_api_state)
         self.assertIs(server.POST_ROUTES["/api/calendar/push"],
@@ -3513,11 +3513,13 @@ class TestUIAuditBatch1(unittest.TestCase):
         # aria-modal + labelled heading. The palette's close is Esc /
         # backdrop, so closeBtn stays 9.
         # v1.11.82 (UI-audit batch 3, L26): 9 → 10 — the confirm modal.
-        self.assertEqual(html.count('role="dialog"'), 10)
-        self.assertEqual(html.count('aria-modal="true"'), 10)
+        # v1.11.100 (9 Dec 2026): 10 → 11 — the calendar-cleanup modal.
+        self.assertEqual(html.count('role="dialog"'), 11)
+        self.assertEqual(html.count('aria-modal="true"'), 11)
         # v1.11.82 (UI-audit batch 3, L26): 8 → 9 — the confirm
         # modal adds its own ✕ button.
-        self.assertEqual(html.count('data-i18n-aria="closeBtn"'), 9)
+        # v1.11.100 (9 Dec 2026): 9 → 10 — the cleanup modal's ✕.
+        self.assertEqual(html.count('data-i18n-aria="closeBtn"'), 10)
         # 90vh cap + internal scroll + sticky footer (item 1).
         self.assertIn("max-height: 90vh", css)
         self.assertIn(".modal-body", css)
@@ -3642,7 +3644,8 @@ class TestUIAuditBatch1(unittest.TestCase):
         # in both languages via applyStaticI18n.
         # v1.11.82 (UI-audit batch 3, L26): 8 → 9 — the confirm
         # modal adds its own ✕ button.
-        self.assertEqual(html.count('data-i18n-aria="closeBtn"'), 9)
+        # v1.11.100 (9 Dec 2026): 9 → 10 — the cleanup modal's ✕.
+        self.assertEqual(html.count('data-i18n-aria="closeBtn"'), 10)
         self.assertNotIn('aria-label="بستن"', html)
         self.assertNotIn('title="بستن"', html)
 
@@ -17006,7 +17009,7 @@ class TestDashboardRedesign_1194(unittest.TestCase):
             "data.json": "fe48ce53f7afabd4fb6c932aae8c6f0bdbd8219ccf5392e8f76edcfa058e683a",
             "public/testbook-seed.json": "bcf9a26e82a9900ce8e729f2f9f7dc87eada5996fcb67fe36ba9732d1c2f92c8",
             "public/testbook.json": "bcf9a26e82a9900ce8e729f2f9f7dc87eada5996fcb67fe36ba9732d1c2f92c8",
-            "server.py": "bc6950300eca003a9b69017326971a577b8475a8ba5e6642cc19e104b1371dfb",  # 1.11.98 (5 Dec 2026, RT4): pre-bind single-instance guard in __main__ (probe /api/health, exit 1 if a server is already running); data files unchanged
+            "server.py": "cf745c953e086e9aa11106ccd7dcaf92dc2657d35fc2a193140799682898a172",  # 1.11.101 (9 Dec 2026): web port 8766 — resolve_port() import + __main__ rebind + guard/startup prints use PORT; data files unchanged
         }
         for rel, h in expect.items():
             got = hashlib.sha256(open(os.path.join(TREE, rel), "rb").read()).hexdigest()
@@ -17177,7 +17180,7 @@ class TestRollout1194(unittest.TestCase):
             "public/testbook-seed.json": "bcf9a26e82a9900ce8e729f2f9f7dc87eada5996fcb67fe36ba9732d1c2f92c8",
             "public/testbook.json": "bcf9a26e82a9900ce8e729f2f9f7dc87eada5996fcb67fe36ba9732d1c2f92c8",
             "exams.json": "4c9161071ef4b8cd30839782c18249abda9a5ade39c5ccb4e206b231eb54fb46",
-            "server.py": "bc6950300eca003a9b69017326971a577b8475a8ba5e6642cc19e104b1371dfb",  # 1.11.98 (5 Dec 2026, RT4): pre-bind single-instance guard in __main__ (probe /api/health, exit 1 if a server is already running); data files unchanged
+            "server.py": "cf745c953e086e9aa11106ccd7dcaf92dc2657d35fc2a193140799682898a172",  # 1.11.101 (9 Dec 2026): web port 8766 — resolve_port() import + __main__ rebind + guard/startup prints use PORT; data files unchanged
         }
         for rel, h in expect.items():
             got = hashlib.sha256(open(os.path.join(TREE, rel), "rb").read()).hexdigest()
@@ -17729,3 +17732,570 @@ class TestSingleInstanceGuard_1198(unittest.TestCase):
                     first.wait(timeout=10)
         self.assertTrue(self._wait_port_free(10),
                         "port 8765 still busy after the first server stopped")
+
+
+class TestCalendarCleanup_11100(unittest.TestCase):
+    """v1.11.100 — calendar cleanup (Today tab): preview classification
+    (linked/Maz/sleep/extra), delete re-validation, OAuth-missing
+    error path. A FAKE Google API answers both seams
+    (google_sync.google_api for the list, server.google_api for the
+    delete — the provider is built with get_provider(api=google_api));
+    real Google is never hit.
+    """
+
+    NEW_KEYS = ("calCleanupBtn", "calCleanupTitle", "calCleanupLoading",
+                "calCleanupEmpty", "calCleanupCount", "calCleanupKept",
+                "calCleanupNote", "calCleanupConfirm", "calCleanupDone",
+                "calCleanupFailed", "calCleanupError")
+
+    def _reset(self):
+        for name in ("calendar_data.json", "google_push_state.json",
+                     "google_oauth.json", "backup_meta.json"):
+            p = os.path.join(server.DATA_DIR, name)
+            if os.path.exists(p):
+                os.unlink(p)
+        if os.path.isdir(server.BACKUP_DIR):
+            for f in os.listdir(server.BACKUP_DIR):
+                os.unlink(os.path.join(server.BACKUP_DIR, f))
+        for f in os.listdir(server.DATA_DIR):
+            if ".corrupt-" in f:
+                os.unlink(os.path.join(server.DATA_DIR, f))
+        server.save_state(dict(common.DEFAULT_STATE))
+
+    def setUp(self):
+        self._reset()
+
+    def tearDown(self):
+        self._reset()
+        self._unpatch_fake()
+
+    def _state(self, **over):
+        st = dict(common.DEFAULT_STATE)
+        st.update(over)
+        return st
+
+    def _fixture(self):
+        prog = {"boxes": [
+            {"id": "b900", "title": "حسابان: جلسه", "date": "2026-11-24",
+             "start": "12:30", "end": "14:00", "subject": "حسابان"},
+            {"id": "b901", "title": "فیزیک: جلسه", "date": "2026-11-24",
+             "start": "15:00", "end": "16:30", "subject": "فیزیک"},
+        ], "uid_map": {"ev900@google.com": "b900"},
+            "tombstone_uids": [], "tombstone_box_ids": [], "meta": {}}
+        server.save_programme(prog)
+        server.save_state(self._state())
+        server.save_push_state({
+            "event_map": {"b900": "ev900"},
+            "ical_map": {"ev900@google.com": "ev900"},
+            "created_event_ids": [], "last_pushed": {},
+            "app_edited_at": {}, "pending": [], "done_synced": {}})
+        server.atomic_write_json(
+            server.GOOGLE_OAUTH_FILE,
+            {"access_token": "x", "refresh_token": "y"})
+        return prog
+
+    def _live(self):
+        # One event per bucket. ev901 has NO stored link — only the
+        # exact (date, start, title) triple of b901. evtest carries a
+        # bare «آزمون» (no «ماز»/«زودبیست»): the trap — it is EXTRA.
+        return {
+            "ev900@google.com": {"id": "ev900", "title": "حسابان: جلسه",
+                                 "date": "2026-11-24", "start": "12:30",
+                                 "end": "14:00", "done": None},
+            "u-triple": {"id": "ev901", "title": "فیزیک: جلسه",
+                         "date": "2026-11-24", "start": "15:00",
+                         "end": "16:30", "done": None},
+            "u-maz": {"id": "evmaz", "title": "آزمون ماز مرحله ۵ (۱۳ آذر)",
+                      "date": "2026-12-04", "start": "08:00",
+                      "end": "11:45", "done": None},
+            "u-zb": {"id": "evzb",
+                     "title": "آزمون تشریحی زودبیست — شیمی فصل ۱ (ص ۱ تا ۳۰)",
+                     "date": "2026-12-10", "start": "09:00",
+                     "end": "10:30", "done": None},
+            "u-sleep": {"id": "evsleep", "title": "گوشی رو بذار کنار",
+                        "date": "2026-11-24", "start": "00:30",
+                        "end": "00:31", "done": None},
+            "u-extra": {"id": "evestra", "title": "جلسه اضافی",
+                        "date": "2026-11-25", "start": "10:00",
+                        "end": "11:00", "done": None},
+            "u-test": {"id": "evtest", "title": "آزمون آزمایشی ریاضی",
+                       "date": "2026-11-25", "start": "12:00",
+                       "end": "13:00", "done": None},
+        }
+
+    def _patch_fake(self, fake):
+        self._real_gs = google_sync.google_api
+        self._real_srv = server.google_api
+        google_sync.google_api = fake
+        server.google_api = fake
+
+    def _unpatch_fake(self):
+        if getattr(self, "_real_gs", None) is not None:
+            google_sync.google_api = self._real_gs
+            server.google_api = self._real_srv
+            self._real_gs = None
+            self._real_srv = None
+
+    def _make_fake(self, live, fail_delete_ids=()):
+        """Stateful fake: GET lists the window (minus deleted ids),
+        DELETE removes (or raises for fail_delete_ids)."""
+        calls = []
+        deleted = set()
+
+        def _fake(method, path, body=None):
+            calls.append((method, path))
+            if method == "GET" and path.startswith(
+                    "/calendars/primary/events"):
+                items = [{"iCalUID": uid, "id": ev["id"],
+                          "summary": ev["title"], "status": "confirmed",
+                          "start": {"dateTime": "{}T{}:00+03:30".format(
+                              ev["date"], ev["start"])},
+                          "end": {"dateTime": "{}T{}:00+03:30".format(
+                              ev["date"], ev["end"])}}
+                         for uid, ev in live.items()
+                         if ev["id"] not in deleted]
+                return {"items": items}
+            if method == "DELETE":
+                eid = path.rsplit("/", 1)[-1]
+                if eid in fail_delete_ids:
+                    raise ValueError("boom")
+                deleted.add(eid)
+                return {}
+            raise AssertionError("unexpected google call %s %s"
+                                 % (method, path))
+        _fake.calls = calls
+        _fake.deleted = deleted
+        return _fake
+
+    def _handler(self, body):
+        h = server.Handler.__new__(server.Handler)
+        h._read_json = lambda: body
+        sent = []
+        h._send_json = lambda status, obj: sent.append((status, obj))
+        return h, sent
+
+    # ---- classification (pure) ----
+
+    def test_classify_buckets(self):
+        self._fixture()
+        cls = server.classify_cleanup_events(
+            self._live(), server.load_programme(), server.load_state(),
+            server.load_push_state())
+        self.assertEqual([e["id"] for e in cls["linked"]],
+                         ["ev900", "ev901"])
+        self.assertEqual({e["reason"] for e in cls["linked"]},
+                         {"linked", "triple"})
+        self.assertEqual([e["id"] for e in cls["maz"]],
+                         ["evmaz", "evzb"])
+        self.assertEqual([e["id"] for e in cls["sleep"]], ["evsleep"])
+        # The bare-«آزمون» event is EXTRA: «آزمون» alone is no Maz marker.
+        self.assertEqual([e["id"] for e in cls["extra"]],
+                         ["evestra", "evtest"])
+
+    def test_classify_edited_title_triple_keeps(self):
+        self._fixture()
+        server.save_state(self._state(
+            edits={"b901": {"title": "فیزیک: جلسه — ویرایش‌شده"}}))
+        live = {"u-new": {"id": "evnew",
+                          "title": "فیزیک: جلسه — ویرایش‌شده",
+                          "date": "2026-11-24", "start": "15:00",
+                          "end": "16:30", "done": None}}
+        cls = server.classify_cleanup_events(
+            live, server.load_programme(), server.load_state(),
+            server.load_push_state())
+        self.assertEqual([e["id"] for e in cls["linked"]], ["evnew"])
+        self.assertEqual(cls["extra"], [])
+
+    def test_cleanup_window_seed_range(self):
+        # No stored programme: _programme_range falls back to the
+        # shipped seed (2026-10-24..2026-12-18).
+        first, last, tmin, tmax = server._cleanup_window()
+        self.assertEqual(first.isoformat(), "2026-10-24")
+        self.assertEqual(last.isoformat(), "2026-12-18")
+        self.assertEqual(tmin, "2026-10-24T00:00:00+03:30")
+        self.assertEqual(tmax, "2026-12-19T00:00:00+03:30")
+
+    # ---- preview endpoint ----
+
+    def test_preview_lists_extras_only(self):
+        self._fixture()
+        fake = self._make_fake(self._live())
+        self._patch_fake(fake)
+        status, payload = server.calendar_cleanup_preview()
+        self.assertEqual(status, 200)
+        self.assertTrue(payload["ok"])
+        self.assertEqual(payload["counts"],
+                         {"total": 7, "linked": 2, "maz": 2,
+                          "sleep": 1, "extra": 2})
+        self.assertEqual([e["id"] for e in payload["extras"]],
+                         ["evestra", "evtest"])
+        self.assertEqual(payload["extras"][0]["date"], "2026-11-25")
+        self.assertEqual(payload["extras"][0]["start"], "10:00")
+        self.assertEqual(payload["window"]["start"], "2026-11-24")
+        self.assertEqual(payload["window"]["end"], "2026-11-24")
+        # Preview lists only: one GET, no DELETE.
+        self.assertEqual(len(fake.calls), 1)
+        self.assertTrue(fake.calls[0][0] == "GET"
+                        and fake.calls[0][1].startswith(
+                            "/calendars/primary/events"))
+
+    def test_preview_oauth_missing_lists_nothing(self):
+        self._fixture()
+        os.unlink(server.GOOGLE_OAUTH_FILE)
+        fake = self._make_fake(self._live())
+        self._patch_fake(fake)
+        status, payload = server.calendar_cleanup_preview()
+        self.assertEqual(status, 502)
+        self.assertFalse(payload["ok"])
+        self.assertNotIn("extras", payload)
+        self.assertEqual(fake.calls, [])
+
+    def test_preview_list_failure_lists_nothing(self):
+        self._fixture()
+
+        def _boom(method, path, body=None):
+            raise ValueError("boom")
+        self._patch_fake(_boom)
+        status, payload = server.calendar_cleanup_preview()
+        self.assertEqual(status, 502)
+        self.assertFalse(payload["ok"])
+        self.assertNotIn("extras", payload)
+
+    def test_handler_preview_end_to_end(self):
+        self._fixture()
+        self._patch_fake(self._make_fake(self._live()))
+        h, sent = self._handler({})
+        h._post_api_calendar_cleanup_preview()
+        self.assertEqual(len(sent), 1)
+        status, payload = sent[0]
+        self.assertEqual(status, 200)
+        self.assertEqual([e["id"] for e in payload["extras"]],
+                         ["evestra", "evtest"])
+
+    # ---- delete endpoint ----
+
+    def test_delete_removes_only_confirmed_extras(self):
+        self._fixture()
+        fake = self._make_fake(self._live())
+        self._patch_fake(fake)
+        status, payload = server.calendar_cleanup_delete(
+            ["evestra", "evtest"])
+        self.assertEqual(status, 200)
+        self.assertTrue(payload["ok"])
+        self.assertEqual(payload["deleted_count"], 2)
+        self.assertEqual(payload["failed_count"], 0)
+        self.assertEqual([d["id"] for d in payload["deleted"]],
+                         ["evestra", "evtest"])
+        self.assertEqual(payload["remaining_extra"], 0)
+        self.assertEqual(
+            [c for c in fake.calls if c[0] == "DELETE"],
+            [("DELETE", "/calendars/primary/events/evestra"),
+             ("DELETE", "/calendars/primary/events/evtest")])
+        # The linked/Maz/sleep events were never DELETE targets.
+        for eid in ("ev900", "ev901", "evmaz", "evzb", "evsleep"):
+            self.assertNotIn(eid, fake.deleted)
+
+    def test_delete_revalidates_became_linked(self):
+        self._fixture()
+        fake = self._make_fake(self._live())
+        self._patch_fake(fake)
+        status, payload = server.calendar_cleanup_preview()
+        self.assertEqual([e["id"] for e in payload["extras"]],
+                         ["evestra", "evtest"])
+        # Between preview and confirm the extra became linked.
+        ps = server.load_push_state()
+        ps["event_map"]["b901"] = "evestra"
+        server.save_push_state(ps)
+        status, payload = server.calendar_cleanup_delete(
+            ["evestra", "evtest"])
+        self.assertEqual(status, 200)
+        self.assertEqual([d["id"] for d in payload["deleted"]], ["evtest"])
+        self.assertEqual(len(payload["failed"]), 1)
+        self.assertEqual(payload["failed"][0]["id"], "evestra")
+        self.assertIn("دیگر اضافه نیست", payload["failed"][0]["error"])
+        self.assertNotIn("evestra", fake.deleted)
+
+    def test_delete_unknown_and_empty(self):
+        self._fixture()
+        self._patch_fake(self._make_fake(self._live()))
+        status, payload = server.calendar_cleanup_delete(["nope"])
+        self.assertEqual(status, 200)
+        self.assertEqual(payload["deleted_count"], 0)
+        self.assertEqual(len(payload["failed"]), 1)
+        self.assertEqual(payload["failed"][0]["id"], "nope")
+        status, payload = server.calendar_cleanup_delete([])
+        self.assertEqual(status, 400)
+        self.assertFalse(payload["ok"])
+
+    def test_delete_failure_listed_not_swallowed(self):
+        self._fixture()
+        fake = self._make_fake(self._live(), fail_delete_ids=("evtest",))
+        self._patch_fake(fake)
+        status, payload = server.calendar_cleanup_delete(
+            ["evestra", "evtest"])
+        self.assertEqual(status, 200)
+        self.assertEqual([d["id"] for d in payload["deleted"]], ["evestra"])
+        self.assertEqual(len(payload["failed"]), 1)
+        self.assertEqual(payload["failed"][0]["id"], "evtest")
+        self.assertIn("boom", payload["failed"][0]["error"])
+        self.assertEqual(payload["remaining_extra"], 1)
+
+    def test_delete_oauth_missing_deletes_nothing(self):
+        self._fixture()
+        os.unlink(server.GOOGLE_OAUTH_FILE)
+        fake = self._make_fake(self._live())
+        self._patch_fake(fake)
+        status, payload = server.calendar_cleanup_delete(["evestra"])
+        self.assertEqual(status, 502)
+        self.assertFalse(payload["ok"])
+        self.assertEqual(fake.calls, [])
+
+    def test_handler_delete_end_to_end(self):
+        self._fixture()
+        self._patch_fake(self._make_fake(self._live()))
+        h, sent = self._handler({"ids": ["evestra"]})
+        h._post_api_calendar_cleanup_delete()
+        self.assertEqual(len(sent), 1)
+        status, payload = sent[0]
+        self.assertEqual(status, 200)
+        self.assertEqual(payload["deleted_count"], 1)
+
+    # ---- wiring ----
+
+    def test_routes_registered(self):
+        for path in ("/api/calendar/cleanup-preview",
+                     "/api/calendar/cleanup-preview/",
+                     "/api/calendar/cleanup-delete",
+                     "/api/calendar/cleanup-delete/"):
+            self.assertIn(path, server.POST_ROUTES)
+
+    def test_today_button_modal_and_js_present(self):
+        with open(os.path.join(TREE, "public", "index.html"),
+                  encoding="utf-8") as f:
+            html = f.read()
+        with open(os.path.join(TREE, "public", "app.js"),
+                  encoding="utf-8") as f:
+            app = f.read()
+        for node in ('id="calCleanupBtn"', 'id="calCleanupModal"',
+                     'id="calCleanupBody"', 'id="calCleanupConfirmBtn"',
+                     'id="calCleanupCancelBtn"'):
+            self.assertIn(node, html)
+        # The button lives in the Today tab, next to «بستن روز».
+        today = html[html.index('id="tab-today"'):]
+        self.assertLess(today.index('id="calCleanupBtn"'),
+                        today.index('id="todayStats"'))
+        for marker in ("function openCalCleanup(",
+                       "function renderCalCleanupPreview(",
+                       "function applyCalCleanup(",
+                       "function closeCalCleanup(",
+                       'fetch("/api/calendar/cleanup-preview"',
+                       'fetch("/api/calendar/cleanup-delete"',
+                       'getElementById("calCleanupBtn")'):
+            self.assertIn(marker, app)
+
+    def test_i18n_cleanup_keys(self):
+        with open(os.path.join(TREE, "public", "i18n.js"),
+                  encoding="utf-8") as f:
+            src = f.read()
+        fa = src[src.index("  fa: {"):src.index("  en: {")]
+        en = src[src.index("  en: {"):]
+        get = lambda b: set(re.findall(r"^    ([A-Za-z0-9_]+):", b, re.M))
+        fa_keys, en_keys = get(fa), get(en)
+        for k in self.NEW_KEYS:
+            self.assertIn(k, fa_keys)
+            self.assertIn(k, en_keys)
+        self.assertEqual(fa_keys, en_keys)
+        self.assertEqual(len(fa_keys), 1719)
+
+
+class TestPort_11101(unittest.TestCase):
+    """v1.11.101 — web moves to port 8766, desktop stays on 8765.
+
+    server.py gains a port parameter (srv/common.py resolve_port):
+    --port N (or --port=N) wins, then the KONKUR_PORT env var, else
+    the default 8765. start.bat (web) starts on 8766; the desktop
+    launcher passes no port and sets no KONKUR_PORT, so desktop stays
+    on 8765 with its OAuth redirect untouched. Invalid values fall
+    back to 8765 instead of failing to start.
+    """
+
+    def _port_free(self, port):
+        try:
+            with socket.create_connection(("127.0.0.1", port), timeout=1.0):
+                return False
+        except OSError:
+            return True
+
+    def _wait_health(self, port, timeout=30):
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            try:
+                conn = http.client.HTTPConnection("127.0.0.1", port, timeout=2)
+                conn.request("GET", "/api/health")
+                resp = conn.getresponse()
+                body = resp.read()
+                conn.close()
+                if resp.status == 200 and json.loads(body.decode("utf-8")).get("ok") is True:
+                    return json.loads(body.decode("utf-8"))
+            except Exception:
+                pass
+            time.sleep(0.5)
+        return None
+
+    def _wait_port_free(self, port, timeout=10):
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            if self._port_free(port):
+                return True
+            time.sleep(0.5)
+        return False
+
+    def _spawn(self, args, env_extra):
+        import subprocess
+        data_dir = tempfile.mkdtemp(prefix="sf-port-")
+        env = dict(os.environ, KONKUR_DATA_DIR=data_dir)
+        env.update(env_extra)
+        proc = subprocess.Popen(
+            [sys.executable, server.__file__] + args, env=env,
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            text=True)
+        return proc
+
+    def _stop(self, proc, port):
+        try:
+            if proc.poll() is None:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=15)
+                except Exception:
+                    proc.kill()
+                    proc.wait(timeout=10)
+        finally:
+            self.assertTrue(self._wait_port_free(port, 10),
+                            "port %d still busy after the server stopped" % port)
+
+    # ---- resolve_port() unit tests (explicit argv/env — never sys.argv) ----
+
+    def test_default_is_8765(self):
+        self.assertEqual(common.resolve_port(["server.py"], {}), 8765)
+        self.assertEqual(server.resolve_port(["server.py"], {}), 8765)
+        self.assertEqual(common.PORT, 8765)
+
+    def test_cli_port(self):
+        self.assertEqual(
+            common.resolve_port(["server.py", "--port", "8766"], {}), 8766)
+        self.assertEqual(
+            common.resolve_port(["server.py", "--port", "8777"], {}), 8777)
+
+    def test_cli_port_equals_form(self):
+        self.assertEqual(
+            common.resolve_port(["server.py", "--port=8766"], {}), 8766)
+
+    def test_env_port(self):
+        self.assertEqual(
+            common.resolve_port(["server.py"], {"KONKUR_PORT": "8766"}), 8766)
+        self.assertEqual(
+            common.resolve_port(["server.py"], {"KONKUR_PORT": " 8766 "}), 8766)
+
+    def test_cli_wins_over_env(self):
+        self.assertEqual(
+            common.resolve_port(["server.py", "--port", "8777"],
+                                {"KONKUR_PORT": "8766"}), 8777)
+
+    def test_invalid_falls_back_to_default(self):
+        for argv, env in (
+                (["server.py", "--port", "abc"], {}),
+                (["server.py", "--port", "0"], {}),
+                (["server.py", "--port", "65536"], {}),
+                (["server.py", "--port", "-1"], {}),
+                (["server.py", "--port"], {}),
+                (["server.py", "--port="], {}),
+                (["server.py"], {"KONKUR_PORT": "abc"}),
+                (["server.py"], {"KONKUR_PORT": "0"}),
+                (["server.py"], {"KONKUR_PORT": "70000"}),
+                (["server.py"], {"KONKUR_PORT": ""})):
+            self.assertEqual(common.resolve_port(argv, env), 8765,
+                             "argv=%r env=%r" % (argv, env))
+
+    # ---- static pins: start.bat, launcher, OAuth redirect ----
+
+    def test_start_bat_targets_8766(self):
+        with open(os.path.join(TREE, "start.bat"), encoding="utf-8") as f:
+            bat = f.read()
+        self.assertIn("python -u server.py --port 8766", bat)
+        self.assertIn("http://localhost:8766/api/health", bat)
+        self.assertIn('start "" "http://localhost:8766"', bat)
+        self.assertIn("port 8766 is already in use", bat)
+        self.assertNotIn("http://localhost:8765", bat)
+
+    def test_launcher_passes_no_port(self):
+        with open(os.path.join(TREE, "desktop", "launcher.py"),
+                  encoding="utf-8") as f:
+            src = f.read()
+        self.assertNotIn("--port", src)
+        self.assertNotIn("KONKUR_PORT", src)
+        # The frozen --server branch runs server.py with a bare argv.
+        self.assertIn('sys.argv = ["server.py"]', src)
+        # The launcher's own port is still 8765 (desktop unchanged).
+        self.assertIn("PORT = 8765", src)
+        self.assertIn('HEALTH_URL = "http://127.0.0.1:8765/api/health"', src)
+
+    def test_oauth_redirect_still_8765(self):
+        # The fresh-connect redirect is registered for 8765 only, so a
+        # fresh Google connect stays a desktop-side action; the web
+        # server on 8766 only ever refreshes stored tokens (no
+        # redirect involved — see refresh_access_token).
+        self.assertEqual(
+            google_sync.GOOGLE_REDIRECT_URI,
+            "http://127.0.0.1:8765/oauth/callback")
+        with open(os.path.join(TREE, "srv", "google_sync.py"),
+                  encoding="utf-8") as f:
+            src = f.read()
+        self.assertIn(
+            'GOOGLE_REDIRECT_URI = "http://127.0.0.1:8765/oauth/callback"',
+            src)
+        # refresh_access_token posts grant_type=refresh_token with no
+        # redirect_uri — it works on any port.
+        self.assertIn('"grant_type": "refresh_token"', src)
+
+    # ---- live spawns (throwaway KONKUR_DATA_DIR, ports freed after) ----
+
+    def test_live_cli_port_8766(self):
+        self.assertTrue(self._wait_port_free(8766, 10),
+                        "port 8766 busy before the live --port test")
+        proc = self._spawn(["--port", "8766"], {})
+        try:
+            health = self._wait_health(8766, 30)
+            self.assertIsNotNone(health, "server on 8766 did not become healthy")
+            self.assertEqual(health.get("port"), 8766)
+            conn = http.client.HTTPConnection("127.0.0.1", 8766, timeout=5)
+            conn.request("GET", "/api/version")
+            resp = conn.getresponse()
+            ver = json.loads(resp.read().decode("utf-8"))
+            conn.close()
+            self.assertEqual(resp.status, 200)
+            self.assertEqual(ver.get("version"), "1.11.101")
+        finally:
+            self._stop(proc, 8766)
+
+    def test_live_env_port_8766(self):
+        self.assertTrue(self._wait_port_free(8766, 10),
+                        "port 8766 busy before the live KONKUR_PORT test")
+        proc = self._spawn([], {"KONKUR_PORT": "8766"})
+        try:
+            health = self._wait_health(8766, 30)
+            self.assertIsNotNone(health, "server on 8766 (env) did not become healthy")
+            self.assertEqual(health.get("port"), 8766)
+        finally:
+            self._stop(proc, 8766)
+
+    def test_live_default_still_8765(self):
+        self.assertTrue(self._wait_port_free(8765, 10),
+                        "port 8765 busy before the live default-port test")
+        proc = self._spawn([], {})
+        try:
+            health = self._wait_health(8765, 30)
+            self.assertIsNotNone(health, "default server did not become healthy")
+            self.assertEqual(health.get("port"), 8765)
+        finally:
+            self._stop(proc, 8765)
