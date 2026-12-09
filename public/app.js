@@ -3260,6 +3260,7 @@ function wirePagePrimaries() {
   // verify1155.)
   wireOnce(document.getElementById("dashStartCurrentBtn"), toggleCurrentBoxTimer);
   wireOnce(document.getElementById("todayStartCurrentBtn"), toggleCurrentBoxTimer);
+  wireOnce(document.getElementById("calCleanupBtn"), openCalCleanup);
   wireOnce(document.getElementById("pastBestSugBtn"), () => {
     // The best suggestion (rank 1) opens its single-preview — the same
     // preview the row's «جابه‌جا کن» button opens. Nothing moves until
@@ -6605,6 +6606,7 @@ function closeOpenModal() {
   else if (id === "statsModal") closeStatsModal();
   else if (id === "shortcutsModal") closeShortcutsModal();
   else if (id === "closeDayModal") closeCloseDay();
+  else if (id === "calCleanupModal") closeCalCleanup();
   else if (id === "bulkDeleteModal") closeBulkDeleteModal();
   else if (id === "confirmModal") cancelConfirmModal(); // v1.11.82 (L26)
   else if (id === "deyModal") closeDeyWizard();
@@ -8761,6 +8763,86 @@ function openCloseDay(date) {
 }
 function closeCloseDay() {
   document.getElementById("closeDayModal").classList.remove("open");
+}
+// ---------- v1.11.100: calendar cleanup (Today tab) ----------
+// Preview first, delete only on confirm: the button lists the EXTRA
+// events on the Google programme calendar (not linked to any box, not
+// a Maz exam, not a sleep reminder); the confirm call passes the
+// previewed Google event ids back, and the server re-validates each
+// id as still EXTRA before deleting it. Nothing is deleted on preview.
+let calCleanupPreview = null;
+function openCalCleanup() {
+  const back = document.getElementById("calCleanupModal");
+  const body = document.getElementById("calCleanupBody");
+  const confirmBtn = document.getElementById("calCleanupConfirmBtn");
+  if (!back || !body) return;
+  calCleanupPreview = null;
+  if (confirmBtn) { confirmBtn.hidden = true; confirmBtn.disabled = true; }
+  body.innerHTML = '<p class="muted">' + esc(t("calCleanupLoading")) + '</p>';
+  back.classList.add("open");
+  fetch("/api/calendar/cleanup-preview", { method: "POST" })
+    .then(r => r.json().then(j => ({ ok: r.ok, j })))
+    .then(({ ok, j }) => {
+      if (!ok || !j || j.ok === false) {
+        body.innerHTML = '<p class="muted">\u26a0 ' + esc(errText(j && j.error) || t("calCleanupError")) + '</p>';
+        return;
+      }
+      calCleanupPreview = j;
+      renderCalCleanupPreview();
+    })
+    .catch(() => { body.innerHTML = '<p class="muted">' + esc(t("serverUnreachable")) + '</p>'; });
+}
+function renderCalCleanupPreview() {
+  const j = calCleanupPreview;
+  const body = document.getElementById("calCleanupBody");
+  const confirmBtn = document.getElementById("calCleanupConfirmBtn");
+  if (!j || !body) return;
+  const extras = j.extras || [];
+  const counts = j.counts || {};
+  let html = '<p><b>' + esc(t("calCleanupCount", { n: extras.length })) + '</b></p>' +
+    '<p class="muted">' + esc(t("calCleanupKept", { l: counts.linked || 0, m: counts.maz || 0, s: counts.sleep || 0 })) + '</p>' +
+    '<p class="muted">' + esc(t("calCleanupNote")) + '</p>';
+  if (!extras.length) {
+    html += '<p>' + esc(t("calCleanupEmpty")) + '</p>';
+    if (confirmBtn) confirmBtn.hidden = true;
+  } else {
+    html += '<ul>' + extras.map(ev => '<li><b>' + esc(ev.title) + '</b> — ' + esc(jalaliLabel(ev.date).text) + ' ' + esc(ev.start || "") + (ev.end ? '–' + esc(ev.end) : '') + '</li>').join("") + '</ul>';
+    if (confirmBtn) { confirmBtn.hidden = false; confirmBtn.disabled = false; confirmBtn.textContent = t("calCleanupConfirm", { n: extras.length }); }
+  }
+  body.innerHTML = html;
+}
+async function applyCalCleanup() {
+  const j = calCleanupPreview;
+  const body = document.getElementById("calCleanupBody");
+  const confirmBtn = document.getElementById("calCleanupConfirmBtn");
+  if (!j || !body || !(j.extras || []).length) return;
+  const ids = j.extras.map(ev => ev.id);
+  if (confirmBtn) confirmBtn.disabled = true;
+  body.innerHTML = '<p class="muted">' + esc(t("calCleanupLoading")) + '</p>';
+  try {
+    const res = await fetch("/api/calendar/cleanup-delete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids }) });
+    const rj = await res.json();
+    if (!res.ok || !rj || rj.ok === false) {
+      body.innerHTML = '<p class="muted">\u26a0 ' + esc(errText(rj && rj.error) || t("calCleanupError")) + '</p>';
+      if (confirmBtn) confirmBtn.disabled = false;
+      return;
+    }
+    let html = '<p><b>' + esc(t("calCleanupDone", { n: rj.deleted_count || 0 })) + '</b></p>';
+    if (rj.failed_count) {
+      html += '<p class="muted">\u26a0 ' + esc(t("calCleanupFailed", { n: rj.failed_count })) + '</p>' +
+        '<ul>' + (rj.failed || []).map(f => '<li>' + esc(f.title || f.id) + ' — ' + esc(errText(f.error) || '') + '</li>').join("") + '</ul>';
+    }
+    body.innerHTML = html;
+    if (confirmBtn) confirmBtn.hidden = true;
+    calCleanupPreview = null;
+    await refreshDataFromServer();
+    renderCalendarPanel();
+  } catch (e) { body.innerHTML = '<p class="muted">' + esc(t("serverUnreachable")) + '</p>'; }
+}
+function closeCalCleanup() {
+  const back = document.getElementById("calCleanupModal");
+  if (back) back.classList.remove("open");
+  calCleanupPreview = null;
 }
 async function applyCloseDay(date) {
   const s = closeDaySummary(date);
@@ -13175,6 +13257,15 @@ document.getElementById("closeDayModal").addEventListener("click", (e) => {
 document.getElementById("bulkDeleteClose").addEventListener("click", closeBulkDeleteModal);
 document.getElementById("bulkDeleteModal").addEventListener("click", (e) => {
   if (e.target.id === "bulkDeleteModal") closeBulkDeleteModal();
+});
+// v1.11.100: calendar-cleanup modal wiring (same pattern; the footer
+// confirm runs the delete — onclick, not addEventListener, so a
+// re-render never stacks handlers).
+document.getElementById("calCleanupClose").addEventListener("click", closeCalCleanup);
+document.getElementById("calCleanupCancelBtn").onclick = closeCalCleanup;
+document.getElementById("calCleanupConfirmBtn").onclick = applyCalCleanup;
+document.getElementById("calCleanupModal").addEventListener("click", (e) => {
+  if (e.target.id === "calCleanupModal") closeCalCleanup();
 });
 // ---------- v1.11.94 rollout: Exams hero + chips + table (Stitch D4) ----------
 let EXAM_FILTER = "all";
