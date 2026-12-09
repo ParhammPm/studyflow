@@ -3,7 +3,8 @@
 """
 Konkur local site server — Python standard library only, no pip installs.
 Run:  python server.py        (or start.bat on Windows)
-Then open http://localhost:8765
+Then open http://localhost:8765 (desktop) / http://localhost:8766
+(web, start.bat passes --port 8766; --port N / KONKUR_PORT override)
 
 DATA LIVES OUTSIDE THE APP FOLDER (Layer 0):
   Windows:  %APPDATA%\\KonkurApp\\   (state.json, testbook.json,
@@ -142,6 +143,7 @@ from srv.common import (
     PORT,
     PUBLIC,
     PUSH_RUN_LOCK,
+    resolve_port,
     STATE_FILE,
     STATE_LOCK,
     STATE_SCHEMA_VERSION,
@@ -250,6 +252,7 @@ from srv.google_sync import (
     refresh_event_id_map,
     revoke_google_tokens,
     seed_push_state_after_connect,
+    SLEEP_MARKER,
     sync_done_from_google,
 )
 from srv.repository import (
@@ -3194,6 +3197,214 @@ FROZEN_UPDATE_REFUSAL = ("به‌روزرسانی درون‌برنامه‌ای
                          "اجرا کنید.")
 
 
+# ---------- v1.11.100: calendar cleanup (Today tab) ----------
+# The programme calendar («Parham», the primary calendar) accumulates
+# events that are not study boxes — stray/manual entries, old imports.
+# Preview lists them; delete removes only what the user confirms, and
+# re-validates every id as still EXTRA against a fresh listing
+# immediately before deleting it. KEEP, always: events linked to a
+# study box, Maz exam events, and the nightly sleep reminder. Nothing
+# is ever deleted on preview, and no calendar but the programme
+# (primary) calendar is ever touched — list/delete both go through the
+# existing Google Calendar API client (get_provider,
+# /calendars/primary/events), never a new auth path.
+CAL_CLEANUP_MAZ_MARKERS = ("ماز", "زودبیست")
+# Maz exam events on the programme calendar carry titles like
+# «آزمون ماز مرحله ۵ (۱۳ آذر)» (a programme box, so linked anyway) or
+# «آزمون تشریحی زودبیست — شیمی فصل ۱ (ص ۱ تا ۳۰)». A bare «آزمون» is
+# NOT a marker — ordinary test boxes carry it too (see
+# derive_subject_topic / _BOX_TEST_RE), so it would keep real extras.
+CAL_CLEANUP_NOT_CONNECTED = "گوگل متصل نیست — اول «اتصال به گوگل» را بزن"
+
+
+def _cleanup_window():
+    """(first, last, time_min, time_max) for the cleanup scan.
+
+    The programme range from _programme_range() (min/max box date of
+    the stored programme; the seed spans 2026-10-24..2026-12-18), from
+    the first day 00:00 to the day after the last 00:00, Asia/Tehran —
+    the same window sync_done_from_google() lists. Events outside the
+    programme range are out of scope and never listed.
+    """
+    first, last = _programme_range()
+    return (first, last,
+            first.isoformat() + "T00:00:00+03:30",
+            (last + timedelta(days=1)).isoformat() + "T00:00:00+03:30")
+
+
+def classify_cleanup_events(live, prog, state, ps):
+    """Classify live Google events into linked / maz / sleep / extra.
+
+    `live` is the _list_google_events shape ({iCalUID: {id, title,
+    date, start, end, done}}). Pure (no I/O). The linked check reuses
+    the EXISTING linking rule: a stored event ID (push_state
+    event_map), a stored iCalUID (programme uid_map, push_state
+    ical_map, or a box's own uid — which also covers the
+    @google.com convention, LinkStore.resolve), or the exact
+    (date + start + title) triple _find_exact_matches links by on the
+    first pull. The triple check uses the RAW programme titles AND the
+    effective (edited) titles, and matches ANY box — even an ambiguous
+    triple, even a deleted box's triple: for a delete classifier,
+    doubt means KEEP (the push's own deletion path owns deleted
+    boxes). Returns {"linked": [...], "maz": [...], "sleep": [...],
+    "extra": [...]} with items {id, uid, title, date, start, end,
+    reason}, each list sorted by (date, start, title).
+    """
+    linked_ids = set((ps.get("event_map") or {}).values())
+    linked_uids = set((prog.get("uid_map") or {}).keys())
+    linked_uids |= set((ps.get("ical_map") or {}).keys())
+    eff = effective_boxes(prog, state)
+    linked_uids |= {b.get("uid") for b in eff.values() if b.get("uid")}
+    triples = set()
+    for b in prog.get("boxes") or []:
+        if b.get("date") and b.get("start") and b.get("title"):
+            triples.add((b["date"], b["start"], b["title"]))
+    for b in eff.values():
+        if b.get("date") and b.get("start") and b.get("title"):
+            triples.add((b["date"], b["start"], b["title"]))
+    out = {"linked": [], "maz": [], "sleep": [], "extra": []}
+    for uid, ev in (live or {}).items():
+        title = str(ev.get("title") or "")
+        item = {"id": str(ev.get("id") or ""), "uid": str(uid),
+                "title": title, "date": str(ev.get("date") or ""),
+                "start": str(ev.get("start") or ""),
+                "end": str(ev.get("end") or "")}
+        if not item["id"]:
+            continue
+        if SLEEP_MARKER in title:
+            item["reason"] = "sleep"
+            out["sleep"].append(item)
+        elif (item["id"] in linked_ids or uid in linked_uids
+              or (item["date"], item["start"], title) in triples):
+            item["reason"] = ("linked" if (item["id"] in linked_ids
+                                           or uid in linked_uids)
+                              else "triple")
+            out["linked"].append(item)
+        elif any(m in title for m in CAL_CLEANUP_MAZ_MARKERS):
+            item["reason"] = "maz"
+            out["maz"].append(item)
+        else:
+            item["reason"] = "extra"
+            out["extra"].append(item)
+    for key in out:
+        out[key].sort(key=lambda e: (e["date"], e["start"], e["title"]))
+    return out
+
+
+def _cleanup_oauth_error():
+    """(status, payload) when Google is not connected: no access token
+    and no refresh token, so no listing is even attempted — an error
+    lists (and deletes) nothing. Mirrors the message google_api
+    raises for the same state."""
+    return 502, {"ok": False, "error": CAL_CLEANUP_NOT_CONNECTED}
+
+
+def calendar_cleanup_preview():
+    """(status, payload) for POST /api/calendar/cleanup-preview. Lists
+    the programme calendar ONLY, classifies, deletes nothing. On a
+    missing/expired Google connection (or any list failure) returns
+    502 with ok False and NO events."""
+    cfg = load_oauth()
+    if not (cfg.get("access_token") or "").strip() \
+            and not (cfg.get("refresh_token") or "").strip():
+        return _cleanup_oauth_error()
+    first, last, tmin, tmax = _cleanup_window()
+    try:
+        live = get_provider(api=google_api).list_events(tmin, tmax)
+    except Exception as exc:
+        print("Calendar cleanup preview failed: {}".format(exc))
+        return 502, {"ok": False, "error": str(exc)}
+    cls = classify_cleanup_events(live, load_programme(), load_state(),
+                                 load_push_state())
+    return 200, {"ok": True,
+                 "window": {"start": first.isoformat(),
+                            "end": last.isoformat(),
+                            "time_min": tmin, "time_max": tmax},
+                 "counts": {"total": sum(len(v) for v in cls.values()),
+                            "linked": len(cls["linked"]),
+                            "maz": len(cls["maz"]),
+                            "sleep": len(cls["sleep"]),
+                            "extra": len(cls["extra"])},
+                 "extras": cls["extra"]}
+
+
+def calendar_cleanup_delete(ids):
+    """(status, payload) for POST /api/calendar/cleanup-delete. `ids`
+    are Google event ids from a preview. Each id is RE-VALIDATED as
+    still EXTRA against a fresh listing immediately before its DELETE
+    — an id that became linked / Maz / sleep between preview and
+    confirm is kept and reported, never deleted; ids are never
+    re-derived by title at delete time. Per-event failures are listed,
+    not swallowed. After the deletes the window is re-listed so the
+    response carries the fresh remaining-extra count, and the
+    deletions are logged to the server log + the calendar config log
+    (the sync-action log). The local programme is untouched: extras
+    are unlinked by definition, so no box, link or push state changes.
+    """
+    ids = [str(i) for i in (ids or []) if str(i or "").strip()]
+    if not ids:
+        return 400, {"ok": False, "error": "رویدادی انتخاب نشده است"}
+    cfg = load_oauth()
+    if not (cfg.get("access_token") or "").strip() \
+            and not (cfg.get("refresh_token") or "").strip():
+        return _cleanup_oauth_error()
+    provider = get_provider(api=google_api)
+    first, last, tmin, tmax = _cleanup_window()
+    try:
+        live = provider.list_events(tmin, tmax)
+    except Exception as exc:
+        print("Calendar cleanup delete failed (re-list): {}".format(exc))
+        return 502, {"ok": False, "error": str(exc)}
+    cls = classify_cleanup_events(live, load_programme(), load_state(),
+                                 load_push_state())
+    by_id = {}
+    bucket = {}
+    for key, items in cls.items():
+        for ev in items:
+            by_id[ev["id"]] = ev
+            bucket[ev["id"]] = key
+    extra_ids = {e["id"] for e in cls["extra"]}
+    deleted, failed = [], []
+    for eid in ids:
+        ev = by_id.get(eid)
+        if ev is None:
+            failed.append({"id": eid, "title": "",
+                           "error": "در تقویم پیدا نشد — شاید قبلاً حذف شده است"})
+            continue
+        if eid not in extra_ids:
+            failed.append({"id": eid, "title": ev["title"],
+                           "error": "دیگر اضافه نیست — نگه داشته شد ({})".format(
+                               bucket.get(eid, "extra"))})
+            continue
+        try:
+            provider.delete_event(eid)
+            deleted.append({"id": eid, "title": ev["title"]})
+        except GoogleNotFound:
+            failed.append({"id": eid, "title": ev["title"],
+                           "error": "در گوگل پیدا نشد — شاید قبلاً حذف شده است"})
+        except Exception as exc:
+            failed.append({"id": eid, "title": ev["title"],
+                           "error": str(exc)})
+    try:
+        live2 = provider.list_events(tmin, tmax)
+        remaining = len(classify_cleanup_events(
+            live2, load_programme(), load_state(),
+            load_push_state())["extra"])
+    except Exception:
+        remaining = None
+    summary = "حذف موارد اضافه تقویم: {} حذف، {} ناموفق".format(
+        len(deleted), len(failed))
+    lines = (["— " + d["title"] for d in deleted]
+             + ["✗ " + f["title"] + ": " + f["error"] for f in failed])
+    append_calendar_log("cleanup", summary, lines)
+    print("Calendar cleanup: deleted {} failed {} remaining_extra={}".format(
+        len(deleted), len(failed), remaining))
+    return 200, {"ok": True, "deleted": deleted, "failed": failed,
+                 "deleted_count": len(deleted),
+                 "failed_count": len(failed),
+                 "remaining_extra": remaining}
+
+
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=PUBLIC, **kwargs)
@@ -4816,6 +5027,20 @@ class Handler(SimpleHTTPRequestHandler):
         self._send_json(200 if result.get("ok") else 502, result)
         return
 
+    def _post_api_calendar_cleanup_preview(self):
+        status, payload = calendar_cleanup_preview()
+        self._send_json(status, payload)
+        return
+
+    def _post_api_calendar_cleanup_delete(self):
+        data = self._read_json() or {}
+        if not isinstance(data, dict):
+            self._send_json(400, {"error": "bad body"})
+            return
+        status, payload = calendar_cleanup_delete(data.get("ids") or [])
+        self._send_json(status, payload)
+        return
+
     def _post_api_calendar_sync(self):
         result = get_sync_provider().pull("manual")
         self._send_json(200 if result.get("ok") else 502, result)
@@ -4974,6 +5199,10 @@ POST_ROUTES = {
     '/api/calendar/oauth/disconnect/': Handler._post_api_calendar_oauth_disconnect,
     '/api/calendar/push': Handler._post_api_calendar_push,
     '/api/calendar/push/': Handler._post_api_calendar_push,
+    '/api/calendar/cleanup-preview': Handler._post_api_calendar_cleanup_preview,
+    '/api/calendar/cleanup-preview/': Handler._post_api_calendar_cleanup_preview,
+    '/api/calendar/cleanup-delete': Handler._post_api_calendar_cleanup_delete,
+    '/api/calendar/cleanup-delete/': Handler._post_api_calendar_cleanup_delete,
     '/api/calendar/sync': Handler._post_api_calendar_sync,
     '/api/calendar/sync/': Handler._post_api_calendar_sync,
     '/api/calendar/import-preview': Handler._post_api_calendar_import_preview,
@@ -4998,6 +5227,11 @@ def harden_credential_files():
 
 
 if __name__ == "__main__":
+    # 1.11.101 (9 Dec 2026): the effective listen port — --port N /
+    # KONKUR_PORT, default 8765. Rebound here (before the guard probe,
+    # the bind and the health payload) so the whole process serves on
+    # it; the launcher passes no port, so desktop stays on 8765.
+    PORT = resolve_port()
     ensure_data_dir()
     migrate_legacy_files()
     harden_credential_files()
@@ -5033,8 +5267,8 @@ if __name__ == "__main__":
         _body = _resp.read()
         _probe.close()
         if _resp.status == 200 and json.loads(_body.decode("utf-8")).get("ok") is True:
-            print("A StudyFlow server is already running on port 8765 — "
-                  "not starting a second one.")
+            print("A StudyFlow server is already running on port {} — "
+                  "not starting a second one.".format(PORT))
             raise SystemExit(1)
     except SystemExit:
         raise
@@ -5054,7 +5288,7 @@ if __name__ == "__main__":
     if server is None:
         print("Could not bind port {}: {}".format(PORT, last_exc))
         raise SystemExit(1)
-    print("Konkur local site running at http://localhost:8765")
+    print("Konkur local site running at http://localhost:{}".format(PORT))
     print("Data directory: {}".format(DATA_DIR))
     print("Press Ctrl+C to stop.")
     try:
