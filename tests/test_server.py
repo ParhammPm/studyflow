@@ -18274,7 +18274,7 @@ class TestPort_11101(unittest.TestCase):
             ver = json.loads(resp.read().decode("utf-8"))
             conn.close()
             self.assertEqual(resp.status, 200)
-            self.assertEqual(ver.get("version"), "1.11.101")
+            self.assertEqual(ver.get("version"), "1.11.102")
         finally:
             self._stop(proc, 8766)
 
@@ -18299,3 +18299,59 @@ class TestPort_11101(unittest.TestCase):
             self.assertEqual(health.get("port"), 8765)
         finally:
             self._stop(proc, 8765)
+
+
+class TestWeekGrid_11102(unittest.TestCase):
+    """v1.11.102 — weekly calendar density (Program tab week grid):
+    overlapping boxes lay out side-by-side in lanes (weekLanes),
+    rows are roomier (48px/hour), the grid scrolls vertically inside
+    .wk-wrap with a sticky day-header row and a sticky time column,
+    so the hour labels always match the rows in view. Static checks
+    only — the live DOM behaviour is covered by the §38 harness +
+    driver checks.
+    """
+
+    def _read(self, rel):
+        with open(os.path.join(TREE, rel), encoding="utf-8") as f:
+            return f.read()
+
+    def test_week_lanes_function(self):
+        js = self._read(os.path.join("public", "app.js"))
+        self.assertIn("function weekLanes(", js)
+        # Lanes are used when the day's boxes render (not a dead helper).
+        self.assertIn("weekLanes(dayBoxes)", js)
+        self.assertIn("laneOf.get(b.id)", js)
+        # Roomier rows: 48px/hour (was 32).
+        self.assertIn("const PX_H = 48;", js)
+        self.assertNotIn("const PX_H = 32;", js)
+
+    def test_week_grid_scroll_and_sticky_css(self):
+        css = self._read(os.path.join("public", "styles.css"))
+        # The grid scrolls vertically inside .wk-wrap (bounded height).
+        self.assertIn("overflow-y: auto;", css)
+        self.assertIn("max-height: min(680px, calc(100vh - 280px));", css)
+        # Sticky day-header row on top + sticky time column on the
+        # inline-start side (right in RTL) — both on the --z-sticky
+        # token (the z-index scale forbids literal z-index values).
+        self.assertIn("position: sticky; top: 0; z-index: var(--z-sticky);", css)
+        self.assertIn("position: sticky; inset-inline-start: 0; z-index: var(--z-sticky);", css)
+        # 24h x 48px = 1152px columns (was 768px).
+        self.assertEqual(css.count("height: 1152px;"), 2)
+        self.assertNotIn("height: 768px;", css)
+        # .wk-grid must NOT be overflow:hidden — it would make the grid
+        # itself the sticky scrollport and the header would scroll away
+        # with it instead of sticking to the wrap.
+        m = re.search(r"\.wk-grid \{[^}]*\}", css)
+        self.assertIsNotNone(m, ".wk-grid rule missing")
+        self.assertNotIn("overflow", m.group(0))
+        # .wk-box must not set `right:` — with inline left+width, a
+        # stray `right` would fight the lane offset in RTL.
+        m = re.search(r"\.wk-box \{[^}]*\}", css)
+        self.assertIsNotNone(m, ".wk-box rule missing")
+        self.assertNotIn("right:", m.group(0))
+
+    def test_version_bump(self):
+        with open(os.path.join(TREE, "version.json"), encoding="utf-8") as f:
+            ver = json.load(f)
+        self.assertEqual(ver.get("version"), "1.11.102")
+        self.assertIn("v1.11.102 Weekly calendar density", ver.get("notes", ""))
