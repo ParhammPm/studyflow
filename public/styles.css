@@ -1495,9 +1495,18 @@ section > * { animation: fadeSlide .22s ease; }
 /* 8 columns: hour labels + Sat..Fri. Boxes are absolutely positioned
    by start/end inside their day column (07:00–25:00, 40px/hour);
    today + exam-day columns are tinted. */
-.wk-wrap { overflow-x: auto; }
-.wk-grid { display: grid; grid-template-columns: 52px repeat(7, minmax(110px, 1fr)); min-width: 880px; border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface); overflow: hidden; }
-.wk-head { padding: var(--s2); font-size: var(--fs-small); font-weight: 800; text-align: center; border-bottom: 1px solid var(--border); background: var(--surface-2); }
+/* v1.11.102: the week grid scrolls vertically inside .wk-wrap (max-height
+   fits 1920x1080), so the user can scroll through the 24h study day; the
+   time column lives in the same scrolling element, so its hour labels
+   always match the rows in view. */
+.wk-wrap { overflow-x: auto; overflow-y: auto; max-height: min(680px, calc(100vh - 280px)); }
+.wk-grid { display: grid; grid-template-columns: 52px repeat(7, minmax(110px, 1fr)); min-width: 880px; border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface); }
+/* v1.11.102: NO overflow:hidden on .wk-grid — it would make the grid
+   itself the sticky scrollport and the header would scroll away with it.
+   The rounded corners are kept by radius on the corner cells instead. */
+.wk-grid > .wk-head:first-child { border-start-start-radius: var(--r-lg); }
+.wk-grid > .wk-head:last-child { border-start-end-radius: var(--r-lg); }
+.wk-head { padding: var(--s2); font-size: var(--fs-small); font-weight: 800; text-align: center; border-bottom: 1px solid var(--border); background: var(--surface-2); position: sticky; top: 0; z-index: var(--z-sticky); }
 .wk-head.today { background: var(--accent-soft); color: var(--accent-text); }
 .wk-head.exam-day { background: var(--warning-soft); color: var(--warning-text); }
 .wk-head .wk-head-sub { display: block; font-weight: 400; color: var(--muted); font-size: var(--fs-caption); }
@@ -1505,13 +1514,20 @@ section > * { animation: fadeSlide .22s ease; }
    the week header (fmtDurShort, like the month cell) — a second,
    semibold sub-line under the date/status. */
 .wk-head .wk-head-total { display: block; font-weight: 700; color: var(--muted); font-size: var(--fs-caption); }
-.wk-time-col { position: relative; height: 768px; border-top: 1px solid var(--border); }
+/* v1.11.102: the time column sticks on the inline-start side (right in
+   RTL) during horizontal scroll and keeps its background so day content
+   never shows through; height is 24h x 48px (PX_H in renderProgWeek). */
+.wk-time-col { position: sticky; inset-inline-start: 0; z-index: var(--z-sticky); background: var(--surface); height: 1152px; border-top: 1px solid var(--border); border-end-start-radius: var(--r-lg); }
 .wk-time-lbl { position: absolute; inset-inline-start: 0; inset-inline-end: 0; text-align: center; font-size: var(--fs-caption); color: var(--muted); font-family: var(--font-en); transform: translateY(-50%); }
-.wk-day-col { position: relative; height: 768px; border-top: 1px solid var(--border); border-inline-start: 1px solid var(--border); }
+.wk-day-col { position: relative; height: 1152px; border-top: 1px solid var(--border); border-inline-start: 1px solid var(--border); }
+.wk-day-col:last-child { border-end-end-radius: var(--r-lg); }
 .wk-day-col.today { background: var(--accent-soft); }
 .wk-day-col.exam-day { background: var(--warning-soft); }
 .wk-hour-line { position: absolute; left: 0; right: 0; border-top: 1px solid var(--border); opacity: .5; }
-.wk-box { position: absolute; left: 4px; right: 4px; border-radius: var(--r-md); padding: 4px 6px; overflow: hidden; font-size: var(--fs-small); line-height: 1.35; border: 1px solid var(--border); background: var(--surface-2); cursor: pointer; text-align: start; font-family: inherit; color: var(--text); }
+/* v1.11.102: lanes set inline left/width (see weekLanes in app.js), so
+   no `right` here — with left+width set, a stray `right` would fight the
+   lane offset in RTL. */
+.wk-box { position: absolute; left: 4px; border-radius: var(--r-md); padding: 4px 6px; overflow: hidden; font-size: var(--fs-small); line-height: 1.35; border: 1px solid var(--border); background: var(--surface-2); cursor: pointer; text-align: start; font-family: inherit; color: var(--text); }
 .wk-box:hover { border-color: var(--accent-text); }
 .wk-box .wk-box-t { display: block; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wk-box .wk-box-m { display: block; color: var(--muted); font-family: var(--font-en); font-variant-numeric: tabular-nums; }
