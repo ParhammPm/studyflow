@@ -267,6 +267,10 @@
           <button class="btn" id="dashFocusBtn" data-i18n="focusTitle">تمرکز امروز</button>
           <!-- v1.11.79 (UI audit, L01): «بستن روز» lives here, next to «تمرکز امروز» — it used to sit at the bottom of the 560px inner scroll list (#todayBoxes) and needed a full scroll to reach. Wired in renderToday; hidden on box-less days. -->
           <button class="btn" id="closeDayBtn" data-i18n="closeDayBtn">بستن روز</button>
+          <!-- v1.11.100: calendar cleanup — deletes EXTRA events from
+               the Google programme calendar (never a linked box, Maz
+               exam or sleep reminder); preview first, delete on confirm. -->
+          <button class="btn" id="calCleanupBtn" data-i18n="calCleanupBtn">حذف موارد اضافه تقویم</button>
         </div>
 
         <!-- v1.11.94 rollout (Stitch D4 Today): 4-stat row (cap /
@@ -1284,6 +1288,26 @@
       <div class="form-row">
         <button class="btn btn-primary" id="closeDayApplyBtn" data-i18n="cdConfirm">تایید</button>
         <button class="btn" id="closeDayCancelBtn" data-i18n="cancelBtn">انصراف</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- v1.11.100: calendar cleanup — preview modal (body filled by
+     openCalCleanup; the confirm button runs applyCalCleanup). -->
+<div class="modal-back" id="calCleanupModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="calCleanupModalTitle" tabindex="-1">
+    <div class="modal-head">
+      <h2 id="calCleanupModalTitle" data-i18n="calCleanupTitle">موارد اضافه تقویم</h2>
+      <button class="close-x" id="calCleanupClose" data-i18n-aria="closeBtn" data-i18n-title="closeBtn">✕</button>
+    </div>
+    <div class="modal-body">
+    <div class="edit-form" id="calCleanupBody"></div>
+    </div>
+    <div class="modal-foot">
+      <div class="form-row">
+        <button class="btn btn-primary" id="calCleanupConfirmBtn">حذف</button>
+        <button class="btn" id="calCleanupCancelBtn" data-i18n="cancelBtn">انصراف</button>
       </div>
     </div>
   </div>

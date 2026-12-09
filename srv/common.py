@@ -28,7 +28,48 @@ from datetime import datetime, timedelta, timezone
 # go one level up from __file__.
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PUBLIC = os.path.join(BASE, "public")
-PORT = 8765
+PORT = 8765  # default listen port; desktop launcher + OAuth redirect stay here
+
+
+def resolve_port(argv=None, environ=None):
+    """Effective listen port (1.11.101, 9 Dec 2026).
+
+    The WEB build runs on 8766 (start.bat passes --port 8766) so web
+    and desktop can run at the same time; the DESKTOP launcher passes
+    no port and sets no KONKUR_PORT, so desktop stays on 8765 with
+    its OAuth redirect (127.0.0.1:8765/oauth/callback) untouched.
+    Precedence: --port N (or --port=N) > KONKUR_PORT env var >
+    PORT (8765). An invalid / out-of-range value falls back to the
+    default instead of failing to start.
+    """
+    args = list(sys.argv if argv is None else argv)
+    env = os.environ if environ is None else environ
+    for i, a in enumerate(args):
+        if a == "--port":
+            if i + 1 >= len(args):
+                return PORT
+            try:
+                p = int(args[i + 1])
+            except ValueError:
+                return PORT
+            return p if 1 <= p <= 65535 else PORT
+        if a.startswith("--port="):
+            try:
+                p = int(a[len("--port="):])
+            except ValueError:
+                return PORT
+            return p if 1 <= p <= 65535 else PORT
+    raw = (env.get("KONKUR_PORT") or "").strip()
+    if raw:
+        try:
+            p = int(raw)
+        except ValueError:
+            return PORT
+        if 1 <= p <= 65535:
+            return p
+    return PORT
+
+
 VERSION_FILE = os.path.join(BASE, "version.json")
 GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta"
 DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
