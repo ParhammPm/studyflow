@@ -8070,6 +8070,39 @@ function focusAddBoxForm() {
   const inp = document.getElementById("newBoxTitle");
   if (inp) { inp.scrollIntoView({ behavior: "smooth", block: "center" }); inp.focus(); }
 }
+// v1.11.102: side-by-side lanes for overlapping boxes in the week grid
+// (Google-Calendar style). Boxes that overlap in time form a cluster;
+// each box takes the lowest free lane in its cluster, so concurrent
+// boxes render next to each other instead of stacking opaquely on top
+// of each other. Returns a Map: box id -> {lane, lanes}.
+// Input is any order — it sorts by (start, end desc) itself.
+function weekLanes(boxes) {
+  const sorted = boxes.slice().sort((a, b) =>
+    studyDayMinutes(a.start || "00:00") - studyDayMinutes(b.start || "00:00") ||
+    studyDayMinutes(b.end || "00:00") - studyDayMinutes(a.end || "00:00"));
+  const out = new Map();
+  let cluster = [];
+  let laneEnd = [];
+  let clusterEnd = -1;
+  const flush = () => {
+    const n = Math.max(1, laneEnd.length);
+    cluster.forEach(id => { out.set(id, { lane: out.get(id), lanes: n }); });
+    cluster = []; laneEnd = []; clusterEnd = -1;
+  };
+  sorted.forEach(b => {
+    const s = studyDayMinutes(b.start || "00:00");
+    const e = Math.max(s, studyDayMinutes(b.end || "00:00"));
+    if (cluster.length && s >= clusterEnd) flush();
+    let lane = laneEnd.findIndex(end => s >= end);
+    if (lane < 0) { lane = laneEnd.length; laneEnd.push(e); }
+    else laneEnd[lane] = e;
+    clusterEnd = Math.max(clusterEnd, e);
+    out.set(b.id, lane);
+    cluster.push(b.id);
+  });
+  flush();
+  return out;
+}
 function renderProgWeek() {
   const grid = document.getElementById("progWeekGrid");
   if (!grid) return;
@@ -8083,7 +8116,7 @@ function renderProgWeek() {
   const byDay = {};
   boxes.forEach(b => { const sd = boxStudyDay(b) || b.date; (byDay[sd] = byDay[sd] || []).push(b); });
   const examDays = new Set(allExams().filter(ex => ex.date >= sat && ex.date <= fri).map(ex => ex.date));
-  const PX_H = 32; // px per hour; the study day is 24h -> 768px
+  const PX_H = 48; // px per hour; the study day is 24h -> 1152px (v1.11.102: roomier rows so boxes stay legible — CSS .wk-time-col/.wk-day-col height must match)
   const dows = t("calDow");
   let html = '<div class="wk-head"></div>';
   for (let i = 0; i < 7; i++) {
@@ -8118,14 +8151,19 @@ function renderProgWeek() {
       const top = studyDayMinutes(String(h).padStart(2, "0") + ":00") / 60 * PX_H;
       html += '<span class="wk-hour-line" style="top:' + top + 'px"></span>';
     });
-    (byDay[iso] || []).slice().sort(compareBoxOrder).forEach(b => {
+    const dayBoxes = (byDay[iso] || []).slice().sort(compareBoxOrder);
+    const laneOf = weekLanes(dayBoxes); // v1.11.102: concurrent boxes side-by-side
+    dayBoxes.forEach(b => {
       const top = studyDayMinutes(b.start || "00:00") / 60 * PX_H;
       const dur = minutesBetween(b.start || "00:00", b.end || "00:00");
       const height = Math.max(22, dur / 60 * PX_H - 2);
+      const ln = laneOf.get(b.id) || { lane: 0, lanes: 1 };
+      const laneLeft = (ln.lane / ln.lanes * 100 + 0.5).toFixed(2);
+      const laneWidth = (100 / ln.lanes - 1).toFixed(2);
       const running = !!(state.activeTimer && state.activeTimer.boxId === b.id);
       const cls = "wk-box" + (boxIsClass(b) ? " is-class" : "") + (b.is_test ? " is-test" : "") +
         (isDone(b) ? " is-done" : "") + (running ? " is-running" : "");
-      html += '<button type="button" class="' + cls + '" data-box="' + esc(b.id) + '" style="top:' + top + 'px;height:' + height + 'px" title="' + esc(b.title || "") + '">' +
+      html += '<button type="button" class="' + cls + '" data-box="' + esc(b.id) + '" style="top:' + top + 'px;height:' + height + 'px;left:' + laneLeft + '%;width:' + laneWidth + '%" title="' + esc(b.title || "") + '">' +
         '<span class="wk-box-t">' + esc(b.title || "") + '</span>' +
         '<span class="wk-box-m">' + esc(fmtTimeFa(b.start) + "–" + fmtTimeFa(b.end)) +
         (running ? ' · <span data-tm-live="' + esc(b.id) + '">' + esc(fmtClock(timerLiveSecondsForBox(b.id))) + '</span>' : '') + '</span></button>';
