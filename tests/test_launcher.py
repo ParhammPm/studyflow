@@ -218,5 +218,77 @@ class TestStuckBackendRecovery_11103(unittest.TestCase):
             self._procs.remove(proc)
 
 
+class TestLauncherPort_11104(unittest.TestCase):
+    """_resolve_launcher_port() (1.11.104): the launcher reads
+    KONKUR_PORT (default 8765) so the CI harness can run the stack
+    on test port 18765. It never sets the var; the product default
+    is unchanged."""
+
+    def test_resolve_default_8765(self):
+        self.assertEqual(launcher._resolve_launcher_port({}), 8765)
+
+    def test_resolve_env_port(self):
+        self.assertEqual(
+            launcher._resolve_launcher_port({"KONKUR_PORT": "18765"}),
+            18765)
+        self.assertEqual(
+            launcher._resolve_launcher_port({"KONKUR_PORT": " 8766 "}),
+            8766)
+
+    def test_resolve_invalid_falls_back(self):
+        for env in ({"KONKUR_PORT": "abc"}, {"KONKUR_PORT": "0"},
+                    {"KONKUR_PORT": "70000"}, {"KONKUR_PORT": ""}):
+            self.assertEqual(launcher._resolve_launcher_port(env), 8765,
+                             "env=%r" % (env,))
+
+    def test_module_constants_follow_resolved_port(self):
+        # The module constants are resolved once at import from the
+        # real environment — they must agree with a fresh resolution
+        # of that same environment.
+        self.assertEqual(launcher.PORT,
+                         launcher._resolve_launcher_port())
+        self.assertEqual(
+            launcher.HEALTH_URL,
+            "http://127.0.0.1:%d/api/health" % launcher.PORT)
+        self.assertEqual(
+            launcher.VERSION_URL,
+            "http://127.0.0.1:%d/api/version" % launcher.PORT)
+
+    def test_link_guard_uses_resolved_port(self):
+        # The placeholder is replaced at import; the guard names the
+        # resolved port, never a stale literal.
+        self.assertNotIn("__STUDYFLOW_PORT__",
+                         launcher._EXTERNAL_LINK_JS)
+        self.assertIn(
+            "String(u.port) === '%d'" % launcher.PORT,
+            launcher._EXTERNAL_LINK_JS)
+
+    def test_foreign_message_uses_resolved_port(self):
+        msg = launcher.foreign_port_message(
+            {"health": None, "version": None, "pid": None,
+             "process": ""})
+        self.assertTrue(msg.startswith("Port %d " % launcher.PORT),
+                        msg.splitlines()[0])
+        self.assertIn("LocalPort %d" % launcher.PORT, msg)
+
+    def test_env_propagates_to_import(self):
+        # Live: a fresh interpreter with KONKUR_PORT set resolves
+        # the launcher to that port; without it, to 8765.
+        code = ("import sys; sys.path.insert(0, 'desktop'); "
+                "import launcher; print(launcher.PORT)")
+        for env_port, expected in (("18765", "18765"), (None, "8765")):
+            env = dict(os.environ)
+            if env_port is None:
+                env.pop("KONKUR_PORT", None)
+            else:
+                env["KONKUR_PORT"] = env_port
+            proc = subprocess.run(
+                [sys.executable, "-c", code], env=env,
+                capture_output=True, text=True, timeout=30,
+                cwd=TREE)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertEqual(proc.stdout.strip(), expected)
+
+
 if __name__ == "__main__":
     unittest.main()
