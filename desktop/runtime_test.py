@@ -18,16 +18,29 @@ root-cause report §6.2):
        launcher PID -> the --server child exits by itself via the
        parent watchdog and frees the port.
 
-Port (1.11.104): --port N wins, then the KONKUR_PORT env var, else
-8765 (same rule as srv/common.py resolve_port). CI runs on test
-port 18765: the GitHub runner has a squatter on 8765 (accepts TCP
-but never answers /api/health — CI run #20 failed twice the same
-way), so the smoke + runtime tests run the whole desktop stack on
-18765. The port travels to the child processes in the KONKUR_PORT
-env var, NEVER as a --port argument: the frozen EXE drops --port
-args (launcher.py sets sys.argv = ["server.py"] in --server mode),
-and the launcher (1.11.104) honours KONKUR_PORT for its own probe
-too. The product default stays 8765.
+Ports (1.11.104 + 1.11.105): --port N wins, then the KONKUR_PORT
+env var, else 8765 (same rule as srv/common.py resolve_port).
+CI runs the stack on test ports, never on 8765, for isolation.
+1.11.104 moved the tests to 18765 because CI run #20 failed twice
+the same way (something on the runner holding 8765 without
+answering /api/health) — but the run #21 diagnostic step found
+"8765: no listener", so the squatter theory is CLEARED; the tests
+stay on test ports for isolation, not because of a squatter.
+1.11.105 (CI #21): RT3 runs on its OWN port (--rt3-port, default
+port - 1, i.e. 18765 when --port is 18766) because RT3's foreign
+listener is `python -m http.server` (HTTP/1.0 — the SERVER closes
+first after each response), which leaves server-side TIME_WAIT
+sockets on its port after it is terminated; the --server bind
+(SO_EXCLUSIVEADDRUSE on Windows, no SO_REUSEADDR) cannot rebind
+that port until TIME_WAIT clears (up to 120 s), while port_free()
+still reports "free" (a TCP connect is refused). CI #21 failed
+exactly that way: RT4's first --server could not bind 18765 after
+RT3's listener died. RT4/RT5/RT10 run on --port (18766 in CI).
+The port travels to the child processes in the KONKUR_PORT env var,
+NEVER as a --port argument: the frozen EXE drops --port args
+(launcher.py sets sys.argv = ["server.py"] in --server mode), and
+the launcher (1.11.104) honours KONKUR_PORT for its own probe too.
+The product default stays 8765.
 
 Windows-only: the EXE, taskkill, netstat and the WebView2 window
 only exist there. On any other platform the script exits 3
@@ -47,7 +60,7 @@ nothing about the watchdog).
 
 Usage (from the repo root, on the Windows runner):
   python desktop\\runtime_test.py --exe dist\\StudyFlow\\StudyFlow.exe
-      [--expected-version 1.11.97] [--data-dir %TEMP%\\sf-rt] [--port 18765]
+      [--expected-version 1.11.97] [--data-dir %TEMP%\\sf-rt] [--port 18766] [--rt3-port 18765]
   Exit 0 = all RT checks pass; 1 = a check failed; 3 = skipped
   (not Windows). --check only validates the pure helpers
   (netstat parsing, log-line parsing) and exits 0 on any platform.
@@ -66,8 +79,13 @@ import time
 
 HOST = "127.0.0.1"
 PORT = 8765
-# 1.11.104 (CI #20): the CI test port — see the module docstring.
+# 1.11.104 (CI #20) + 1.11.105 (CI #21): the CI test ports — see
+# the module docstring. TEST_PORT is RT3's foreign-listener port;
+# MAIN_PORT is the server port for RT4/RT5/RT10. They MUST differ:
+# RT3's http.server leaves server-side TIME_WAIT on TEST_PORT, and
+# the --server bind cannot rebind it until TIME_WAIT clears.
 TEST_PORT = 18765
+MAIN_PORT = 18766
 LAUNCHER_LOG = "studyflow-launcher.log"
 SERVER_LOG = "studyflow-server.log"
 
@@ -83,6 +101,18 @@ def resolve_port(argv_port=None):
     except (TypeError, ValueError):
         return 8765
     return p if 1 <= p <= 65535 else 8765
+
+
+def resolve_rt3_port(argv_rt3_port=None, main_port=PORT):
+    """Port RT3's foreign listener runs on: --rt3-port N wins, else
+    main_port - 1. Invalid values fall back to main_port - 1.
+    1.11.105 (CI #21): RT3 must NOT share the server port — its
+    http.server leaves server-side TIME_WAIT there, which blocks
+    RT4's bind. The fallback is guarded (main_port 1 -> 8765)."""
+    fallback = main_port - 1 if main_port > 1 else 8765
+    if argv_rt3_port is not None:
+        return argv_rt3_port if 1 <= argv_rt3_port <= 65535 else fallback
+    return fallback
 
 
 # ------------------------------------------------------------ pure bits
@@ -201,17 +231,30 @@ class RT:
     results. fail() records and raises so the run stops at the
     first failed check (the logs still show what happened)."""
 
-    def __init__(self, exe, expected_version, data_dir, port=PORT):
+    def __init__(self, exe, expected_version, data_dir, port=PORT,
+                 rt3_port=None):
         self.exe = os.path.abspath(exe)
         self.expected_version = expected_version
         self.data_dir = data_dir
         self.port = port
+        # 1.11.105 (CI #21): RT3's foreign listener runs on its OWN
+        # port — its http.server leaves server-side TIME_WAIT there,
+        # which would block RT4's bind on the same port. Default:
+        # port - 1 (18765 when --port is 18766 in CI).
+        self.rt3_port = (rt3_port if rt3_port is not None
+                         else resolve_rt3_port(None, port))
         # KONKUR_PORT carries the port to every child: the frozen
         # EXE drops --port args, and the launcher (1.11.104) honours
-        # KONKUR_PORT for its own probe too.
+        # KONKUR_PORT for its own probe too. start_exe() builds the
+        # env per call so RT3's launcher probes the RT3 port while
+        # RT4/RT10 use the main port; self.env is the main-port env.
         self.env = dict(os.environ, KONKUR_DATA_DIR=data_dir,
                         KONKUR_PORT=str(port))
         self.results = []
+
+    def _env_for(self, port):
+        return dict(os.environ, KONKUR_DATA_DIR=self.data_dir,
+                    KONKUR_PORT=str(port))
 
     def check(self, name, ok, detail=""):
         self.results.append((name, bool(ok), detail))
@@ -220,9 +263,12 @@ class RT:
         if not ok:
             raise AssertionError("RT check failed: " + name)
 
-    def start_exe(self, args):
+    def start_exe(self, args, port=None):
+        # port defaults to the main port (RT4/RT10); RT3 passes
+        # self.rt3_port so its launcher probes the foreign listener.
         return subprocess.Popen(
-            [self.exe] + args, env=self.env,
+            [self.exe] + args,
+            env=self._env_for(port if port is not None else self.port),
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     def start_foreign_listener(self):
@@ -240,22 +286,23 @@ class RT:
         if sys.platform == "win32":
             flags = subprocess.CREATE_NEW_PROCESS_GROUP
         p = subprocess.Popen(
-            [sys.executable, "-m", "http.server", str(self.port),
+            [sys.executable, "-m", "http.server", str(self.rt3_port),
              "--bind", HOST],
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
             creationflags=flags)
-        assert wait_until(lambda: not port_free(self.port), timeout=15), \
+        assert wait_until(lambda: not port_free(self.rt3_port),
+                          timeout=15), \
             "foreign listener did not bind in 15 s"
         return p
 
     # ---------------------------------------------------------- RT3
     def rt3_foreign_listener(self):
-        print("== RT3: foreign listener on %d ==" % self.port)
+        print("== RT3: foreign listener on %d ==" % self.rt3_port)
         foreign = self.start_foreign_listener()
         try:
-            assert wait_until(lambda: not port_free(self.port),
+            assert wait_until(lambda: not port_free(self.rt3_port),
                               timeout=10)
-            launcher = self.start_exe([])
+            launcher = self.start_exe([], port=self.rt3_port)
             try:
                 # Judge by the probe log, NOT by process exit: the
                 # fatal dialog blocks the launcher until dismissed.
@@ -288,10 +335,11 @@ class RT:
                         pass
                 self.check("RT3 listener process untouched",
                            pid_alive(foreign.pid)
-                           and not port_free(self.port),
+                           and not port_free(self.rt3_port),
                            "listener died or lost the port")
                 self.check("RT3 no server child appeared",
-                           netstat_owner_pid(self.port) == foreign.pid,
+                           netstat_owner_pid(self.rt3_port)
+                           == foreign.pid,
                            "port owner is not the listener")
             finally:
                 # Safety net: the launcher is already dead here on
@@ -305,7 +353,7 @@ class RT:
                         pass
             self.check("RT3 listener survives the launcher kill",
                        pid_alive(foreign.pid)
-                       and not port_free(self.port),
+                       and not port_free(self.rt3_port),
                        "listener died after the launcher was killed")
             print("  RT3 listener pid=%s untouched throughout"
                   % foreign.pid)
@@ -316,7 +364,8 @@ class RT:
             except Exception:
                 foreign.kill()
         self.check("RT5 (after RT3) port freed",
-                   wait_until(lambda: port_free(self.port), timeout=15),
+                   wait_until(lambda: port_free(self.rt3_port),
+                              timeout=15),
                    "port still busy after the listener stopped")
 
     # ---------------------------------------------------------- RT4
@@ -438,9 +487,16 @@ class RT:
     def run(self):
         assert os.path.isfile(self.exe), \
             "EXE not found: " + self.exe
-        assert port_free(self.port), "port %d busy before the run" % self.port
+        # 1.11.105 (CI #21): the two ports are checked separately —
+        # port_free() cannot see TIME_WAIT, so the RT3 port and the
+        # server port each get their own assert.
+        assert port_free(self.rt3_port), \
+            "RT3 port %d busy before the run" % self.rt3_port
         self.rt3_foreign_listener()
-        assert port_free(self.port), "port %d busy after RT3" % self.port
+        assert port_free(self.rt3_port), \
+            "RT3 port %d busy after RT3" % self.rt3_port
+        assert port_free(self.port), \
+            "port %d busy before RT4" % self.port
         self.rt4_two_servers()
         assert port_free(self.port), "port %d busy after RT4" % self.port
         self.rt10_full_launcher_taskkill()
@@ -489,12 +545,19 @@ def main(argv=None):
                         help="throwaway KONKUR_DATA_DIR (default: "
                              "a fresh temp dir)")
     parser.add_argument("--port", type=int, default=None,
-                        help="Port for the whole run (default: "
-                             "KONKUR_PORT env, else 8765). CI uses "
-                             "18765: the GitHub runner has a squatter "
-                             "on 8765 (CI #20). The port is passed to "
+                        help="Port for RT4/RT5/RT10 (the server "
+                             "tests). Default: KONKUR_PORT env, else "
+                             "8765. CI uses 18766 with --rt3-port "
+                             "18765 (CI #21). The port is passed to "
                              "the children via KONKUR_PORT, never as "
                              "--port: the frozen EXE drops --port args.")
+    parser.add_argument("--rt3-port", type=int, default=None,
+                        help="Port for RT3's foreign listener "
+                             "(default: --port minus 1). CI uses "
+                             "18765 with --port 18766: RT3's "
+                             "http.server leaves server-side "
+                             "TIME_WAIT on its port (CI #21), so "
+                             "RT4/RT5/RT10 run on the next port up.")
     parser.add_argument("--check", action="store_true",
                         help="validate the pure helpers only, on any "
                              "platform")
@@ -518,8 +581,9 @@ def main(argv=None):
     data_dir = args.data_dir or tempfile.mkdtemp(prefix="sf-rt-")
     os.makedirs(data_dir, exist_ok=True)
     port = resolve_port(args.port)
-    print("runtime_test: exe=%s expected=%s data=%s port=%s"
-          % (exe, expected, data_dir, port))
+    rt3_port = resolve_rt3_port(args.rt3_port, port)
+    print("runtime_test: exe=%s expected=%s data=%s port=%s rt3_port=%s"
+          % (exe, expected, data_dir, port, rt3_port))
     if sys.platform == "win32":
         # Ignore Ctrl+C in this process: CI runs #9-#12 were all
         # hit ~3 s in by a Ctrl+C delivered to the step's console
@@ -530,7 +594,7 @@ def main(argv=None):
         import signal
         signal.signal(signal.SIGINT, signal.SIG_IGN)
     try:
-        return RT(exe, expected, data_dir, port).run()
+        return RT(exe, expected, data_dir, port, rt3_port).run()
     except AssertionError as exc:
         print("RUNTIME TEST FAILED: {}".format(exc))
         return 1
