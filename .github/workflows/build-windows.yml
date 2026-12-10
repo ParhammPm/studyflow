@@ -13,14 +13,20 @@
 #      a version here).
 #   4. Runs desktop\build.bat (PyInstaller one-directory ->
 #      portable ZIP -> Inno Setup installer).
-#   4b. DIAGNOSTIC (1.11.104, CI #20): reports whatever listens on
-#      port 8765 (never fails the run). CI run #20 failed twice the
-#      same way — the in-build smoke test died with a stuck-port
-#      probe — so this step names any listener on 8765 in the log
-#      for the record. Run #21's diagnostic found "8765: no
-#      listener": the runner-squatter theory is CLEARED (no process
-#      held 8765 on that VM). The smoke + runtime tests still run
-#      on test ports (below) for isolation.
+#   4b. DIAGNOSTIC (1.11.104, CI #20; extended 1.11.106, CI #22):
+#      reports whatever listens on 8765, 18765 and 18766 (never
+#      fails the run). CI run #20 failed twice the same way — the
+#      in-build smoke test died with a stuck-port probe — so this
+#      step names any listener in the log for the record. Run #21's
+#      diagnostic found "8765: no listener": the runner-squatter
+#      theory is CLEARED (no process held 8765 on that VM). Run #22
+#      then failed the same way on the TEST port 18765 — a stuck
+#      listener whose identity the log never named — so the step
+#      now covers all three ports (product 8765, smoke/RT3 18765,
+#      RT4/RT5/RT10 18766) with owning process name/PID. The smoke +
+#      runtime tests still run on test ports (below) for isolation,
+#      and the harness now clears a stuck OWN backend on those
+#      ports (1.11.106) instead of failing blind.
 #   5. Validates the expected outputs exist.
 #   6. SMOKE STEP (P1, phase 2, DSK-05): runs the built
 #      StudyFlow.exe --server headless (desktop/smoke_test.py) —
@@ -142,26 +148,33 @@ jobs:
           Write-Host "Tag matches version.json: $ver"
         shell: powershell
 
-      # 1.11.104 (CI #20): name any 8765 listener BEFORE the build
-      # runs — a later step would be skipped if the build fails.
-      # Two fresh runners failed the in-build smoke test the same
-      # way (stuck-port probe on 8765), so this step reports
-      # whatever listens on 8765 for the record. Run #21 found
-      # "8765: no listener" — the squatter theory is cleared — but
-      # the step stays: if a listener ever appears, it is named in
-      # the log. This step only REPORTS; it never fails the run
-      # (both the SilentlyContinue guards and continue-on-error).
-      - name: Report port 8765 listeners (diagnostic, never fails)
+      # 1.11.104 (CI #20) + 1.11.106 (CI #22): name any listener on
+      # the product port AND both test ports BEFORE the build runs
+      # — a later step would be skipped if the build fails. Two
+      # fresh runners failed the in-build smoke test the same way
+      # (stuck-port probe), and run #22 failed it on the TEST port
+      # 18765 with the listener's identity never named in the log,
+      # so this step reports every port the pipeline uses (8765
+      # product, 18765 smoke/RT3, 18766 RT4/RT5/RT10) with owning
+      # process name/PID. Run #21 found "8765: no listener" — the
+      # squatter theory is cleared — but the step stays: if a
+      # listener ever appears, it is named in the log. This step
+      # only REPORTS; it never fails the run (both the
+      # SilentlyContinue guards and continue-on-error).
+      - name: Report listeners on 8765 / 18765 / 18766 (diagnostic, never fails)
         continue-on-error: true
         run: |
-          $c = Get-NetTCPConnection -LocalPort 8765 -State Listen -ErrorAction SilentlyContinue
-          if ($c) {
-            foreach ($x in $c) {
-              $p = Get-Process -Id $x.OwningProcess -ErrorAction SilentlyContinue
-              Write-Host "8765 LISTENER: PID $($x.OwningProcess) name=$($p.ProcessName) path=$($p.Path)"
+          $ports = @(8765, 18765, 18766)
+          foreach ($port in $ports) {
+            $c = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue
+            if ($c) {
+              foreach ($x in $c) {
+                $p = Get-Process -Id $x.OwningProcess -ErrorAction SilentlyContinue
+                Write-Host "$port LISTENER: PID $($x.OwningProcess) name=$($p.ProcessName) path=$($p.Path)"
+              }
+            } else {
+              Write-Host "$port: no listener"
             }
-          } else {
-            Write-Host "8765: no listener"
           }
         shell: powershell
 

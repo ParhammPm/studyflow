@@ -37,6 +37,7 @@ TREE = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(TREE, "desktop"))
 import smoke_test  # noqa: E402
 import runtime_test  # noqa: E402
+import test_port_utils  # noqa: E402
 
 TEST_PORT = 18765
 
@@ -138,10 +139,16 @@ class TestCIPort_11104(unittest.TestCase):
             wf = f.read()
         # The diagnostic step runs BEFORE the build (a later step
         # would be skipped when the build fails) and never fails.
-        self.assertIn("Report port 8765 listeners", wf)
-        self.assertLess(wf.index("Report port 8765 listeners"),
-                        wf.index("Build (PyInstaller"))
-        self.assertIn("Get-NetTCPConnection -LocalPort 8765", wf)
+        # 1.11.106 (CI #22): it now covers all three ports the
+        # pipeline uses — 8765 (product), 18765 (smoke/RT3), 18766
+        # (RT4/RT5/RT10) — because run #22 died on a stuck listener
+        # on 18765 whose identity the log never named.
+        self.assertIn("Report listeners on 8765 / 18765 / 18766", wf)
+        self.assertLess(
+            wf.index("Report listeners on 8765 / 18765 / 18766"),
+            wf.index("Build (PyInstaller"))
+        self.assertIn("$ports = @(8765, 18765, 18766)", wf)
+        self.assertIn("Get-NetTCPConnection -LocalPort $port", wf)
         self.assertIn("continue-on-error: true", wf)
         # The smoke step still uses test port 18765; the runtime
         # step uses --port 18766 (RT4/RT5/RT10) with --rt3-port
@@ -484,7 +491,7 @@ class TestCIPort_11105(unittest.TestCase):
         self.assertIn("self.rt3_port", src)
         # Live: RT resolves the two ports and envs correctly.
         data_dir = self._mktemp("sf-11105-rt-data-")
-        rt = runtime_test.RT("StudyFlow.exe", "1.11.105", data_dir,
+        rt = runtime_test.RT("StudyFlow.exe", "1.11.106", data_dir,
                              port=18766)
         self.assertEqual(rt.port, 18766)
         self.assertEqual(rt.rt3_port, 18765)
@@ -493,11 +500,11 @@ class TestCIPort_11105(unittest.TestCase):
         self.assertEqual(rt._env_for(18765)["KONKUR_PORT"], "18765")
         self.assertEqual(rt._env_for(18766)["KONKUR_PORT"], "18766")
         # Explicit --rt3-port wins over the default (port - 1).
-        rt2 = runtime_test.RT("StudyFlow.exe", "1.11.105", data_dir,
+        rt2 = runtime_test.RT("StudyFlow.exe", "1.11.106", data_dir,
                               port=18766, rt3_port=18770)
         self.assertEqual(rt2.rt3_port, 18770)
         # Default ports: 8765 -> RT3 on 8764.
-        rt3 = runtime_test.RT("StudyFlow.exe", "1.11.105", data_dir)
+        rt3 = runtime_test.RT("StudyFlow.exe", "1.11.106", data_dir)
         self.assertEqual(rt3.port, 8765)
         self.assertEqual(rt3.rt3_port, 8764)
         # resolve_rt3_port units.
@@ -536,7 +543,7 @@ class TestCIPort_11105(unittest.TestCase):
         fakes = self._write_fakes()
         shim = self._write_rt_shim(fakes)
         data_dir = self._mktemp("sf-11105-rt-data-")
-        rt = runtime_test.RT(shim, "1.11.105", data_dir,
+        rt = runtime_test.RT(shim, "1.11.106", data_dir,
                              port=main_port, rt3_port=rt3_port)
         old_path = os.environ.get("PATH", "")
         old_display = os.environ.pop("DISPLAY", None)
@@ -563,6 +570,309 @@ class TestCIPort_11105(unittest.TestCase):
         self.assertIn("RT4 second --server exits (bind fails)", names)
         self.assertTrue(all(ok for _, ok, _ in rt.results),
                         "RT3/RT4 results: %r" % (rt.results,))
+
+
+class TestCIPort_11106(unittest.TestCase):
+    """v1.11.106 — stuck-listener recovery for the CI test harness
+    (CI #22).
+
+    CI run #22 failed in the in-build smoke test: the built EXE
+    --server exited 1 at the pre-bind probe — a program already
+    listened on test port 18765 but never answered /api/health
+    (probe "timed out"), and the failure named nobody. Two harness
+    flaws: port_free() treated a connect timeout as "free", and
+    nothing identified the listener's owner. The harness now
+    (a) classifies a connect timeout as "timeout", never "free";
+    (b) clears a stuck process provably our own backend and retries
+    once; (c) fails naming a foreign/unknown occupant. The live
+    tests below run the real smoke_test.py gate against silent
+    listeners on Linux.
+    """
+
+    def setUp(self):
+        super().setUp()
+        self._tmp = []
+        self._procs = []
+
+    def tearDown(self):
+        for p in self._procs:
+            try:
+                if p.poll() is None:
+                    p.terminate()
+                    try:
+                        p.wait(timeout=5)
+                    except subprocess.TimeoutExpired:
+                        p.kill()
+                        p.wait(timeout=5)
+            except Exception:
+                pass
+        for d in self._tmp:
+            try:
+                import shutil
+                shutil.rmtree(d, ignore_errors=True)
+            except Exception:
+                pass
+        super().tearDown()
+
+    # ---------------------------------------------------------- helpers
+
+    def _mktemp(self, prefix):
+        d = tempfile.mkdtemp(prefix=prefix)
+        self._tmp.append(d)
+        return d
+
+    def _pick_free_port(self):
+        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        try:
+            s.bind(("127.0.0.1", 0))
+            return s.getsockname()[1]
+        finally:
+            s.close()
+
+    def _port_free(self, port, timeout=10):
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            try:
+                with socket.create_connection(("127.0.0.1", port),
+                                             timeout=1.0):
+                    return False
+            except OSError:
+                return True
+            time.sleep(0.5)
+        return False
+
+    def _write_shim(self):
+        """Same fake EXE as the 1.11.104 tests: --server runs
+        server.py (dropping any --port arg), so the port can only
+        arrive through KONKUR_PORT in the env."""
+        d = self._mktemp("sf-11106-shim-")
+        path = os.path.join(d, "fake-exe")
+        src = ("#!/usr/bin/env python3\n"
+               "import os, runpy, sys\n"
+               "sys.argv = ['server.py']\n"
+               "sys.path.insert(0, %r)\n"
+               "runpy.run_path(os.path.join(%r, 'server.py'), "
+               "run_name='__main__')\n" % (TREE, TREE))
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(src)
+        os.chmod(path, 0o755)
+        return path
+
+    def _write_silent_listener(self, port, own):
+        """A silent listener: binds 127.0.0.1:port, listens, never
+        responds — the CI #22 stuck listener. `own=True` makes its
+        command line provably our own backend (a script literally
+        named server.py, run as `python3 <tmp>/server.py <port>`);
+        `own=False` runs `python -m http.server` (a stranger that
+        404s /api/health). Returns the Popen object."""
+        if own:
+            d = self._mktemp("sf-11106-own-")
+            path = os.path.join(d, "server.py")
+            src = ("#!/usr/bin/env python3\n"
+                   "\"\"\"Silent listener, provably our own backend:\n"
+                   "its command line is `python3 <tmp>/server.py`, so\n"
+                   "is_own_backend() matches (python image + server.py\n"
+                   "in the command line) — the leftover StudyFlow\n"
+                   "--server of the CI #22 hypothesis.\"\"\"\n"
+                   "import socket, sys, time\n"
+                   "port = int(sys.argv[1])\n"
+                   "s = socket.socket(socket.AF_INET, "
+                   "socket.SOCK_STREAM)\n"
+                   "s.setsockopt(socket.SOL_SOCKET, "
+                   "socket.SO_REUSEADDR, 1)\n"
+                   "s.bind(('127.0.0.1', port))\n"
+                   "s.listen(5)\n"
+                   "while True:\n"
+                   "    time.sleep(3600)\n")
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(src)
+            cmd = [sys.executable, path, str(port)]
+        else:
+            cmd = [sys.executable, "-m", "http.server", str(port),
+                   "--bind", "127.0.0.1"]
+        p = subprocess.Popen(cmd, stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL)
+        self._procs.append(p)
+        deadline = time.time() + 15
+        while time.time() < deadline:
+            if test_port_utils.classify_port(port) == "busy":
+                return p
+            if p.poll() is not None:
+                self.fail("silent listener exited early (rc=%s)"
+                          % p.poll())
+            time.sleep(0.25)
+        self.fail("silent listener did not bind in 15 s")
+
+    # --------------------------------------------------- port classify
+
+    def test_classify_port_timeout_is_not_free(self):
+        # The 1.11.104 flaw, unit-proven: a connect timeout used to
+        # read as "free" (socket.timeout is an OSError).
+        with mock.patch.object(
+                test_port_utils.socket, "create_connection",
+                side_effect=socket.timeout("timed out")):
+            self.assertEqual(
+                test_port_utils.classify_port(18765), "timeout")
+            self.assertFalse(test_port_utils.port_free(18765))
+        with mock.patch.object(
+                test_port_utils.socket, "create_connection",
+                side_effect=ConnectionRefusedError("refused")):
+            self.assertEqual(
+                test_port_utils.classify_port(18765), "free")
+            self.assertTrue(test_port_utils.port_free(18765))
+        # Live: a listening socket is "busy", a closed port "free".
+        ls = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        try:
+            ls.bind(("127.0.0.1", 0))
+            ls.listen(1)
+            lp = ls.getsockname()[1]
+            self.assertEqual(
+                test_port_utils.classify_port(lp), "busy")
+            self.assertFalse(test_port_utils.port_free(lp))
+        finally:
+            ls.close()
+        self.assertEqual(test_port_utils.classify_port(lp), "free")
+        self.assertTrue(test_port_utils.port_free(lp))
+        # is_own_backend matches the launcher's exact definition.
+        self.assertTrue(test_port_utils.is_own_backend(
+            "StudyFlow.exe", "StudyFlow.exe --server"))
+        self.assertFalse(test_port_utils.is_own_backend(
+            "StudyFlow.exe", "StudyFlow.exe"))
+        self.assertTrue(test_port_utils.is_own_backend(
+            "python.exe", "python server.py"))
+        self.assertFalse(test_port_utils.is_own_backend(
+            "python3", "python3 -m http.server 18765"))
+        self.assertFalse(test_port_utils.is_own_backend("", ""))
+
+    # ------------------------------------------------- smoke gate live
+
+    def test_smoke_clears_silent_own_backend(self):
+        # The CI #22 failure, replayed and recovered: a silent
+        # listener provably our own backend holds the smoke port;
+        # the smoke gate must stop it and the shim server must then
+        # become healthy (exit 0, SMOKE server: PASS).
+        port = self._pick_free_port()
+        self.assertTrue(self._port_free(port, 10),
+                        "port %d busy before the test" % port)
+        fake = self._write_silent_listener(port, own=True)
+        shim = self._write_shim()
+        proc = subprocess.run(
+            [sys.executable,
+             os.path.join(TREE, "desktop", "smoke_test.py"),
+             "--mode", "server", "--exe", shim,
+             "--port", str(port)],
+            capture_output=True, text=True, timeout=120)
+        self.assertEqual(proc.returncode, 0,
+                         proc.stdout + proc.stderr)
+        self.assertIn("SMOKE server: PASS", proc.stdout)
+        self.assertIn("stopped stuck own backend", proc.stdout)
+        self.assertIsNotNone(fake.poll(),
+                             "the smoke gate should have stopped the "
+                             "stuck own backend")
+        self.assertTrue(self._port_free(port, 10),
+                        "port %d still busy after the smoke run" % port)
+
+    def test_smoke_fails_naming_foreign_owner(self):
+        # The same silent listener, owned by a stranger: the smoke
+        # test must FAIL (never kill it) and the failure must name
+        # the occupant's PID.
+        port = self._pick_free_port()
+        self.assertTrue(self._port_free(port, 10),
+                        "port %d busy before the test" % port)
+        foreign = self._write_silent_listener(port, own=False)
+        shim = self._write_shim()
+        proc = subprocess.run(
+            [sys.executable,
+             os.path.join(TREE, "desktop", "smoke_test.py"),
+             "--mode", "server", "--exe", shim,
+             "--port", str(port)],
+            capture_output=True, text=True, timeout=120)
+        self.assertEqual(proc.returncode, 1,
+                         proc.stdout + proc.stderr)
+        self.assertIn("SMOKE server: FAIL", proc.stdout)
+        self.assertIn("foreign", proc.stdout)
+        self.assertIn(str(foreign.pid), proc.stdout,
+                      "the failure must name the foreign owner PID")
+        self.assertIsNone(foreign.poll(),
+                          "the smoke test must never kill a stranger")
+        self.assertFalse(self._port_free(port, 5),
+                         "the foreign listener must still hold the "
+                         "port after the failed smoke run")
+
+    # -------------------------------------------------- RT gate live
+
+    def test_runtime_gate_clears_and_refuses(self):
+        # The runtime-test pre-run gate, live: a stuck own backend
+        # is cleared; a foreign listener raises naming its PID.
+        data_dir = self._mktemp("sf-11106-rt-data-")
+        shim = self._write_shim()
+        port = self._pick_free_port()
+        fake = self._write_silent_listener(port, own=True)
+        rt = runtime_test.RT(shim, "1.11.106", data_dir, port=port)
+        rt.ensure_port_clear(port, "main port")
+        self.assertIsNotNone(fake.poll(),
+                             "the RT gate should have stopped the "
+                             "stuck own backend")
+        self.assertTrue(self._port_free(port, 10),
+                        "port %d still busy after the RT gate" % port)
+        port2 = self._pick_free_port()
+        foreign = self._write_silent_listener(port2, own=False)
+        rt2 = runtime_test.RT(shim, "1.11.106", data_dir, port=port2)
+        with self.assertRaises(AssertionError) as ctx:
+            rt2.ensure_port_clear(port2, "main port")
+        self.assertIn(str(foreign.pid), str(ctx.exception),
+                      "the RT gate failure must name the foreign "
+                      "owner PID")
+        self.assertIsNone(foreign.poll(),
+                          "the RT gate must never kill a stranger")
+
+    # --------------------------------------------------- static wiring
+
+    def test_shared_module_wiring(self):
+        # The shared module exists and both test scripts use it; the
+        # old timeout-as-free flaw is gone from both scripts.
+        with open(os.path.join(TREE, "desktop",
+                               "test_port_utils.py"),
+                  encoding="utf-8") as f:
+            util = f.read()
+        self.assertIn("def classify_port", util)
+        self.assertIn("def port_free", util)
+        self.assertIn("def clear_stuck_own_backend", util)
+        self.assertIn("def is_own_backend", util)
+        self.assertIn("socket.timeout", util)
+        self.assertIn("def port_owner_pid", util)
+        self.assertIn("def describe_process", util)
+        for name in ("smoke_test.py", "runtime_test.py"):
+            with open(os.path.join(TREE, "desktop", name),
+                      encoding="utf-8") as f:
+                src = f.read()
+            self.assertIn("import test_port_utils", src)
+            self.assertIn("clear_stuck_own_backend", src)
+            self.assertNotIn("    except OSError:\n        return True",
+                             src,
+                             "%s still treats OSError as free" % name)
+        with open(os.path.join(TREE, "desktop", "smoke_test.py"),
+                  encoding="utf-8") as f:
+            self.assertIn("test_port_utils.port_free(PORT)", f.read())
+
+    def test_workflow_diagnostic_covers_all_test_ports(self):
+        with open(os.path.join(
+                TREE, ".github", "workflows", "build-windows.yml"),
+                encoding="utf-8") as f:
+            wf = f.read()
+        self.assertIn("Report listeners on 8765 / 18765 / 18766", wf)
+        self.assertIn("$ports = @(8765, 18765, 18766)", wf)
+        self.assertIn("Get-NetTCPConnection -LocalPort $port", wf)
+        self.assertLess(
+            wf.index("Report listeners on 8765 / 18765 / 18766"),
+            wf.index("Build (PyInstaller"))
+        self.assertIn("continue-on-error: true", wf)
+        # The smoke + RT steps are unchanged by this batch.
+        self.assertIn(
+            "smoke_test.py --mode server --exe "
+            "dist\\StudyFlow\\StudyFlow.exe --expected-version "
+            "${{ steps.version.outputs.version }} --port 18765", wf)
+        self.assertIn("--port 18766 --rt3-port 18765", wf)
 
 
 if __name__ == "__main__":

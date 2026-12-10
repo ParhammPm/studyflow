@@ -36,11 +36,21 @@ that port until TIME_WAIT clears (up to 120 s), while port_free()
 still reports "free" (a TCP connect is refused). CI #21 failed
 exactly that way: RT4's first --server could not bind 18765 after
 RT3's listener died. RT4/RT5/RT10 run on --port (18766 in CI).
-The port travels to the child processes in the KONKUR_PORT env var,
-NEVER as a --port argument: the frozen EXE drops --port args
-(launcher.py sets sys.argv = ["server.py"] in --server mode), and
-the launcher (1.11.104) honours KONKUR_PORT for its own probe too.
-The product default stays 8765.
+1.11.106 (CI #22): the in-build smoke test died the same "stuck
+listener" way on 18765 — a program already listened on the test
+port but never answered /api/health (probe "timed out"), and the
+failure named nobody. The pre-run gates in run() now use
+test_port_utils.clear_stuck_own_backend(): a stuck process provably
+our own backend is stopped and the run retried once; a healthy
+server or a foreign occupant fails the run with the occupant's
+identity named. port_free() no longer treats a connect timeout as
+"free" (the old version returned True on any OSError). The product
+probe in server.py still exits 1 on "stuck" — the kill-and-retry
+is harness-only. The port travels to the child processes in the
+KONKUR_PORT env var, NEVER as a --port argument: the frozen EXE
+drops --port args (launcher.py sets sys.argv = ["server.py"] in
+--server mode), and the launcher (1.11.104) honours KONKUR_PORT
+for its own probe too. The product default stays 8765.
 
 Windows-only: the EXE, taskkill, netstat and the WebView2 window
 only exist there. On any other platform the script exits 3
@@ -76,6 +86,20 @@ import subprocess
 import sys
 import tempfile
 import time
+from unittest import mock
+
+# Shared port-owner helpers (1.11.106, CI #22): classify_port,
+# clear_stuck_own_backend and the "provably our own backend" check
+# live in desktop/test_port_utils.py so the smoke test and the
+# runtime tests agree with the launcher on what may be stopped.
+# The import works when run as `python desktop/runtime_test.py`
+# (script dir on sys.path) and when imported by the in-repo tests
+# (desktop/ on sys.path); the fallback covers `python -m` runs.
+try:
+    import test_port_utils
+except ImportError:  # pragma: no cover - path fallback
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import test_port_utils
 
 HOST = "127.0.0.1"
 PORT = 8765
@@ -121,22 +145,10 @@ def resolve_rt3_port(argv_rt3_port=None, main_port=PORT):
 
 def parse_netstat_listeners(text, port=PORT):
     """PIDs owning a 127.0.0.1:port LISTENING socket, from `netstat
-    -ano` output text. Pure (testable anywhere)."""
-    pids = []
-    for line in text.splitlines():
-        parts = line.split()
-        if len(parts) != 5 or parts[0] != "TCP":
-            continue
-        if parts[3] != "LISTENING":
-            continue
-        if parts[1] not in ("127.0.0.1:{}".format(port),
-                            "[::1]:{}".format(port)):
-            continue
-        try:
-            pids.append(int(parts[4]))
-        except ValueError:
-            continue
-    return pids
+    -ano` output text. Pure (testable anywhere). Delegates to the
+    shared module so the parser cannot drift between the two test
+    scripts."""
+    return test_port_utils.parse_netstat_listeners(text, port)
 
 
 def probe_log_events(data_dir):
@@ -161,11 +173,11 @@ def probe_log_events(data_dir):
 # --------------------------------------------------------- win helpers
 
 def port_free(port=PORT):
-    try:
-        with socket.create_connection((HOST, port), timeout=1.0):
-            return False
-    except OSError:
-        return True
+    # 1.11.106 (CI #22): the shared classify_port() — a connect
+    # TIMEOUT is NOT "free" (the old version returned True on any
+    # OSError, so a silent listener read as "free" and the run
+    # spawned straight into the stuck port).
+    return test_port_utils.port_free(port)
 
 
 def wait_until(fn, timeout, step=0.5):
@@ -206,14 +218,10 @@ def taskkill_pid(pid):
 
 
 def netstat_owner_pid(port=PORT):
-    try:
-        out = subprocess.run(
-            ["netstat", "-ano"], capture_output=True, text=True,
-            timeout=10).stdout or ""
-    except Exception:
-        return None
-    pids = parse_netstat_listeners(out, port)
-    return pids[0] if pids else None
+    # 1.11.106: delegates to the shared module (netstat -ano on
+    # Windows, /proc/net/tcp + fd scan on Linux). Kept under this
+    # name so the RT3/RT4 checks and the in-repo pins keep working.
+    return test_port_utils.port_owner_pid(port)
 
 
 def tail_log(data_dir, name, n=15):
@@ -255,6 +263,19 @@ class RT:
     def _env_for(self, port):
         return dict(os.environ, KONKUR_DATA_DIR=self.data_dir,
                     KONKUR_PORT=str(port))
+
+    def ensure_port_clear(self, port, label):
+        """Pre-run gate (1.11.106, CI #22): a stuck process provably
+        our own backend on the test port is stopped and the run
+        retried once; a healthy server or a foreign occupant fails
+        the run with the occupant's identity named (the run #22
+        failure named nobody). Raises AssertionError when the port
+        cannot be cleared."""
+        cleared, detail = \
+            test_port_utils.clear_stuck_own_backend(port)
+        if detail.startswith("stopped stuck own backend"):
+            print("  {}: {}".format(label, detail))
+        assert cleared, "{}: {}".format(label, detail)
 
     def check(self, name, ok, detail=""):
         self.results.append((name, bool(ok), detail))
@@ -377,7 +398,8 @@ class RT:
                 lambda: get_json("/api/health", self.port)[0] == 200,
                 timeout=60)
             self.check("RT4 first --server becomes healthy", ok,
-                       "no /api/health in 60 s")
+                       "no /api/health in 60 s\nserver log tail:\n"
+                       + tail_log(self.data_dir, SERVER_LOG))
             st, ver = get_json("/api/version", self.port)
             self.check("RT4 first --server version matches",
                        st == 200
@@ -490,13 +512,15 @@ class RT:
         # 1.11.105 (CI #21): the two ports are checked separately —
         # port_free() cannot see TIME_WAIT, so the RT3 port and the
         # server port each get their own assert.
-        assert port_free(self.rt3_port), \
-            "RT3 port %d busy before the run" % self.rt3_port
+        # 1.11.106 (CI #22): each pre-run gate first clears a stuck
+        # OWN backend on the port (and fails naming a foreign
+        # occupant) instead of asserting blindly — the run #22 smoke
+        # failure named nobody.
+        self.ensure_port_clear(self.rt3_port, "RT3 port")
         self.rt3_foreign_listener()
         assert port_free(self.rt3_port), \
             "RT3 port %d busy after RT3" % self.rt3_port
-        assert port_free(self.port), \
-            "port %d busy before RT4" % self.port
+        self.ensure_port_clear(self.port, "main port")
         self.rt4_two_servers()
         assert port_free(self.port), "port %d busy after RT4" % self.port
         self.rt10_full_launcher_taskkill()
@@ -528,6 +552,45 @@ def self_check():
         f.write("not json {\n")
     assert probe_log_events(tmp) == [
         {"decision": "foreign", "pid": 42}]
+    # 1.11.106 (CI #22): the shared port helpers — a connect timeout
+    # is "timeout", never "free"; a listening socket is "busy"; a
+    # closed port is "free"; is_own_backend matches the launcher's
+    # exact definition; a free port clears at once.
+    assert test_port_utils.classify_port(1) == "free", \
+        test_port_utils.classify_port(1)
+    assert test_port_utils.port_free(1) is True
+    with mock.patch.object(
+            test_port_utils.socket, "create_connection",
+            side_effect=socket.timeout("timed out")):
+        assert test_port_utils.classify_port(18765) == "timeout"
+        assert test_port_utils.port_free(18765) is False
+    with mock.patch.object(
+            test_port_utils.socket, "create_connection",
+            side_effect=ConnectionRefusedError("refused")):
+        assert test_port_utils.classify_port(18765) == "free"
+        assert test_port_utils.port_free(18765) is True
+    ls = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        ls.bind((HOST, 0))
+        ls.listen(1)
+        lp = ls.getsockname()[1]
+        assert test_port_utils.classify_port(lp) == "busy"
+        assert test_port_utils.port_free(lp) is False
+    finally:
+        ls.close()
+    assert test_port_utils.classify_port(lp) == "free"
+    assert test_port_utils.is_own_backend(
+        "StudyFlow.exe", "StudyFlow.exe --server") is True
+    assert test_port_utils.is_own_backend(
+        "StudyFlow.exe", "StudyFlow.exe") is False
+    assert test_port_utils.is_own_backend(
+        "python.exe", "python server.py") is True
+    assert test_port_utils.is_own_backend(
+        "python3", "python3 -m http.server 18765") is False
+    assert test_port_utils.is_own_backend("", "") is False
+    cleared, detail = test_port_utils.clear_stuck_own_backend(lp)
+    assert cleared, detail
+    assert detail == "port {} is free".format(lp)
     print("runtime_test --check: pure helpers OK")
     return 0
 
