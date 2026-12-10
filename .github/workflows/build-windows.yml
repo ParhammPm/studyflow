@@ -15,10 +15,12 @@
 #      portable ZIP -> Inno Setup installer).
 #   4b. DIAGNOSTIC (1.11.104, CI #20): reports whatever listens on
 #      port 8765 (never fails the run). CI run #20 failed twice the
-#      same way — something on the runner holds 8765 without
-#      answering /api/health — so the smoke + runtime tests now run
-#      on test port 18765 (KONKUR_PORT). This step names the
-#      squatter in the log for the record.
+#      same way — the in-build smoke test died with a stuck-port
+#      probe — so this step names any listener on 8765 in the log
+#      for the record. Run #21's diagnostic found "8765: no
+#      listener": the runner-squatter theory is CLEARED (no process
+#      held 8765 on that VM). The smoke + runtime tests still run
+#      on test ports (below) for isolation.
 #   5. Validates the expected outputs exist.
 #   6. SMOKE STEP (P1, phase 2, DSK-05): runs the built
 #      StudyFlow.exe --server headless (desktop/smoke_test.py) —
@@ -30,8 +32,10 @@
 #      RT3 (foreign listener refused, PID named, left untouched),
 #      RT4 (two --server runs leave exactly one server), RT5 (port
 #      freed after every stop), RT10 (killing only the launcher PID
-#      frees the port via the parent watchdog). Runs on test port
-#      18765 (1.11.104, CI #20). Runs AFTER the
+#      frees the port via the parent watchdog). RT3 runs on test
+#      port 18765, RT4/RT5/RT10 on 18766 (1.11.105, CI #21: RT3's
+#      http.server leaves server-side TIME_WAIT on its port, which
+#      blocks RT4's bind on the same port). Runs AFTER the
 #      artifact upload (moved there 5 Dec: CI runs #9/#10/#11 were
 #      all killed ~3 s into this step by an external Ctrl+C — no
 #      script error, no timeout, RT3's own checks PASS on the real
@@ -138,14 +142,15 @@ jobs:
           Write-Host "Tag matches version.json: $ver"
         shell: powershell
 
-      # 1.11.104 (CI #20): name the 8765 squatter BEFORE the build
+      # 1.11.104 (CI #20): name any 8765 listener BEFORE the build
       # runs — a later step would be skipped if the build fails.
       # Two fresh runners failed the in-build smoke test the same
-      # way: something on the runner holds 8765 without answering
-      # /api/health, so the smoke + runtime tests now run on test
-      # port 18765 (below). This step only REPORTS; it never fails
-      # the run (both the SilentlyContinue guards and
-      # continue-on-error).
+      # way (stuck-port probe on 8765), so this step reports
+      # whatever listens on 8765 for the record. Run #21 found
+      # "8765: no listener" — the squatter theory is cleared — but
+      # the step stays: if a listener ever appears, it is named in
+      # the log. This step only REPORTS; it never fails the run
+      # (both the SilentlyContinue guards and continue-on-error).
       - name: Report port 8765 listeners (diagnostic, never fails)
         continue-on-error: true
         run: |
@@ -213,8 +218,12 @@ jobs:
       # A smoke failure FAILS the run before any artifact is
       # uploaded or attached to a release. --mode server needs no
       # GUI/WebView2, so it is deterministic on the runner.
-      # 1.11.104 (CI #20): --port 18765 — the runner has a squatter
-      # on 8765, so the smoke test runs the stack on the test port.
+      # 1.11.104 (CI #20): --port 18765 — the smoke test runs the
+      # stack on the test port (KONKUR_PORT), never on 8765, for
+      # isolation. (The run #20 failure was blamed on a runner
+      # squatter on 8765; the run #21 diagnostic found no listener
+      # there, so that theory is cleared — the test port stays for
+      # isolation.)
       # --mode full (real launcher + window path) is NOT run here:
       # it needs a working WebView2 runtime; run it by hand on a
       # Windows machine instead (stage-3 checklist in the runbook).
@@ -287,8 +296,14 @@ jobs:
       # a fatal MessageBox blocks its process until dismissed), and
       # it never kills by image name (that would also kill the
       # --server child and prove nothing about the watchdog).
-      # 1.11.104 (CI #20): --port 18765 — the runner has a squatter
-      # on 8765, so the runtime tests run the stack on the test port.
+      # 1.11.104 (CI #20) + 1.11.105 (CI #21): --port 18766
+      # --rt3-port 18765. RT3's foreign listener (python -m
+      # http.server) leaves server-side TIME_WAIT on its port, which
+      # blocks RT4's bind on the same port — so RT3 runs on its own
+      # port (18765) and RT4/RT5/RT10 on the next port up (18766).
+      # (The run #20 failure was blamed on a runner squatter on
+      # 8765; the run #21 diagnostic found no listener there, so
+      # that theory is cleared — the test ports stay for isolation.)
       # PLACEMENT (5 Dec): this step runs AFTER the artifact upload
       # on purpose. CI runs #9/#10/#11 were all killed ~3 s into it
       # by an external Ctrl+C (exit -1073741510) — no script error,
@@ -302,7 +317,7 @@ jobs:
       # runner below.
       - name: Runtime tests on the built EXE (headless, RT3/RT4/RT5/RT10)
         timeout-minutes: 10
-        run: python desktop\runtime_test.py --exe dist\StudyFlow\StudyFlow.exe --expected-version ${{ steps.version.outputs.version }} --port 18765
+        run: python desktop\runtime_test.py --exe dist\StudyFlow\StudyFlow.exe --expected-version ${{ steps.version.outputs.version }} --port 18766 --rt3-port 18765
         shell: cmd
 
       - name: Attach to GitHub release (tag runs only)

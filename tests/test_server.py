@@ -18289,7 +18289,7 @@ class TestPort_11101(unittest.TestCase):
             ver = json.loads(resp.read().decode("utf-8"))
             conn.close()
             self.assertEqual(resp.status, 200)
-            self.assertEqual(ver.get("version"), "1.11.104")
+            self.assertEqual(ver.get("version"), "1.11.105")
         finally:
             self._stop(proc, 8766)
 
@@ -18368,8 +18368,8 @@ class TestWeekGrid_11102(unittest.TestCase):
     def test_version_bump(self):
         with open(os.path.join(TREE, "version.json"), encoding="utf-8") as f:
             ver = json.load(f)
-        self.assertEqual(ver.get("version"), "1.11.104")
-        self.assertIn("v1.11.104 CI test-port fix", ver.get("notes", ""))
+        self.assertEqual(ver.get("version"), "1.11.105")
+        self.assertIn("v1.11.105 RT3/RT4 test-port split", ver.get("notes", ""))
 
 
 class TestStartup_11103(unittest.TestCase):
@@ -18778,5 +18778,5 @@ class TestStartup_11103(unittest.TestCase):
     def test_version_bump(self):
         with open(os.path.join(TREE, "version.json"), encoding="utf-8") as f:
             ver = json.load(f)
-        self.assertEqual(ver.get("version"), "1.11.104")
-        self.assertIn("v1.11.104 CI test-port fix", ver.get("notes", ""))
+        self.assertEqual(ver.get("version"), "1.11.105")
+        self.assertIn("v1.11.105 RT3/RT4 test-port split", ver.get("notes", ""))
