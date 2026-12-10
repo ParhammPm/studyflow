@@ -18117,6 +18117,9 @@ class TestPort_11101(unittest.TestCase):
     launcher passes no port and sets no KONKUR_PORT, so desktop stays
     on 8765 with its OAuth redirect untouched. Invalid values fall
     back to 8765 instead of failing to start.
+    1.11.104: the launcher now READS KONKUR_PORT too (default 8765)
+    so the CI harness can run the stack on test port 18765 — it
+    still never sets it, and the product default is unchanged.
     """
 
     def _port_free(self, port):
@@ -18229,16 +18232,28 @@ class TestPort_11101(unittest.TestCase):
         self.assertNotIn("http://localhost:8765", bat)
 
     def test_launcher_passes_no_port(self):
+        # 1.11.104: the launcher still passes no --port to the child
+        # and never SETS KONKUR_PORT — but it now READS it (default
+        # 8765) so the CI harness can run the stack on test port
+        # 18765. The product default is unchanged.
         with open(os.path.join(TREE, "desktop", "launcher.py"),
                   encoding="utf-8") as f:
             src = f.read()
         self.assertNotIn("--port", src)
-        self.assertNotIn("KONKUR_PORT", src)
+        # No assignment to KONKUR_PORT anywhere (only .get() reads).
+        self.assertNotIn('["KONKUR_PORT"] =', src)
         # The frozen --server branch runs server.py with a bare argv.
         self.assertIn('sys.argv = ["server.py"]', src)
-        # The launcher's own port is still 8765 (desktop unchanged).
-        self.assertIn("PORT = 8765", src)
-        self.assertIn('HEALTH_URL = "http://127.0.0.1:8765/api/health"', src)
+        # The port resolves from KONKUR_PORT with default 8765, and
+        # the health/version URLs are built from the resolved port.
+        self.assertIn("def _resolve_launcher_port", src)
+        self.assertIn("PORT = _resolve_launcher_port()", src)
+        self.assertIn(
+            'HEALTH_URL = "http://127.0.0.1:{}/api/health".format(PORT)',
+            src)
+        self.assertIn(
+            'VERSION_URL = "http://127.0.0.1:{}/api/version".format(PORT)',
+            src)
 
     def test_oauth_redirect_still_8765(self):
         # The fresh-connect redirect is registered for 8765 only, so a
@@ -18274,7 +18289,7 @@ class TestPort_11101(unittest.TestCase):
             ver = json.loads(resp.read().decode("utf-8"))
             conn.close()
             self.assertEqual(resp.status, 200)
-            self.assertEqual(ver.get("version"), "1.11.103")
+            self.assertEqual(ver.get("version"), "1.11.104")
         finally:
             self._stop(proc, 8766)
 
@@ -18353,8 +18368,8 @@ class TestWeekGrid_11102(unittest.TestCase):
     def test_version_bump(self):
         with open(os.path.join(TREE, "version.json"), encoding="utf-8") as f:
             ver = json.load(f)
-        self.assertEqual(ver.get("version"), "1.11.103")
-        self.assertIn("v1.11.103 Startup-architecture fix", ver.get("notes", ""))
+        self.assertEqual(ver.get("version"), "1.11.104")
+        self.assertIn("v1.11.104 CI test-port fix", ver.get("notes", ""))
 
 
 class TestStartup_11103(unittest.TestCase):
@@ -18763,5 +18778,5 @@ class TestStartup_11103(unittest.TestCase):
     def test_version_bump(self):
         with open(os.path.join(TREE, "version.json"), encoding="utf-8") as f:
             ver = json.load(f)
-        self.assertEqual(ver.get("version"), "1.11.103")
-        self.assertIn("v1.11.103 Startup-architecture fix", ver.get("notes", ""))
+        self.assertEqual(ver.get("version"), "1.11.104")
+        self.assertIn("v1.11.104 CI test-port fix", ver.get("notes", ""))
