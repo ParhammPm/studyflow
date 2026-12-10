@@ -51,6 +51,83 @@ from srv.repository import (
 SLEEP_MARKER = "گوشی رو بذار کنار"
 
 
+# 1.11.103 (10 Dec 2026): dead refresh-token latch. Testing-mode
+# refresh tokens expire after 7 days and Google answers invalid_grant
+# (the user's token died ~1 Dec). Before this, EVERY push/pull run
+# retried the refresh POST and printed its own failure line
+# ("Event-id window prefetch failed", "Live Google check failed",
+# "Done-status pull failed"), so a dead token spammed the server log
+# forever. The latch stops that: once the token is known dead,
+# google_api() raises immediately with NO network call, the sync entry
+# points skip Google work, and the notice below is printed ONCE per
+# process. A fresh connect (exchange_code) clears the latch. The
+# persisted cfg["token_dead"] flag makes a NEW process know the token
+# is dead without one more failing refresh.
+_TOKEN_DEAD = {"dead": False, "reason": "", "noticed": False}
+
+
+def mark_google_token_dead(reason):
+    """Record that the Google refresh token is dead (invalid_grant or
+    missing). Persists token_dead + last_error in the OAuth file so a
+    new process knows without retrying, and arms the in-process latch.
+    Never raises."""
+    reason = str(reason or "توکن گوگل منقضی شد — دوباره وصل شو")
+    _TOKEN_DEAD["dead"] = True
+    _TOKEN_DEAD["reason"] = reason
+    try:
+        cfg = load_oauth()
+        cfg["token_dead"] = True
+        cfg["last_error"] = reason
+        save_oauth(cfg)
+    except Exception:
+        pass
+
+
+def clear_google_token_dead():
+    """A fresh connect clears the dead-token state (latch + stored
+    flag). Never raises."""
+    _TOKEN_DEAD["dead"] = False
+    _TOKEN_DEAD["reason"] = ""
+    _TOKEN_DEAD["noticed"] = False
+    try:
+        cfg = load_oauth()
+        if cfg.get("token_dead"):
+            cfg["token_dead"] = False
+            save_oauth(cfg)
+    except Exception:
+        pass
+
+
+def google_token_dead():
+    """The dead-token reason, or "" when Google is usable. Prints the
+    disconnect notice ONCE per process (the first time the dead state
+    is observed) — later observations stay silent, so the sync threads
+    cannot spam the log. Also honours the persisted flag: a process
+    that starts with token_dead already stored observes it here
+    without one more failing refresh."""
+    if _TOKEN_DEAD["dead"]:
+        reason = _TOKEN_DEAD["reason"]
+    else:
+        try:
+            cfg = load_oauth()
+        except Exception:
+            return ""
+        if not cfg.get("token_dead"):
+            return ""
+        reason = str(cfg.get("last_error") or
+                     "توکن گوگل منقضی شد — دوباره وصل شو")
+        _TOKEN_DEAD["dead"] = True
+        _TOKEN_DEAD["reason"] = reason
+    if not _TOKEN_DEAD["noticed"]:
+        _TOKEN_DEAD["noticed"] = True
+        try:
+            print("Google disconnected (token expired): {} — sync "
+                  "skipped until reconnect.".format(reason), flush=True)
+        except Exception:
+            pass
+    return reason
+
+
 def _safe_int(value, default=0):
     """int() that never raises on a corrupt stored value (v1.11.45,
     bug-hunt B-01/B-19): a non-numeric expires_at / pending-flow ts in
@@ -825,7 +902,10 @@ def _pending_flows(cfg):
 def masked_oauth_status():
     cfg = load_oauth()
     cid = (cfg.get("client_id") or "").strip()
-    connected = bool((cfg.get("access_token") or "").strip())
+    # 1.11.103: a dead refresh token shows as disconnected even
+    # though the (expired) access token is still stored.
+    connected = bool((cfg.get("access_token") or "").strip()) \
+        and not cfg.get("token_dead")
     # v1.11.16 (audit §5 item 1.4): Testing-mode refresh tokens live
     # 7 days from the connect; warn while there is still time to
     # reconnect instead of failing with a raw Google error a week later.
@@ -899,11 +979,22 @@ def _token_expired(cfg):
 
 def refresh_access_token():
     """Exchange the stored refresh token for a fresh access token."""
+    # 1.11.103: once the token is known dead, do not POST again —
+    # the refresh already failed with invalid_grant, so retrying it
+    # on every push/pull only spams the log. Reconnect clears it.
+    dead = google_token_dead()
+    if dead:
+        raise ValueError(dead)
     cfg = load_oauth()
     rt = (cfg.get("refresh_token") or "").strip()
     cid = (cfg.get("client_id") or "").strip()
     csec = (cfg.get("client_secret") or "").strip()
     if not rt or not cid or not csec:
+        # 1.11.103: no refresh token means the token cannot be
+        # renewed — mark it dead so the sync threads stop retrying
+        # (and stop printing) instead of failing on every push/pull.
+        mark_google_token_dead(
+            "توکن گوگل منقضی شده و توکن تمدید نیست — دوباره متصل شو")
         raise ValueError("توکن گوگل منقضی شده و توکن تمدید نیست — دوباره متصل شو")
     body = urllib.parse.urlencode({
         "grant_type": "refresh_token", "refresh_token": rt,
@@ -918,6 +1009,10 @@ def refresh_access_token():
         # used to surface as a raw English error. Say plainly what
         # happened and what to do.
         if "invalid_grant" in msg:
+            # 1.11.103: the refresh token is dead — latch it so no
+            # further refresh POST is attempted this process (and no
+            # further process retries it either: the flag persists).
+            mark_google_token_dead("توکن ۷روزه منقضی شد — دوباره وصل شو")
             raise ValueError("توکن ۷روزه منقضی شد — دوباره وصل شو")
         raise ValueError(msg)
     cfg["access_token"] = str(data.get("access_token") or "")
@@ -926,6 +1021,10 @@ def refresh_access_token():
     cfg["expires_at"] = int(time.time()) + int(data.get("expires_in") or 3600) - 30
     cfg["last_error"] = None
     save_oauth(cfg)
+    # 1.11.103: a successful refresh proves the token is alive —
+    # clear the dead latch (in-process) and the persisted flag, so a
+    # token that was marked dead can revive without a reconnect.
+    clear_google_token_dead()
     return cfg
 
 
@@ -935,6 +1034,13 @@ def google_api(method, path, body=None):
     cfg = load_oauth()
     if not (cfg.get("access_token") or "").strip():
         raise ValueError("گوگل متصل نیست — اول «اتصال به گوگل» را بزن")
+    # 1.11.103: a dead refresh token raises immediately with NO
+    # network call — the refresh POST already failed with
+    # invalid_grant, so retrying it on every push/pull only spams
+    # the log. Reconnect (exchange_code) clears the latch.
+    dead = google_token_dead()
+    if dead:
+        raise ValueError(dead)
     if _token_expired(cfg):
         cfg = refresh_access_token()
     token = (cfg.get("access_token") or "").strip()
@@ -1034,6 +1140,10 @@ def exchange_code(code, state):
     cfg["expires_at"] = int(time.time()) + int(data.get("expires_in") or 3600) - 30
     cfg["connected_at"] = iso_now()
     cfg["last_error"] = None
+    # 1.11.103: a fresh connect revives Google — clear the dead-token
+    # latch (in-process) and the persisted flag.
+    cfg["token_dead"] = False
+    clear_google_token_dead()
     save_oauth(cfg)
     try:
         me = google_api("GET", "/users/me/calendarList/primary")
@@ -1184,6 +1294,12 @@ def sync_done_from_google():
     if not (cfg.get("access_token") or "").strip() \
             and not (cfg.get("refresh_token") or "").strip():
         return 0, 0, None, 0
+    # 1.11.103: a dead refresh token skips the Google list call
+    # entirely (no refresh POST, no failure print) — the reason is
+    # returned so the caller can record it once in the sync log.
+    dead = google_token_dead()
+    if dead:
+        return 0, 0, dead, 0
     try:
         first, last = _programme_range()
         live = _list_google_events(

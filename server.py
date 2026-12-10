@@ -97,6 +97,7 @@ Endpoints:
 import json
 import os
 import re
+import socket
 import sys
 import threading
 import time
@@ -245,6 +246,7 @@ from srv.google_sync import (
     exchange_code,
     get_provider,
     google_api,
+    google_token_dead,
     masked_oauth_status,
     normalize_events,
     parse_calendar_json,
@@ -2604,6 +2606,13 @@ def push_to_google(manual=False):
     if not (cfg.get("access_token") or "").strip() \
             and not (cfg.get("refresh_token") or "").strip():
         return {"ok": False, "error": "گوگل متصل نیست — اول «اتصال به گوگل» را بزن"}
+    # 1.11.103: a dead refresh token skips the whole push (no Google
+    # call at all, no failure print) — the boxes stay pending for the
+    # next push after a reconnect. google_token_dead() prints the
+    # disconnect notice once per process.
+    dead = google_token_dead()
+    if dead:
+        return {"ok": False, "error": dead}
     # v1.11.69 (M4): whole-run serialization via PUSH_RUN_LOCK —
     # acquired here, released in the finally below. The OAuth check
     # above runs lock-free (no shared state touched). The lock is
@@ -5226,6 +5235,109 @@ def harden_credential_files():
             pass
 
 
+# 1.11.103 (10 Dec 2026): startup-architecture fix — listener first,
+# no silent second bind.
+#
+# DIAGNOSIS (verified in code + the user's 10 Dec screenshot): the
+# desktop app failed to start with "server did not answer" in 60 s
+# while the spawned child (pid 18440) was still alive. The chain:
+# (a) on Windows, ThreadingHTTPServer sets allow_reuse_address=1, so
+# SO_REUSEADDR lets a SECOND server bind 8765 silently while a stuck
+# first holder still owns the port (run #13 proved this); (b) the
+# 1.11.98 pre-bind guard exited only on a healthy 200 answer — a
+# listener that exists but does not answer fell through to the bind
+# loop and shadow-bound; (c) Windows routes new connections to the
+# FIRST-bound listener, so the launcher's token-checked health polls
+# never reached the new child; (d) the launcher then killed its own
+# healthy child while the stuck holder survived — the next launch
+# repeated it (the shared log showed "parent watchdog armed" for
+# THREE different launcher PIDs). One more wedge in the same area,
+# NOT fixed here: Handler.handle() forces EVERY request, health
+# included, through the 10-slot _REQUEST_SEMAPHORE, and the server
+# sets no socket timeout — a set of stalled connections can starve
+# health. Fixes 2+3 below remove the shadow-bind, so a stuck holder
+# is killed instead of shadowed; the semaphore is left as is.
+
+# Winsock SO_EXCLUSIVEADDRUSE (0x0000000F): CPython exposes no
+# socket.SO_EXCLUSIVEADDRUSE constant, so the numeric value is used.
+_SO_EXCLUSIVEADDRUSE = 15
+
+
+class _StudyFlowHTTPServer(ThreadingHTTPServer):
+    """The HTTP server with an exclusive bind on Windows (1.11.103).
+
+    On Windows the listener socket sets SO_EXCLUSIVEADDRUSE and does
+    NOT set SO_REUSEADDR, so a second process can no longer bind the
+    same port while this listener is alive — the bind fails fast
+    (WSAEACCES) instead of sharing the port with a stuck first
+    holder. On other platforms the stock behaviour is kept (Linux
+    already refuses a second active listener, and SO_REUSEADDR stays
+    on so a quick restart after a close is not blocked by TIME_WAIT)."""
+
+    allow_reuse_address = 1
+
+    def server_bind(self):
+        if sys.platform == "win32":
+            try:
+                self.socket.setsockopt(
+                    socket.SOL_SOCKET, _SO_EXCLUSIVEADDRUSE, 1)
+            except OSError:
+                print("StudyFlow: SO_EXCLUSIVEADDRUSE unavailable; "
+                      "binding without SO_REUSEADDR instead.")
+            # Either way, never set SO_REUSEADDR on Windows: a second
+            # active listener must fail the bind instead of sharing
+            # the port (the 12x1s retry loop below still covers a
+            # previous process that is still releasing it).
+            self.allow_reuse_address = 0
+        super().server_bind()
+
+
+def _classify_pre_bind_probe(port):
+    """Classify what already listens on `port` before this process
+    binds (1.11.103). Returns (state, detail):
+      ("none", ...)    — nothing listens (connection refused): bind.
+      ("healthy", ...) — a StudyFlow server answers /api/health with
+                         {"ok": true}: do NOT start a second one.
+      ("stuck", ...)   — a listener exists but does not answer health
+                         (timeout, non-200, bad JSON, or any other
+                         error than refused): do NOT bind — a second
+                         listener would shadow it and the launcher
+                         could never reach this process.
+    The 1.11.98 guard treated "stuck" like "none" and fell through to
+    a silent second bind (SO_REUSEADDR); that is exactly the 10 Dec
+    failure. A probe timeout is 2 s; a healthy server answers in ms.
+    """
+    try:
+        import http.client
+        probe = http.client.HTTPConnection("127.0.0.1", port, timeout=2)
+        probe.request("GET", "/api/health")
+        resp = probe.getresponse()
+        body = resp.read()
+        probe.close()
+    except ConnectionRefusedError:
+        return "none", "connection refused — nothing listens"
+    except (socket.timeout, TimeoutError) as exc:
+        return "stuck", ("listener exists but /api/health timed out "
+                         "({})".format(exc))
+    except OSError as exc:
+        # Anything else that is not a refusal means something IS
+        # there (a reset, an unreachable route, a firewall drop) —
+        # never treat it as "free".
+        return "stuck", "listener probe failed ({})".format(exc)
+    except Exception as exc:  # noqa: BLE001 — probe must never crash startup
+        return "stuck", "listener probe failed ({})".format(exc)
+    if resp.status == 200:
+        try:
+            data = json.loads(body.decode("utf-8"))
+        except Exception:
+            return "stuck", "listener answered /api/health with non-JSON"
+        if isinstance(data, dict) and data.get("ok") is True:
+            return "healthy", "a StudyFlow server already answers /api/health"
+        return "stuck", 'listener answered /api/health without {"ok": true}'
+    return "stuck", ("listener answered /api/health with HTTP {}"
+                     .format(resp.status))
+
+
 if __name__ == "__main__":
     # 1.11.101 (9 Dec 2026): the effective listen port — --port N /
     # KONKUR_PORT, default 8765. Rebound here (before the guard probe,
@@ -5242,6 +5354,53 @@ if __name__ == "__main__":
         prune_update_leftovers()
     except Exception as exc:
         print("Pruning stale update files failed (ignored): {}".format(exc))
+    # 1.11.98 (5 Dec 2026, RT4) + 1.11.103: pre-bind single-instance
+    # guard. A healthy answer means a server is already running and
+    # this process must not start a second one. 1.11.103: a listener
+    # that EXISTS but does not answer health ("stuck") ALSO exits now
+    # — the old code fell through to the bind loop and, on Windows,
+    # SO_REUSEADDR let the second server bind silently while the
+    # launcher's health polls kept routing to the stuck first holder
+    # (10 Dec 2026: 60 s of "server did not answer" with a live
+    # child). Exiting here with a distinct message is the fail-fast
+    # path; the launcher (1.11.103) heals a stuck OWN backend and
+    # retries once.
+    _probe_state, _probe_detail = _classify_pre_bind_probe(PORT)
+    if _probe_state == "healthy":
+        print("A StudyFlow server is already running on port {} — "
+              "not starting a second one.".format(PORT))
+        raise SystemExit(1)
+    if _probe_state == "stuck":
+        print("A program is already listening on port {} but does not "
+              "answer as StudyFlow ({}). Not starting a second server "
+              "on this port — two servers cannot share it. Close the "
+              "program using port {} and try again."
+              .format(PORT, _probe_detail, PORT))
+        raise SystemExit(1)
+    # Retry the bind: after a self-update restart the old process may still
+    # be releasing the port when the new one starts.
+    server = None
+    last_exc = None
+    for attempt in range(12):
+        try:
+            server = _StudyFlowHTTPServer(("127.0.0.1", PORT), Handler)
+            break
+        except OSError as exc:
+            last_exc = exc
+            time.sleep(1)
+    if server is None:
+        print("Could not bind port {}: {}".format(PORT, last_exc))
+        raise SystemExit(1)
+    # 1.11.103 (listener first): the socket is listening NOW — start
+    # serving in a thread BEFORE any sync/network thread starts, so
+    # /api/health answers within ~1 s of process start even if a sync
+    # thread misbehaves (a dead Google token, a slow ICS fetch). The
+    # main thread joins the serve thread; Ctrl+C still stops the
+    # process exactly as before (KeyboardInterrupt lands in join()).
+    _serve_thread = threading.Thread(
+        target=server.serve_forever, daemon=True,
+        name="studyflow-http-server")
+    _serve_thread.start()
     sync_thread = threading.Thread(target=CLOUD_SYNC.run, daemon=True)
     sync_thread.start()
     cal_thread = threading.Thread(target=calendar_sync_loop, daemon=True)
@@ -5250,48 +5409,10 @@ if __name__ == "__main__":
     push_thread.start()
     upd_check_thread = threading.Thread(target=update_startup_check, daemon=True)
     upd_check_thread.start()
-    # 1.11.98 (5 Dec 2026, RT4): pre-bind single-instance guard.
-    # On Windows, Python's HTTPServer sets allow_reuse_address=1
-    # and the OS permits a second listener on the same port with
-    # SO_REUSEADDR, so a second `--server` would bind successfully
-    # and two servers would share one state.json. Probe /api/health
-    # first: a healthy answer means a server is already running and
-    # this process must not start a second one. ANY other outcome
-    # (refused, non-200, bad JSON, timeout, any exception) falls
-    # through to the bind loop unchanged.
-    try:
-        import http.client
-        _probe = http.client.HTTPConnection("127.0.0.1", PORT, timeout=2)
-        _probe.request("GET", "/api/health")
-        _resp = _probe.getresponse()
-        _body = _resp.read()
-        _probe.close()
-        if _resp.status == 200 and json.loads(_body.decode("utf-8")).get("ok") is True:
-            print("A StudyFlow server is already running on port {} — "
-                  "not starting a second one.".format(PORT))
-            raise SystemExit(1)
-    except SystemExit:
-        raise
-    except Exception:
-        pass
-    # Retry the bind: after a self-update restart the old process may still
-    # be releasing the port when the new one starts.
-    server = None
-    last_exc = None
-    for attempt in range(12):
-        try:
-            server = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
-            break
-        except OSError as exc:
-            last_exc = exc
-            time.sleep(1)
-    if server is None:
-        print("Could not bind port {}: {}".format(PORT, last_exc))
-        raise SystemExit(1)
     print("Konkur local site running at http://localhost:{}".format(PORT))
     print("Data directory: {}".format(DATA_DIR))
     print("Press Ctrl+C to stop.")
     try:
-        server.serve_forever()
+        _serve_thread.join()
     except KeyboardInterrupt:
         print("\nStopped.")

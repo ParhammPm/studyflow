@@ -17009,7 +17009,7 @@ class TestDashboardRedesign_1194(unittest.TestCase):
             "data.json": "fe48ce53f7afabd4fb6c932aae8c6f0bdbd8219ccf5392e8f76edcfa058e683a",
             "public/testbook-seed.json": "bcf9a26e82a9900ce8e729f2f9f7dc87eada5996fcb67fe36ba9732d1c2f92c8",
             "public/testbook.json": "bcf9a26e82a9900ce8e729f2f9f7dc87eada5996fcb67fe36ba9732d1c2f92c8",
-            "server.py": "cf745c953e086e9aa11106ccd7dcaf92dc2657d35fc2a193140799682898a172",  # 1.11.101 (9 Dec 2026): web port 8766 — resolve_port() import + __main__ rebind + guard/startup prints use PORT; data files unchanged
+            "server.py": "29363212469081da795857f518a8396915aced47fa76226eee912d1c1f6aa896",  # 1.11.103 (10 Dec 2026): startup-architecture fix — listener first (_serve_thread) + exclusive bind (_StudyFlowHTTPServer, _classify_pre_bind_probe) + dead-token early return in push_to_google; data files unchanged
         }
         for rel, h in expect.items():
             got = hashlib.sha256(open(os.path.join(TREE, rel), "rb").read()).hexdigest()
@@ -17180,7 +17180,7 @@ class TestRollout1194(unittest.TestCase):
             "public/testbook-seed.json": "bcf9a26e82a9900ce8e729f2f9f7dc87eada5996fcb67fe36ba9732d1c2f92c8",
             "public/testbook.json": "bcf9a26e82a9900ce8e729f2f9f7dc87eada5996fcb67fe36ba9732d1c2f92c8",
             "exams.json": "4c9161071ef4b8cd30839782c18249abda9a5ade39c5ccb4e206b231eb54fb46",
-            "server.py": "cf745c953e086e9aa11106ccd7dcaf92dc2657d35fc2a193140799682898a172",  # 1.11.101 (9 Dec 2026): web port 8766 — resolve_port() import + __main__ rebind + guard/startup prints use PORT; data files unchanged
+            "server.py": "29363212469081da795857f518a8396915aced47fa76226eee912d1c1f6aa896",  # 1.11.103 (10 Dec 2026): startup-architecture fix — listener first (_serve_thread) + exclusive bind (_StudyFlowHTTPServer, _classify_pre_bind_probe) + dead-token early return in push_to_google; data files unchanged
         }
         for rel, h in expect.items():
             got = hashlib.sha256(open(os.path.join(TREE, rel), "rb").read()).hexdigest()
@@ -18274,7 +18274,7 @@ class TestPort_11101(unittest.TestCase):
             ver = json.loads(resp.read().decode("utf-8"))
             conn.close()
             self.assertEqual(resp.status, 200)
-            self.assertEqual(ver.get("version"), "1.11.102")
+            self.assertEqual(ver.get("version"), "1.11.103")
         finally:
             self._stop(proc, 8766)
 
@@ -18353,5 +18353,415 @@ class TestWeekGrid_11102(unittest.TestCase):
     def test_version_bump(self):
         with open(os.path.join(TREE, "version.json"), encoding="utf-8") as f:
             ver = json.load(f)
-        self.assertEqual(ver.get("version"), "1.11.102")
-        self.assertIn("v1.11.102 Weekly calendar density", ver.get("notes", ""))
+        self.assertEqual(ver.get("version"), "1.11.103")
+        self.assertIn("v1.11.103 Startup-architecture fix", ver.get("notes", ""))
+
+
+class TestStartup_11103(unittest.TestCase):
+    """v1.11.103 — startup-architecture fix (10 Dec 2026).
+
+    The desktop app failed to start with "server did not answer" in
+    60 s while the spawned child was still alive. Verified root
+    cause: on Windows SO_REUSEADDR let a second server bind 8765
+    silently while a stuck first holder owned the port; the 1.11.98
+    guard fell through on any non-healthy probe answer; Windows
+    routes new connections to the first-bound listener, so the
+    launcher's token-checked health polls never reached the new
+    child, which was then killed while the stuck holder survived.
+    Fixes: (1) listener first — the socket serves before any sync
+    thread starts; (2) no silent second bind — SO_EXCLUSIVEADDRUSE
+    on Windows + the pre-bind probe exits on a "stuck" listener;
+    (3) launcher self-heal for a stuck OWN backend (covered by
+    tests/test_launcher.py); (4) a dead Google refresh token latches
+    Google disconnected instead of retry-spamming every push/pull.
+    """
+
+    def _free_port(self):
+        s = socket.socket()
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+        s.close()
+        return port
+
+    def _port_free(self, port):
+        try:
+            with socket.create_connection(("127.0.0.1", port), timeout=1.0):
+                return False
+        except OSError:
+            return True
+
+    def _wait_health(self, port, timeout=30):
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            try:
+                conn = http.client.HTTPConnection("127.0.0.1", port, timeout=2)
+                conn.request("GET", "/api/health")
+                resp = conn.getresponse()
+                body = resp.read()
+                conn.close()
+                if resp.status == 200 and json.loads(body.decode("utf-8")).get("ok") is True:
+                    return json.loads(body.decode("utf-8"))
+            except Exception:
+                pass
+            time.sleep(0.5)
+        return None
+
+    def _wait_port_free(self, port, timeout=10):
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            if self._port_free(port):
+                return True
+            time.sleep(0.5)
+        return False
+
+    def _spawn(self, args, env_extra=None, data_dir=None):
+        import subprocess
+        if data_dir is None:
+            data_dir = tempfile.mkdtemp(prefix="sf-11103-")
+        env = dict(os.environ, KONKUR_DATA_DIR=data_dir)
+        if env_extra:
+            env.update(env_extra)
+        proc = subprocess.Popen(
+            [sys.executable, server.__file__] + args, env=env,
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            text=True)
+        return proc, data_dir
+
+    def _stop(self, proc, port):
+        try:
+            if proc.poll() is None:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=15)
+                except Exception:
+                    proc.kill()
+                    proc.wait(timeout=10)
+        finally:
+            self.assertTrue(self._wait_port_free(port, 10),
+                            "port %d still busy after the server stopped" % port)
+
+    # ---- fix 2: pre-bind probe classification ----
+
+    def test_pre_bind_probe_classification(self):
+        # Free port -> "none".
+        port = self._free_port()
+        state, _detail = server._classify_pre_bind_probe(port)
+        self.assertEqual(state, "none")
+        # Healthy server -> "healthy".
+        self.assertTrue(self._wait_port_free(port, 10),
+                        "port %d busy before the probe test" % port)
+        proc, _dd = self._spawn(["--port", str(port)])
+        try:
+            self.assertIsNotNone(self._wait_health(port, 30),
+                                 "server did not become healthy")
+            state, _detail = server._classify_pre_bind_probe(port)
+            self.assertEqual(state, "healthy")
+        finally:
+            self._stop(proc, port)
+        # Silent listener (bound, never answers) -> "stuck".
+        port2 = self._free_port()
+        stub = socket.socket()
+        stub.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        stub.bind(("127.0.0.1", port2))
+        stub.listen(5)
+        try:
+            state, detail = server._classify_pre_bind_probe(port2)
+            self.assertEqual(state, "stuck", detail)
+        finally:
+            stub.close()
+        # HTTP listener answering non-200 on /api/health -> "stuck".
+        port3 = self._free_port()
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+        class _NotFound(BaseHTTPRequestHandler):
+            def do_GET(self):
+                self.send_response(404)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+
+            def log_message(self, *a):  # noqa: ARG002
+                pass
+
+        httpd = ThreadingHTTPServer(("127.0.0.1", port3), _NotFound)
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        try:
+            state, _detail = server._classify_pre_bind_probe(port3)
+            self.assertEqual(state, "stuck")
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+
+    # ---- fix 2: second server on a healthy port exits fast ----
+
+    def test_second_server_exits_fast_on_healthy(self):
+        port = 18765
+        self.assertTrue(self._wait_port_free(port, 10),
+                        "port %d busy before the guard test" % port)
+        first, _dd = self._spawn(["--port", str(port)])
+        try:
+            self.assertIsNotNone(self._wait_health(port, 30),
+                                 "first server did not become healthy")
+            t0 = time.time()
+            second, _dd2 = self._spawn(["--port", str(port)])
+            try:
+                out, _ = second.communicate(timeout=30)
+            except Exception:
+                second.kill()
+                out, _ = second.communicate()
+                self.fail("second server did not exit within 30 s")
+            elapsed = time.time() - t0
+            self.assertEqual(second.returncode, 1,
+                             "second server exit=%s (expected 1)\n%s"
+                             % (second.returncode, out))
+            self.assertLess(elapsed, 10,
+                            "second server took %.1f s to exit — the "
+                            "guard probe should stop it in ~2 s, not "
+                            "via the 12 s bind-retry loop" % elapsed)
+            self.assertIn("already running", out,
+                          "second server printed no guard message:\n%s" % out)
+            self.assertIsNotNone(self._wait_health(port, 5),
+                                 "first server lost health after the second exit")
+        finally:
+            self._stop(first, port)
+
+    # ---- fix 2: stuck listener -> fast exit, distinct message, no shadow bind ----
+
+    def test_stuck_listener_exits_fast_with_distinct_message(self):
+        port = 18766
+        self.assertTrue(self._wait_port_free(port, 10),
+                        "port %d busy before the stuck-listener test" % port)
+        stub = socket.socket()
+        stub.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        stub.bind(("127.0.0.1", port))
+        stub.listen(5)
+        try:
+            t0 = time.time()
+            proc, _dd = self._spawn(["--port", str(port)])
+            try:
+                out, _ = proc.communicate(timeout=30)
+            except Exception:
+                proc.kill()
+                out, _ = proc.communicate()
+                self.fail("server on a stuck port did not exit within 30 s")
+            elapsed = time.time() - t0
+            self.assertEqual(proc.returncode, 1,
+                             "server exit=%s (expected 1)\n%s"
+                             % (proc.returncode, out))
+            self.assertLess(elapsed, 10,
+                            "server on a stuck port took %.1f s to exit — "
+                            "the 1.11.103 probe must fail fast, not via "
+                            "the 12 s bind-retry loop" % elapsed)
+            self.assertIn("does not answer as StudyFlow", out,
+                          "no distinct stuck-listener message:\n%s" % out)
+            self.assertNotIn("already running", out,
+                             "stuck listener misreported as healthy:\n%s" % out)
+            # No shadow bind: the stub still owns the port and no
+            # StudyFlow server answers health on it.
+            self.assertIsNone(self._wait_health(port, 3),
+                              "a StudyFlow server answers on the stuck port")
+        finally:
+            stub.close()
+        self.assertTrue(self._wait_port_free(port, 10),
+                        "port %d still busy after the stub closed" % port)
+
+    # ---- fix 1: listener first — health answers while a sync fetch hangs ----
+
+    def test_health_answers_fast_while_sync_blocked(self):
+        # Silent TLS stub: accepts TCP, never speaks, so the ICS
+        # fetch's TLS handshake hangs until the 25 s fetch timeout.
+        # The calendar sync thread starts its pull ~5 s after server
+        # start and then blocks in that fetch; /api/health must still
+        # answer the whole time (listener first).
+        stub_port = self._free_port()
+        stub = socket.socket()
+        stub.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        stub.bind(("127.0.0.1", stub_port))
+        stub.listen(5)
+        held = []
+
+        def _accept_hold():
+            while True:
+                try:
+                    conn, _addr = stub.accept()
+                except OSError:
+                    return
+                held.append(conn)
+
+        threading.Thread(target=_accept_hold, daemon=True).start()
+        port = 18767
+        self.assertTrue(self._wait_port_free(port, 10),
+                        "port %d busy before the listener-first test" % port)
+        data_dir = tempfile.mkdtemp(prefix="sf-11103-sync-")
+        server.atomic_write_json(
+            os.path.join(data_dir, "calendar_config.json"),
+            {"ics_url": "https://127.0.0.1:%d/cal.ics" % stub_port,
+             "enabled": True, "interval_minutes": 5, "log": []})
+        proc, _dd = self._spawn(["--port", str(port)], data_dir=data_dir)
+        try:
+            t0 = time.time()
+            health = self._wait_health(port, timeout=10)
+            self.assertIsNotNone(health, "server did not become healthy")
+            self.assertLess(time.time() - t0, 5,
+                            "health took %.1f s after spawn — the "
+                            "listener must answer within ~1 s, before "
+                            "any sync thread can delay it"
+                            % (time.time() - t0))
+            # ~9 s after spawn the sync thread is blocked in the
+            # hanging ICS fetch; health must still answer fast.
+            while time.time() - t0 < 9:
+                time.sleep(0.5)
+            t1 = time.time()
+            health2 = self._wait_health(port, timeout=5)
+            self.assertIsNotNone(health2,
+                                 "health stopped answering while the "
+                                 "sync thread was blocked in its fetch")
+            self.assertLess(time.time() - t1, 3,
+                            "health answered slowly (%.1f s) while the "
+                            "sync fetch was in flight"
+                            % (time.time() - t1))
+        finally:
+            self._stop(proc, port)
+            stub.close()
+            for conn in held:
+                try:
+                    conn.close()
+                except Exception:
+                    pass
+
+    # ---- fix 1: source order (bind + serve before sync threads) ----
+
+    def test_listener_first_source_order(self):
+        with open(server.__file__, encoding="utf-8") as f:
+            src = f.read()
+        self.assertIn("class _StudyFlowHTTPServer(ThreadingHTTPServer):", src)
+        self.assertIn("_SO_EXCLUSIVEADDRUSE = 15", src)
+        main = src[src.index('if __name__ == "__main__":'):]
+        self.assertLess(main.index("server = _StudyFlowHTTPServer("),
+                        main.index("_serve_thread.start()"),
+                        "the socket must bind before serving starts")
+        self.assertLess(main.index("_serve_thread.start()"),
+                        main.index("sync_thread.start()"),
+                        "serving must start before any sync thread")
+        self.assertIn("_serve_thread.join()", main)
+        self.assertNotIn("\n        server.serve_forever()", main,
+                         "serve_forever must not run on the main thread")
+
+    # ---- fix 4: dead Google token backoff ----
+
+    def _write_oauth(self, **extra):
+        cfg = {"client_id": "cid", "client_secret": "csec",
+               "access_token": "expired-access",
+               "refresh_token": "dead-refresh",
+               "expires_at": 0}
+        cfg.update(extra)
+        server.atomic_write_json(server.GOOGLE_OAUTH_FILE, cfg)
+        return cfg
+
+    def setUp(self):
+        super().setUp()
+        google_sync.clear_google_token_dead()
+        try:
+            os.remove(server.GOOGLE_OAUTH_FILE)
+        except OSError:
+            pass
+
+    def tearDown(self):
+        google_sync.clear_google_token_dead()
+        try:
+            os.remove(server.GOOGLE_OAUTH_FILE)
+        except OSError:
+            pass
+        super().tearDown()
+
+    def test_dead_token_backoff(self):
+        calls = []
+
+        def _fake_request(method, url, headers=None, data=None):
+            calls.append((method, url))
+            if "oauth2.googleapis.com/token" in url:
+                return 400, {"error": "invalid_grant",
+                             "error_description":
+                                 "Token has been expired or revoked."}
+            return 200, {}
+
+        orig_request = google_sync._google_request
+        google_sync._google_request = _fake_request
+        try:
+            self._write_oauth()
+            # First refresh fails with invalid_grant (one POST).
+            with self.assertRaises(ValueError) as cm:
+                google_sync.refresh_access_token()
+            self.assertIn("۷روزه", str(cm.exception))
+            self.assertEqual(len(calls), 1)
+            # The disconnect notice prints exactly once per process,
+            # however often the dead state is observed.
+            buf = io.StringIO()
+            old_stdout = sys.stdout
+            sys.stdout = buf
+            try:
+                for _ in range(3):
+                    self.assertTrue(google_sync.google_token_dead())
+            finally:
+                sys.stdout = old_stdout
+            self.assertEqual(
+                buf.getvalue().count("Google disconnected (token expired)"),
+                1)
+            # A second refresh makes NO further network call.
+            with self.assertRaises(ValueError):
+                google_sync.refresh_access_token()
+            self.assertEqual(len(calls), 1)
+            # google_api also short-circuits without network.
+            with self.assertRaises(ValueError):
+                google_sync.google_api(
+                    "GET", "/users/me/calendarList/primary")
+            self.assertEqual(len(calls), 1)
+            # The status shows Google disconnected.
+            self.assertFalse(google_sync.masked_oauth_status()["connected"])
+            # The done-status pull skips Google entirely.
+            applied, conflicts, err, skipped = \
+                google_sync.sync_done_from_google()
+            self.assertEqual((applied, conflicts, skipped), (0, 0, 0))
+            self.assertTrue(err)
+            self.assertEqual(len(calls), 1)
+            # Clearing the latch revives Google: a fresh (mocked)
+            # refresh succeeds and the status is connected again.
+            google_sync.clear_google_token_dead()
+
+            def _fake_request_ok(method, url, headers=None, data=None):
+                calls.append((method, url))
+                return 200, {"access_token": "fresh-access",
+                             "expires_in": 3600}
+
+            google_sync._google_request = _fake_request_ok
+            cfg = google_sync.refresh_access_token()
+            self.assertEqual(cfg.get("access_token"), "fresh-access")
+            self.assertEqual(len(calls), 2)
+            self.assertTrue(google_sync.masked_oauth_status()["connected"])
+        finally:
+            google_sync._google_request = orig_request
+
+    def test_push_skips_google_when_token_dead(self):
+        self._write_oauth()
+        orig_dead = server.google_token_dead
+        orig_api = server.google_api
+        server.google_token_dead = lambda: ("توکن ۷روزه منقضی شد — "
+                                            "دوباره وصل شو")
+
+        def _must_not_call(*args, **kwargs):  # noqa: ARG001
+            raise AssertionError(
+                "google_api must not be called when the token is dead")
+
+        server.google_api = _must_not_call
+        try:
+            result = server.push_to_google()
+        finally:
+            server.google_token_dead = orig_dead
+            server.google_api = orig_api
+        self.assertFalse(result["ok"])
+        self.assertIn("۷روزه", result["error"])
+
+    def test_version_bump(self):
+        with open(os.path.join(TREE, "version.json"), encoding="utf-8") as f:
+            ver = json.load(f)
+        self.assertEqual(ver.get("version"), "1.11.103")
+        self.assertIn("v1.11.103 Startup-architecture fix", ver.get("notes", ""))
