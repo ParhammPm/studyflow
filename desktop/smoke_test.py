@@ -39,13 +39,26 @@ a --port argument: the frozen EXE drops --port args (launcher.py
 sets sys.argv = ["server.py"] in --server mode). The product
 default stays 8765.
 
+Stuck listener (1.11.106, CI #22): the same stuck listener killed
+run #22 on 18765 — the built EXE --server exited 1 at the pre-bind
+probe ("listener exists but /api/health timed out"). The gate in
+main() now uses test_port_utils.clear_stuck_own_backend(): a stuck
+process provably OUR OWN backend is stopped and the run retried
+once; a healthy server or a foreign occupant fails the run with
+the occupant's identity named. port_free() no longer treats a
+connect timeout as "free" (the 1.11.104 flaw: socket.timeout is an
+OSError) — see desktop/test_port_utils.py.
+
 Safety rules
 ------------
-* The test NEVER kills a process it did not start, and never touches
-  real user data: KONKUR_DATA_DIR is a fresh temp dir, removed at
-  the end (on failure it is kept and its path printed, for diagnosis).
+* The test NEVER kills a process it did not start — EXCEPT a stuck
+  process provably our own backend (1.11.106): when the port is
+  busy at the start, clear_stuck_own_backend() stops a stuck
+  StudyFlow --server leftover and retries once; a healthy server or
+  a foreign occupant fails the run with its identity named instead.
 * If the port is busy at the start, the test FAILS immediately with
-  a clear message instead of waiting or killing the occupant.
+  a clear message instead of waiting — unless the occupant is a
+  stuck own backend (see above).
 * wait_health fails fast when the child already exited (1.11.104):
   the old loop waited the full 60 s timeout on a dead process (CI
   #20 wasted ~50 s there after the probe killed the child).
@@ -70,13 +83,25 @@ import argparse
 import json
 import os
 import shutil
-import socket
 import subprocess
 import sys
 import tempfile
 import time
 import urllib.request
 import urllib.error
+
+# Shared port-owner helpers (1.11.106, CI #22): classify_port,
+# clear_stuck_own_backend and the "provably our own backend" check
+# live in desktop/test_port_utils.py so the smoke test and the
+# runtime tests agree with the launcher on what may be stopped.
+# The import works when run as `python desktop/smoke_test.py`
+# (script dir on sys.path) and when imported by the in-repo tests
+# (desktop/ on sys.path); the fallback covers `python -m` runs.
+try:
+    import test_port_utils
+except ImportError:  # pragma: no cover - path fallback
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import test_port_utils
 
 HOST = "127.0.0.1"
 # 1.11.104 (CI #20): the CI test port. The GitHub runner has a
@@ -118,11 +143,11 @@ def read_version():
 
 
 def port_free():
-    try:
-        with socket.create_connection((HOST, PORT), timeout=1.0):
-            return False
-    except OSError:
-        return True
+    # 1.11.106 (CI #22): the shared classify_port() — a connect
+    # TIMEOUT is NOT "free" (the old local version returned True
+    # on any OSError, so a silent listener read as "free" and the
+    # smoke test spawned straight into the stuck port).
+    return test_port_utils.port_free(PORT)
 
 
 def wait_port_free(timeout=15.0):
@@ -266,12 +291,20 @@ def main(argv=None):
         require_frozen = (sys.platform == "win32"
                           and not args.no_require_frozen)
 
-    if not port_free():
-        print("SMOKE {}: FAIL - port {} is already in use before the "
-              "smoke run; close the program using it and re-run "
-              "(this test never kills another process).".format(
-                  mode, port))
+    # 1.11.106 (CI #22): clear the port first. A stuck process
+    # provably our own backend is stopped and the run retried once;
+    # a healthy server or a foreign occupant fails the run with the
+    # occupant's identity named — the run #22 failure ("a program
+    # is already listening on 18765 but does not answer") named
+    # nobody, so the cause could not be found from the log.
+    cleared, clear_detail = \
+        test_port_utils.clear_stuck_own_backend(port)
+    if not cleared:
+        print("SMOKE {}: FAIL - port {} is occupied: {}".format(
+            mode, port, clear_detail))
         return 1
+    if clear_detail.startswith("stopped stuck own backend"):
+        print("SMOKE {}: {}".format(mode, clear_detail))
 
     data_dir = tempfile.mkdtemp(prefix="studyflow-smoke-")
     # KONKUR_PORT carries the port to the child: the frozen EXE drops
