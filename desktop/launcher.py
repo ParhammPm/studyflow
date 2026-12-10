@@ -157,6 +157,10 @@ import webbrowser
 HOST = "127.0.0.1"
 PORT = 8765
 HEALTH_URL = "http://127.0.0.1:8765/api/health"
+# 1.11.103: /api/version as a module-level URL (was hardcoded inside
+# fetch_version) so the stuck-backend recovery can be tested against
+# a different port by patching the three URL/port constants together.
+VERSION_URL = "http://127.0.0.1:8765/api/version"
 # P3 (5 Dec 2026, phase 3, DSK-18): 30 s -> 60 s. A first launch on a
 # slow/cold machine (Defender scanning the ~30 MB bundle) could take
 # longer than 30 s, and the launcher then killed a healthy but slow
@@ -290,9 +294,10 @@ def log_probe_event(event):
       version_answer (the observed /api/version dict or None),
       pid, process, child_pid, child_exit_code, detail (short text).
     Decision values: free_spawn, studyflow_attach, foreign,
-    startup_failed, health_check_failed, spawn_failed,
-    already_running_mutex, ui_import_failed, boot_tree_missing,
-    server_down_mid_session, window_open_failed.
+    foreign_recovered, foreign_after_recovery, startup_failed,
+    health_check_failed, spawn_failed, already_running_mutex,
+    ui_import_failed, boot_tree_missing, server_down_mid_session,
+    window_open_failed.
     """
     try:
         record = {
@@ -611,7 +616,7 @@ def health_ok(timeout=2.0, expected_token=None):
 
 def fetch_version(timeout=2.0):
     """GET /api/version ({"version", "build_date", "frozen"}) or None."""
-    return fetch_json("http://127.0.0.1:8765/api/version", timeout=timeout)
+    return fetch_json(VERSION_URL, timeout=timeout)
 
 
 def _linux_port_owner_pid(port):
@@ -693,9 +698,13 @@ def _windows_port_owner_pid(port):
     return None
 
 
-def find_port_owner_pid(port=PORT):
+def find_port_owner_pid(port=None):
     """Owning PID of the 127.0.0.1:port listener, or None (best
-    effort — callers must work without it)."""
+    effort — callers must work without it). 1.11.103: the port
+    resolves at call time (was a def-time default) so the recovery
+    path can be tested against a different port."""
+    if port is None:
+        port = PORT
     if sys.platform == "win32":
         return _windows_port_owner_pid(port)
     if sys.platform.startswith("linux"):
@@ -737,6 +746,193 @@ def describe_process(pid):
     except Exception:
         pass
     return "pid {}".format(pid)
+
+
+def _read_proc_file(pid, filename, binary=False):
+    """Read /proc/<pid>/<filename>, retrying briefly: right after a
+    fork the entry can read empty until the child execs, so a single
+    read is not reliable evidence. Returns the content, or "" when
+    unreadable. Never raises."""
+    deadline = time.time() + 2.0
+    while True:
+        try:
+            if binary:
+                with open(os.path.join("/proc", str(pid), filename),
+                          "rb") as f:
+                    data = f.read()
+            else:
+                with open(os.path.join("/proc", str(pid), filename),
+                          encoding="utf-8") as f:
+                    data = f.read()
+            if data:
+                return data
+        except Exception:
+            pass
+        if time.time() >= deadline:
+            return b"" if binary else ""
+        time.sleep(0.05)
+
+
+def process_image(pid):
+    """Image/exe name of a PID ("StudyFlow.exe", "python.exe"), or ""
+    when unreadable. Never raises. Windows: tasklist; other
+    platforms: /proc/<pid>/comm."""
+    if pid is None:
+        return ""
+    try:
+        if sys.platform == "win32":
+            out = subprocess.run(
+                ["tasklist", "/FI", "PID eq {}".format(pid),
+                 "/FO", "CSV", "/NH"],
+                capture_output=True, text=True, timeout=10).stdout or ""
+            for line in out.splitlines():
+                line = line.strip().strip('"')
+                if not line:
+                    continue
+                name = line.split('","')[0].strip('"')
+                if name:
+                    return name
+            return ""
+        return _read_proc_file(pid, "comm").strip()
+    except Exception:
+        return ""
+
+
+def process_cmdline(pid):
+    """Full command line of a PID, or "" when unreadable. Never
+    raises. Windows: PowerShell Get-CimInstance Win32_Process
+    (wmic is removed from current Windows 11); other platforms:
+    /proc/<pid>/cmdline. This is the evidence the stuck-backend
+    recovery needs: the image name alone cannot tell a frozen
+    StudyFlow.exe --server child apart from the StudyFlow.exe
+    launcher itself."""
+    if pid is None:
+        return ""
+    try:
+        if sys.platform == "win32":
+            cmd = ["powershell", "-NoProfile", "-NonInteractive",
+                   "-Command",
+                   "Get-CimInstance Win32_Process -Filter "
+                   "\"ProcessId = {}\" | Select-Object -ExpandProperty "
+                   "CommandLine".format(int(pid))]
+            kwargs = {"capture_output": True, "text": True, "timeout": 15,
+                      "creationflags": subprocess.CREATE_NO_WINDOW}
+            out = subprocess.run(cmd, **kwargs).stdout or ""
+            return out.strip()
+        raw = _read_proc_file(pid, "cmdline", binary=True)
+        args = [a for a in raw.split(b"\x00") if a]
+        return b" ".join(args).decode("utf-8", "replace")
+    except Exception:
+        return ""
+
+
+def is_own_backend(image, cmdline):
+    """True ONLY when the process is provably our own backend:
+      - frozen: image StudyFlow.exe AND "--server" in the command
+        line (the launcher itself is StudyFlow.exe WITHOUT --server
+        and never listens, so it is excluded);
+      - dev: a python image AND "server.py" in the command line.
+    Anything else (a stranger on the port, an unreadable process, a
+    bare image with no command line) is False — the recovery path
+    must refuse, never kill a stranger."""
+    image = (image or "").strip().lower()
+    cmdline = cmdline or ""
+    if image == "studyflow.exe" and "--server" in cmdline:
+        return True
+    if (image.startswith("python") or image == "python3") \
+            and "server.py" in cmdline:
+        return True
+    return False
+
+
+def _stop_process_by_pid(pid, timeout_s=10.0):
+    """Stop a process by PID (terminate, then kill) and wait until it
+    is gone, up to timeout_s. Returns True when the PID no longer
+    answers as alive. Never raises. Windows: taskkill /F (the
+    launcher has no handle to the foreign child, so terminate/kill
+    must go through the OS); POSIX: SIGTERM, then SIGKILL."""
+    if pid is None:
+        return False
+    try:
+        if sys.platform == "win32":
+            try:
+                subprocess.run(
+                    ["taskkill", "/PID", str(int(pid)), "/F"],
+                    capture_output=True, timeout=10)
+            except Exception:
+                pass
+        else:
+            import signal
+            try:
+                os.kill(int(pid), signal.SIGTERM)
+            except OSError:
+                pass
+    except Exception:
+        return False
+    deadline = time.time() + timeout_s
+    while time.time() < deadline:
+        if not _parent_alive(int(pid)):
+            return True
+        time.sleep(0.25)
+    # One forceful retry on POSIX (SIGKILL), then a final check.
+    try:
+        if sys.platform != "win32":
+            import signal
+            os.kill(int(pid), signal.SIGKILL)
+    except Exception:
+        pass
+    deadline = time.time() + 5.0
+    while time.time() < deadline:
+        if not _parent_alive(int(pid)):
+            return True
+        time.sleep(0.25)
+    return False
+
+
+def try_recover_stuck_own_backend(probe):
+    """Self-heal for a stuck OWN backend on the port (1.11.103).
+
+    The 10 Dec failure: a stuck StudyFlow server held 8765 without
+    answering /api/health, the launcher spawned a shadow child that
+    could never be reached, and the healthy child was killed while
+    the stuck holder survived. This recovers exactly that case — and
+    nothing else:
+      1. the occupant must NOT answer /api/health as healthy (an
+         answering backend is attached to, never killed);
+      2. its PID must be known and its command line must prove it is
+         our own backend (is_own_backend);
+      3. stop it, wait for the port to free (up to 10 s).
+    Returns (recovered, detail). A single attempt only — the caller
+    re-probes afterwards and fatals if the port is still foreign.
+    Never raises."""
+    try:
+        health = probe.get("health")
+        if health is not None and health.get("ok"):
+            return False, ("occupant answers /api/health — not a stuck "
+                           "backend; refusing to stop it")
+        pid = probe.get("pid")
+        if not pid:
+            return False, "no owner PID found for the port occupant"
+        image = process_image(pid)
+        cmdline = process_cmdline(pid)
+        if not is_own_backend(image, cmdline):
+            return False, ("occupant is not a StudyFlow backend "
+                           "({} pid {}; refusing to stop it)"
+                           .format(image or "unknown image", pid))
+        if not _stop_process_by_pid(pid):
+            return False, ("could not stop stuck own backend "
+                           "(pid {})".format(pid))
+        deadline = time.time() + 10.0
+        while time.time() < deadline:
+            connected, _err = _connect_probe()
+            if not connected:
+                return True, ("stopped stuck own backend ({} pid {}) "
+                              "— port free".format(image, pid))
+            time.sleep(0.5)
+        return False, ("stopped own backend (pid {}) but the port "
+                       "is still busy".format(pid))
+    except Exception as exc:  # noqa: BLE001 — recovery must never crash startup
+        return False, "recovery failed: {}".format(exc)
 
 
 def probe_port():
@@ -1320,6 +1516,20 @@ def _parent_alive(pid):
                 return code.value == 259
             finally:
                 kernel32.CloseHandle(handle)
+        # 1.11.103: a zombie (state Z) is dead but unreaped — kill(pid, 0)
+        # still succeeds on it, so mere existence cannot prove the
+        # launcher is alive (the same class of bug as the 1.11.99
+        # Windows exit-code fix: a dead process whose kernel object
+        # persists). Read /proc/<pid>/stat when available; the state
+        # is the first field after the parenthesised comm.
+        try:
+            with open("/proc/{}/stat".format(pid), "rb") as f:
+                stat = f.read()
+            state = stat.rsplit(b")", 1)[-1].split()[0]
+            if state == b"Z":
+                return False
+        except Exception:
+            pass
         os.kill(pid, 0)
         return True
     except PermissionError:
@@ -1552,24 +1762,51 @@ def main(argv):
     #    free -> spawn our own server (the ONLY state that spawns);
     #    studyflow -> attach to the healthy backend already there
     #    (spawn nothing, and never terminate it on exit);
-    #    foreign -> clear error naming PID/process + the observed
+    #    foreign -> 1.11.103: first try to heal a stuck OWN backend
+    #    (stop it, wait for the port to free, re-probe once); only
+    #    when that refuses, or the port is still foreign afterwards,
+    #    show the clear error naming PID/process + the observed
     #    health/version answers, exit 1, kill nothing.
     #    Every branch logs one JSON probe event BEFORE acting (§5.3).
     probe = probe_port()
     server = None
     owns_server = False
     if probe["status"] == "foreign":
+        # 1.11.103: a stuck OWN backend is healed (stopped, port
+        # freed, fresh spawn) instead of stranding the user — but
+        # ONLY when the occupant provably is our backend and does
+        # not answer /api/health. Anything else refuses exactly as
+        # before. One attempt; the re-probe below decides.
+        recovered, recover_detail = try_recover_stuck_own_backend(probe)
         log_probe_event({
-            "decision": "foreign", "port_in_use": True,
+            "decision": "foreign_recovered" if recovered else "foreign",
+            "port_in_use": True,
             "probe_error": probe.get("probe_error"),
             "health": probe.get("health"),
             "version_answer": probe.get("version"),
             "pid": probe.get("pid"), "process": probe.get("process"),
             "detail": "foreign occupant on 8765: health {}; "
-                      "version {}".format(
+                      "version {}; recovery: {}".format(
                           _short_json(probe.get("health")),
-                          _short_json(probe.get("version")))})
-        fatal(foreign_port_message(probe))
+                          _short_json(probe.get("version")),
+                          recover_detail)})
+        if not recovered:
+            fatal(foreign_port_message(probe))
+        probe = probe_port()
+        if probe["status"] == "foreign":
+            log_probe_event({
+                "decision": "foreign_after_recovery",
+                "port_in_use": True,
+                "probe_error": probe.get("probe_error"),
+                "health": probe.get("health"),
+                "version_answer": probe.get("version"),
+                "pid": probe.get("pid"), "process": probe.get("process"),
+                "detail": "port still foreign after stopping the "
+                          "stuck own backend — refusing a second "
+                          "recovery attempt"})
+            fatal(foreign_port_message(probe))
+        # Recovered: fall through to the studyflow/free dispatch
+        # below with the fresh probe.
     if probe["status"] == "studyflow":
         version = (probe.get("version") or {}).get("version") or "?"
         who = probe.get("process") or "unknown process"
