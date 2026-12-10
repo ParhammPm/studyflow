@@ -13,17 +13,25 @@
 #      a version here).
 #   4. Runs desktop\build.bat (PyInstaller one-directory ->
 #      portable ZIP -> Inno Setup installer).
+#   4b. DIAGNOSTIC (1.11.104, CI #20): reports whatever listens on
+#      port 8765 (never fails the run). CI run #20 failed twice the
+#      same way — something on the runner holds 8765 without
+#      answering /api/health — so the smoke + runtime tests now run
+#      on test port 18765 (KONKUR_PORT). This step names the
+#      squatter in the log for the record.
 #   5. Validates the expected outputs exist.
 #   6. SMOKE STEP (P1, phase 2, DSK-05): runs the built
 #      StudyFlow.exe --server headless (desktop/smoke_test.py) —
 #      /api/health + /api/version + clean stop + port freed.
 #      A smoke failure fails the run BEFORE any upload/release.
+#      Runs on test port 18765 (1.11.104, CI #20).
 #   7. RUNTIME TESTS STEP (1.11.97, false-port fix): runs
 #      desktop/runtime_test.py headless on the built EXE —
 #      RT3 (foreign listener refused, PID named, left untouched),
 #      RT4 (two --server runs leave exactly one server), RT5 (port
 #      freed after every stop), RT10 (killing only the launcher PID
-#      frees the port via the parent watchdog). Runs AFTER the
+#      frees the port via the parent watchdog). Runs on test port
+#      18765 (1.11.104, CI #20). Runs AFTER the
 #      artifact upload (moved there 5 Dec: CI runs #9/#10/#11 were
 #      all killed ~3 s into this step by an external Ctrl+C — no
 #      script error, no timeout, RT3's own checks PASS on the real
@@ -130,6 +138,28 @@ jobs:
           Write-Host "Tag matches version.json: $ver"
         shell: powershell
 
+      # 1.11.104 (CI #20): name the 8765 squatter BEFORE the build
+      # runs — a later step would be skipped if the build fails.
+      # Two fresh runners failed the in-build smoke test the same
+      # way: something on the runner holds 8765 without answering
+      # /api/health, so the smoke + runtime tests now run on test
+      # port 18765 (below). This step only REPORTS; it never fails
+      # the run (both the SilentlyContinue guards and
+      # continue-on-error).
+      - name: Report port 8765 listeners (diagnostic, never fails)
+        continue-on-error: true
+        run: |
+          $c = Get-NetTCPConnection -LocalPort 8765 -State Listen -ErrorAction SilentlyContinue
+          if ($c) {
+            foreach ($x in $c) {
+              $p = Get-Process -Id $x.OwningProcess -ErrorAction SilentlyContinue
+              Write-Host "8765 LISTENER: PID $($x.OwningProcess) name=$($p.ProcessName) path=$($p.Path)"
+            }
+          } else {
+            Write-Host "8765: no listener"
+          }
+        shell: powershell
+
       - name: Build (PyInstaller -> portable ZIP -> Inno Setup)
         run: desktop\build.bat
         shell: cmd
@@ -179,10 +209,12 @@ jobs:
       # spec would pass and go straight to the release. The script
       # runs StudyFlow.exe --server with a throwaway KONKUR_DATA_DIR,
       # polls /api/health, checks /api/version (version + frozen),
-      # then stops the process and checks port 8765 is freed.
+      # then stops the process and checks the test port is freed.
       # A smoke failure FAILS the run before any artifact is
       # uploaded or attached to a release. --mode server needs no
       # GUI/WebView2, so it is deterministic on the runner.
+      # 1.11.104 (CI #20): --port 18765 — the runner has a squatter
+      # on 8765, so the smoke test runs the stack on the test port.
       # --mode full (real launcher + window path) is NOT run here:
       # it needs a working WebView2 runtime; run it by hand on a
       # Windows machine instead (stage-3 checklist in the runbook).
@@ -190,7 +222,7 @@ jobs:
       # install + run + uninstall on the runner is future CI work.
       - name: Smoke test the built EXE (headless, --server mode)
         timeout-minutes: 5
-        run: python desktop\smoke_test.py --mode server --exe dist\StudyFlow\StudyFlow.exe --expected-version ${{ steps.version.outputs.version }}
+        run: python desktop\smoke_test.py --mode server --exe dist\StudyFlow\StudyFlow.exe --expected-version ${{ steps.version.outputs.version }} --port 18765
         shell: cmd
 
       # GUARD - fails the run if any user-data/secret file is present
@@ -245,7 +277,7 @@ jobs:
 
       # RUNTIME TESTS (1.11.97, false-port fix — RT3/RT4/RT5/RT10):
       # headless launcher behaviour on the built EXE. RT3: a foreign
-      # listener on 8765 is refused with its PID named in
+      # listener on the test port is refused with its PID named in
       # studyflow-launcher.log and left untouched. RT4: two
       # `--server` runs leave exactly one server. RT5: the port is
       # freed after every stop. RT10: a full launcher run closed by
@@ -255,6 +287,8 @@ jobs:
       # a fatal MessageBox blocks its process until dismissed), and
       # it never kills by image name (that would also kill the
       # --server child and prove nothing about the watchdog).
+      # 1.11.104 (CI #20): --port 18765 — the runner has a squatter
+      # on 8765, so the runtime tests run the stack on the test port.
       # PLACEMENT (5 Dec): this step runs AFTER the artifact upload
       # on purpose. CI runs #9/#10/#11 were all killed ~3 s into it
       # by an external Ctrl+C (exit -1073741510) — no script error,
@@ -268,7 +302,7 @@ jobs:
       # runner below.
       - name: Runtime tests on the built EXE (headless, RT3/RT4/RT5/RT10)
         timeout-minutes: 10
-        run: python desktop\runtime_test.py --exe dist\StudyFlow\StudyFlow.exe --expected-version ${{ steps.version.outputs.version }}
+        run: python desktop\runtime_test.py --exe dist\StudyFlow\StudyFlow.exe --expected-version ${{ steps.version.outputs.version }} --port 18765
         shell: cmd
 
       - name: Attach to GitHub release (tag runs only)
