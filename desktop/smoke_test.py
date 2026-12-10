@@ -15,7 +15,7 @@ Modes
   ``StudyFlow.exe --server`` with a throwaway KONKUR_DATA_DIR, poll
   /api/health until it answers, check /api/version (version matches
   --expected-version, and frozen==true on Windows), then terminate
-  the process and check port 8765 is freed. No GUI, no WebView2
+  the process and check the port is freed. No GUI, no WebView2
   needed — deterministic on a headless CI runner. This validates the
   frozen bundle end to end: the Python runtime, the server entry
   point, every srv/*.py and public/* file the server loads.
@@ -29,13 +29,26 @@ Modes
   (that is the correct signal there, not a skip: the bundle cannot
   show its window). Use --mode server on headless machines.
 
+Port (1.11.104): --port N wins, then the KONKUR_PORT env var, else
+8765 (same rule as srv/common.py resolve_port). CI runs on test port
+18765: the GitHub runner has a squatter on 8765 (accepts TCP but
+never answers /api/health — CI run #20 failed twice the same way),
+so the smoke + runtime tests run the whole desktop stack on 18765.
+The port travels to the child in the KONKUR_PORT env var, NEVER as
+a --port argument: the frozen EXE drops --port args (launcher.py
+sets sys.argv = ["server.py"] in --server mode). The product
+default stays 8765.
+
 Safety rules
 ------------
 * The test NEVER kills a process it did not start, and never touches
   real user data: KONKUR_DATA_DIR is a fresh temp dir, removed at
   the end (on failure it is kept and its path printed, for diagnosis).
-* If port 8765 is busy at the start, the test FAILS immediately with
+* If the port is busy at the start, the test FAILS immediately with
   a clear message instead of waiting or killing the occupant.
+* wait_health fails fast when the child already exited (1.11.104):
+  the old loop waited the full 60 s timeout on a dead process (CI
+  #20 wasted ~50 s there after the probe killed the child).
 * Exit codes: 0 PASS, 1 FAIL. The output always ends with one
   ``SMOKE <mode>: PASS`` or ``SMOKE <mode>: FAIL - <reason>`` line.
 
@@ -46,11 +59,12 @@ work, not part of this step (see the phase-2 build log, DSK-05).
 Usage (Windows CI):
   python desktop\\smoke_test.py --mode server ^
       --exe dist\\StudyFlow\\StudyFlow.exe ^
-      --expected-version 1.11.95
+      --expected-version 1.11.95 --port 18765
 Usage (Linux, testing this script itself against a shim exe):
   python3 desktop/smoke_test.py --mode server --exe /tmp/fake-exe
-  (the shim must accept "--server" and serve on 8765; see the
-  phase-2 build log for the shim used on this VM).
+  (the shim must accept "--server" and serve on the --port given
+  (default 8765); see the phase-2 build log for the shim used on
+  this VM).
 """
 import argparse
 import json
@@ -65,10 +79,29 @@ import urllib.request
 import urllib.error
 
 HOST = "127.0.0.1"
+# 1.11.104 (CI #20): the CI test port. The GitHub runner has a
+# squatter on 8765 (accepts TCP but never answers /api/health — two
+# fresh runners failed the in-build smoke test the same way), so the
+# CI smoke + runtime tests run the whole desktop stack on 18765.
+# The product default stays 8765.
+TEST_PORT = 18765
 PORT = 8765
 HEALTH_URL = "http://127.0.0.1:8765/api/health"
 VERSION_URL = "http://127.0.0.1:8765/api/version"
 SERVER_LOG_NAME = "studyflow-server.log"
+
+
+def resolve_port(argv_port=None):
+    """Port this run tests: --port N wins, then the KONKUR_PORT env
+    var, else 8765. Invalid values fall back to 8765 (same rule as
+    srv/common.py resolve_port)."""
+    if argv_port is not None:
+        return argv_port if 1 <= argv_port <= 65535 else 8765
+    try:
+        p = int(str(os.environ.get("KONKUR_PORT") or "").strip())
+    except (TypeError, ValueError):
+        return 8765
+    return p if 1 <= p <= 65535 else 8765
 
 
 def tree_root():
@@ -113,9 +146,14 @@ def get_json(url, timeout=2.0):
         return None
 
 
-def wait_health(timeout):
+def wait_health(timeout, proc=None):
     deadline = time.time() + timeout
     while time.time() < deadline:
+        # 1.11.104: fail fast when the child already exited — the old
+        # loop waited the full timeout on a dead process (CI #20
+        # wasted ~50 s here after the probe killed the child).
+        if proc is not None and proc.poll() is not None:
+            return False
         data = get_json(HEALTH_URL, timeout=2.0)
         if data is not None and data.get("ok"):
             return True
@@ -189,6 +227,14 @@ def main(argv=None):
                          "args (real launcher + window path).")
     ap.add_argument("--timeout", type=float, default=60.0,
                     help="Seconds to wait for /api/health (default 60)")
+    ap.add_argument("--port", type=int, default=None,
+                    help="Port to run the server on (default: "
+                         "KONKUR_PORT env, else 8765). CI uses 18765: "
+                         "the GitHub runner has a squatter on 8765 "
+                         "(CI #20). The port is passed to the child "
+                         "via KONKUR_PORT, never as --port: the frozen "
+                         "EXE drops --port args (launcher.py sets "
+                         "sys.argv = [\"server.py\"] in --server mode).")
     ap.add_argument("--settle", type=float, default=5.0,
                     help="Full mode only: seconds the process must "
                          "stay alive after health answers (default 5)")
@@ -200,6 +246,14 @@ def main(argv=None):
                     help="Do not require frozen==true even on win32")
     args = ap.parse_args(argv)
     mode = args.mode
+
+    # Resolve the port once; every helper below reads the module
+    # globals, so point them at the resolved port (1.11.104).
+    global PORT, HEALTH_URL, VERSION_URL
+    port = resolve_port(args.port)
+    PORT = port
+    HEALTH_URL = "http://127.0.0.1:%d/api/health" % port
+    VERSION_URL = "http://127.0.0.1:%d/api/version" % port
 
     exe = args.exe or os.path.join(
         tree_root(), "dist", "StudyFlow", "StudyFlow.exe")
@@ -213,13 +267,18 @@ def main(argv=None):
                           and not args.no_require_frozen)
 
     if not port_free():
-        print("SMOKE {}: FAIL - port 8765 is already in use before the "
+        print("SMOKE {}: FAIL - port {} is already in use before the "
               "smoke run; close the program using it and re-run "
-              "(this test never kills another process).".format(mode))
+              "(this test never kills another process).".format(
+                  mode, port))
         return 1
 
     data_dir = tempfile.mkdtemp(prefix="studyflow-smoke-")
-    env = dict(os.environ, KONKUR_DATA_DIR=data_dir)
+    # KONKUR_PORT carries the port to the child: the frozen EXE drops
+    # --port args, and the launcher (1.11.104) honours KONKUR_PORT
+    # for its own probe too, so --mode full works on the test port.
+    env = dict(os.environ, KONKUR_DATA_DIR=data_dir,
+               KONKUR_PORT=str(port))
     cmd = [exe, "--server"] if mode == "server" else [exe]
     print("SMOKE {}: running {} (data dir {})".format(
         mode, " ".join(cmd), data_dir))
@@ -233,7 +292,7 @@ def main(argv=None):
         return fail(mode, "could not start {}: {}".format(exe, exc),
                     data_dir=data_dir)
     try:
-        if not wait_health(args.timeout):
+        if not wait_health(args.timeout, proc):
             rc = proc.poll()
             detail = ("process exited with code {} before /api/health "
                       "answered".format(rc) if rc is not None else
@@ -277,8 +336,9 @@ def main(argv=None):
         rc = stop_process(proc)
         print("SMOKE {}: process stopped (exit code {})".format(mode, rc))
         if not wait_port_free(timeout=15.0):
-            return fail(mode, "port 8765 still busy 15 s after "
-                        "stopping the process (orphan server?)",
+            return fail(mode, "port {} still busy 15 s after "
+                        "stopping the process (orphan server?)"
+                        .format(port),
                         data_dir=data_dir)
         print("SMOKE {}: PASS".format(mode))
         ok = True

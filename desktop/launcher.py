@@ -64,9 +64,12 @@ Modes
 
 Safety rules (do not weaken them)
 ---------------------------------
-* Localhost only: the server binds 127.0.0.1:8765 (server.py /
-  srv/common.py PORT). The launcher never changes the host or port.
-  The Google OAuth redirect is http://127.0.0.1:8765/oauth/callback
+* Localhost only: the server binds 127.0.0.1:8765 by default
+  (server.py / srv/common.py PORT). The launcher reads KONKUR_PORT
+  when it is explicitly set (the CI harness runs the whole stack
+  on test port 18765 — the GitHub runner has a squatter on 8765,
+  CI run #20) and never sets it itself. The Google OAuth redirect
+  is http://127.0.0.1:8765/oauth/callback
   (srv/google_sync.py GOOGLE_REDIRECT_URI) and depends on that port.
 * Port already occupied: the launcher probes the port BEFORE starting
   anything and asks the occupant WHO it is (GET /api/health +
@@ -84,7 +87,7 @@ Safety rules (do not weaken them)
   is caught; a session-local mutex of the same name is the fallback
   when a standard user cannot create the Global\\ object). A second
   launch focuses the open window, shows a message and exits.
-* External links: anything that is not http(s)://127.0.0.1:8765/*
+* External links: anything that is not http(s)://127.0.0.1:<PORT>/*
   opens in the user's DEFAULT browser (webbrowser.open), never inside
   the app window. This covers the Google sign-in URL (app.js
   openAuthUrl() first tries window.open() — the launcher overrides
@@ -155,12 +158,33 @@ import urllib.error
 import webbrowser
 
 HOST = "127.0.0.1"
-PORT = 8765
-HEALTH_URL = "http://127.0.0.1:8765/api/health"
+
+
+def _resolve_launcher_port(environ=None):
+    """Effective desktop port (1.11.104): KONKUR_PORT wins when
+    explicitly set, else 8765. Same validation as srv/common.py
+    resolve_port (int, 1..65535, else the default). The launcher
+    NEVER sets KONKUR_PORT itself — the default on a real machine is
+    8765 (the OAuth redirect is registered for 8765 only). The CI
+    harness sets KONKUR_PORT=18765 so the smoke + runtime tests run
+    the whole desktop stack on a test port instead of colliding with
+    the GitHub-runner squatter on 8765 (CI run #20 failed twice the
+    same way). `environ` is injectable so tests can resolve without
+    touching os.environ."""
+    env = os.environ if environ is None else environ
+    try:
+        p = int(str(env.get("KONKUR_PORT") or "").strip())
+    except (TypeError, ValueError):
+        return 8765
+    return p if 1 <= p <= 65535 else 8765
+
+
+PORT = _resolve_launcher_port()
+HEALTH_URL = "http://127.0.0.1:{}/api/health".format(PORT)
 # 1.11.103: /api/version as a module-level URL (was hardcoded inside
 # fetch_version) so the stuck-backend recovery can be tested against
 # a different port by patching the three URL/port constants together.
-VERSION_URL = "http://127.0.0.1:8765/api/version"
+VERSION_URL = "http://127.0.0.1:{}/api/version".format(PORT)
 # P3 (5 Dec 2026, phase 3, DSK-18): 30 s -> 60 s. A first launch on a
 # slow/cold machine (Defender scanning the ~30 MB bundle) could take
 # longer than 30 s, and the launcher then killed a healthy but slow
@@ -536,7 +560,7 @@ def _classify_probe_error(exc):
 
 
 def _connect_probe():
-    """One TCP connect attempt to 127.0.0.1:8765.
+    """One TCP connect attempt to the desktop port (127.0.0.1:PORT).
     Returns (connected, error): connected True on a successful
     connect; otherwise False and error is the short name from
     _classify_probe_error()."""
@@ -548,7 +572,7 @@ def _connect_probe():
 
 
 def port_in_use():
-    """True when something is already listening on 127.0.0.1:8765.
+    """True when something is already listening on the desktop port.
     (Kept as the boolean view of _connect_probe() for the callers
     that only need yes/no; probe_port() uses _connect_probe()
     directly so it can tell "refused" apart from "timeout/other".)"""
@@ -936,7 +960,8 @@ def try_recover_stuck_own_backend(probe):
 
 
 def probe_port():
-    """Classify what (if anything) owns 127.0.0.1:8765 — the
+    """Classify what (if anything) owns the desktop port
+    (127.0.0.1:PORT) — the
     five-state machine of the false-port fix (1.11.97, §5.1).
 
     Returns a dict:
@@ -1001,18 +1026,18 @@ def foreign_port_message(info):
     who = info.get("process") or (
         "pid {}".format(info["pid"]) if info.get("pid")
         else "unknown process (PID not found)")
-    detail = ("Port 8765 is already in use.\n\n"
-              "Another program is listening on 127.0.0.1:8765 ({}), "
+    detail = ("Port {} is already in use.\n\n"
+              "Another program is listening on 127.0.0.1:{} ({}), "
               "so StudyFlow cannot start its local server. That "
               "program does not answer as StudyFlow, so StudyFlow "
               "will not use its port and will not stop it.\n\n"
               "What it answered: health {}; version {}.\n\n"
-              "Close the program using port 8765 and try again. "
+              "Close the program using port {} and try again. "
               "(To find it: in PowerShell, "
-              "Get-Process -Id (Get-NetTCPConnection -LocalPort 8765 "
+              "Get-Process -Id (Get-NetTCPConnection -LocalPort {} "
               "-State Listen).OwningProcess)".format(
-                  who, _short_json(info.get("health")),
-                  _short_json(info.get("version"))))
+                  PORT, PORT, who, _short_json(info.get("health")),
+                  _short_json(info.get("version")), PORT, PORT))
     return detail
 
 
@@ -1190,17 +1215,17 @@ class ServerProcess:
         if self.wait_saw_wrong_token:
             self.wait_failure_kind = "wrong_token"
             return False, ("The local server did not answer within {} "
-                           "seconds. Another server answered on port 8765 instead "
+                           "seconds. Another server answered on port {} instead "
                            "(its /api/health reply did not carry this launch's "
                            "token), so it may have taken the port before our "
                            "server could bind. Check {} for details."
-                           .format(int(HEALTH_TIMEOUT_S),
+                           .format(int(HEALTH_TIMEOUT_S), PORT,
                                    log_path(SERVER_LOG_NAME)))
         self.wait_failure_kind = "no_answer"
         return False, ("The local server did not answer within {} "
-                       "seconds. It may have failed to bind port 8765 "
+                       "seconds. It may have failed to bind port {} "
                        "or crashed during startup. Check {} for details."
-                       .format(int(HEALTH_TIMEOUT_S),
+                       .format(int(HEALTH_TIMEOUT_S), PORT,
                                log_path(SERVER_LOG_NAME)))
 
     def stop(self):
@@ -1223,7 +1248,7 @@ class ServerProcess:
                 # failure falls through to terminate/kill below.
                 try:
                     req = urllib.request.Request(
-                        "http://127.0.0.1:8765/api/shutdown",
+                        "http://127.0.0.1:{}/api/shutdown".format(PORT),
                         method="POST", data=b"{}")
                     with urllib.request.urlopen(req, timeout=2.0):
                         pass
@@ -1264,7 +1289,7 @@ class ServerProcess:
 #      object, so app.js openAuthUrl() believes the popup opened and
 #      does NOT fall back to navigating the app view itself to Google.
 #   2. captures clicks on <a target="_blank"> and on links whose href
-#      is an http(s) URL outside 127.0.0.1:8765 (class join links):
+#      is an http(s) URL outside 127.0.0.1:<PORT> (class join links):
 #      preventDefault + open in the default browser.
 #   3. leaves every same-origin navigation (the app's own pages and
 #      the /oauth/callback result page when it loads inside the
@@ -1276,7 +1301,7 @@ class ServerProcess:
 # external site, the window would show that site; restarting the app
 # returns to StudyFlow (the server is untouched). This is documented
 # in desktop/README.md, not silently assumed away.
-_EXTERNAL_LINK_JS = r"""
+_EXTERNAL_LINK_JS_TEMPLATE = r"""
 (function () {
   if (window.__studyflowLinksInstalled) return;
   window.__studyflowLinksInstalled = true;
@@ -1286,7 +1311,7 @@ _EXTERNAL_LINK_JS = r"""
       if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;
       var host = u.hostname;
       var isLocal = (host === '127.0.0.1' || host === 'localhost');
-      var isApp = isLocal && String(u.port) === '8765';
+      var isApp = isLocal && String(u.port) === '__STUDYFLOW_PORT__';
       return !isApp;
     } catch (e) { return false; }
   }
@@ -1309,6 +1334,12 @@ _EXTERNAL_LINK_JS = r"""
   }, true);
 })();
 """
+
+# The guard JS with the resolved desktop port baked in (1.11.104):
+# same-origin app links are 127.0.0.1:<PORT>. Tests that patch
+# launcher.PORT must rebuild this constant the same way.
+_EXTERNAL_LINK_JS = _EXTERNAL_LINK_JS_TEMPLATE.replace(
+    "__STUDYFLOW_PORT__", str(PORT))
 
 
 class JsApi:
@@ -1674,22 +1705,22 @@ def main(argv):
         mutex_in_use, mutex_err = _connect_probe()
         if not mutex_in_use:
             # P3 (5 Dec 2026, phase 3, DSK-29): the mutex is held but
-            # nothing listens on 8765 — the first copy died between
-            # taking the mutex and binding the port (or is still
-            # starting). The plain "already running" message would be
-            # wrong here; say so and ask for a retry.
+            # nothing listens on the desktop port — the first copy
+            # died between taking the mutex and binding the port (or
+            # is still starting). The plain "already running" message
+            # would be wrong here; say so and ask for a retry.
             # (Message text unchanged by the 1.11.97 fix.)
             log_probe_event({
                 "decision": "already_running_mutex",
                 "port_in_use": False, "probe_error": mutex_err,
                 "detail": "DSK-29: mutex held but nothing listens "
-                          "on 8765"})
+                          "on {}".format(PORT)})
             fatal("StudyFlow is already running — or a previous start failed.\n\n"
-                  "No StudyFlow server is listening on port 8765 right now, "
+                  "No StudyFlow server is listening on port {} right now, "
                   "so the other copy may still be starting up, or a previous "
                   "start may have failed after taking the single-instance "
                   "lock. Wait a few seconds and try again; if it keeps "
-                  "happening, close the other StudyFlow window first.",
+                  "happening, close the other StudyFlow window first.".format(PORT),
                   code=2)
         log_probe_event({
             "decision": "already_running_mutex",
@@ -1785,8 +1816,9 @@ def main(argv):
             "health": probe.get("health"),
             "version_answer": probe.get("version"),
             "pid": probe.get("pid"), "process": probe.get("process"),
-            "detail": "foreign occupant on 8765: health {}; "
+            "detail": "foreign occupant on {}: health {}; "
                       "version {}; recovery: {}".format(
+                          PORT,
                           _short_json(probe.get("health")),
                           _short_json(probe.get("version")),
                           recover_detail)})
@@ -1893,7 +1925,7 @@ def main(argv):
                     body += (" The server process (pid {}) is no "
                              "longer running.".format(child_pid))
             # The tail is in the message verbatim, so a bind failure
-            # ("Could not bind port 8765: ...") shows up in the
+            # ("Could not bind port <n>: ...") shows up in the
             # dialog itself, not only behind "check the log".
             message = ("{}\n\n{}\n\nServer log (last 10 lines):\n{}"
                        "\n\nFull log: {}"

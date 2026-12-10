@@ -26,7 +26,9 @@ REM      dist\StudyFlow\StudyFlow.exe with a throwaway data dir
 REM      (desktop\smoke_test.py) — /api/health + /api/version +
 REM      clean stop + port freed. FAILS the build before packaging.
 REM      Needs no GUI/WebView2. The full launcher+window path is
-REM      tested by hand (runbook stage 3), not here.
+REM      tested by hand (runbook stage 3), not here. Runs on test
+REM      port 18765 (1.11.104): the GitHub runner has a squatter on
+REM      8765 (CI run #20) — see the [5/8] note below.
 REM   6. Portable ZIP (+ PORTABLE-README.txt upgrade notes, DSK-12)
 REM      -> dist\StudyFlow-Portable-v<VERSION>.zip
 REM   7. Inno Setup    -> dist\StudyFlow-Setup-v<VERSION>.exe
@@ -115,8 +117,15 @@ REM collect_all, missing hidden import, broken spec). Run the real
 REM exe headless before packaging: if the port is busy (StudyFlow is
 REM running), the script fails with a clear message — close the app
 REM and re-run; it never kills another process.
+REM 1.11.104 (CI #20): --port 18765 — the GitHub runner has a
+REM squatter on 8765 (accepts TCP, never answers /api/health), so
+REM the in-build smoke test runs the whole desktop stack on the
+REM test port via KONKUR_PORT (smoke_test.py sets it in the child
+REM env; the frozen EXE drops --port args). The product default
+REM stays 8765; run build.bat on a dev machine without --port to
+REM smoke on 8765.
 echo [5/8] Smoke test (headless, desktop\smoke_test.py)...
-python desktop\smoke_test.py --mode server --exe "dist\StudyFlow\StudyFlow.exe"
+python desktop\smoke_test.py --mode server --exe "dist\StudyFlow\StudyFlow.exe" --port 18765
 if errorlevel 1 (
   echo [ERROR] EXE smoke test failed — see the output above.
   exit /b 1
